@@ -1,26 +1,248 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* === PRIMARY — Green palette === */
+  --color-primary: #166534;
+  --color-primary-light: #22C55E;
+  --color-primary-lighter: #86EFAC;
+  --color-primary-bg: rgba(34, 197, 94, 0.08);
+  --color-primary-border: rgba(34, 197, 94, 0.2);
+
+  /* === SURFACES === */
+  --color-background: #0A0A0A;
+  --color-sidebar: #0C0C0C;
+  --color-card: #111827;
+  --color-card-hover: #1A2332;
+  --color-border: #1F2937;
+  --color-border-light: #2D3A4A;
+
+  /* === TEXT === */
+  --color-text: #F1F5F9;
+  --color-text-secondary: #94A3B8;
+  --color-text-tertiary: #64748B;
+
+  /* === SEMANTIC === */
+  --color-success: #22C55E;
+  --color-warning: #F59E0B;
+  --color-danger: #EF4444;
+  --color-info: #3B82F6;
+
+  /* === ACCENT === */
+  --color-tooltip: #1C1C1F;
+  --color-accent-purple: #8B5CF6;
+  --color-heatmap: #6366F1;
+
+  /* === TYPOGRAPHY === */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+
+  /* === TYPE SCALE === */
+  --text-hero: 2rem;
+  --text-hero--line-height: 1.2;
+  --text-hero--letter-spacing: -0.03em;
+  --text-page-title: 2rem;
+  --text-page-title--line-height: 1.25;
+  --text-page-title--font-weight: 700;
+  --text-page-title--letter-spacing: -0.02em;
+  --text-section-title: 1.125rem;
+  --text-section-title--line-height: 1.4;
+  --text-section-title--font-weight: 600;
+  --text-card-title: 0.875rem;
+  --text-card-title--line-height: 1.4;
+  --text-card-title--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.5;
+  --text-tiny: 0.6875rem;
+  --text-tiny--line-height: 1.4;
+
+  /* === BORDER RADIUS === */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 16px;
+
+  /* === SHADOWS === */
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-elevated: 0 8px 30px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 24px rgba(34, 197, 94, 0.06);
+  --shadow-sidebar: 2px 0 16px rgba(0, 0, 0, 0.3);
+
+  /* === SIDEBAR WIDTHS === */
+  --sidebar-expanded: 260px;
+  --sidebar-collapsed: 72px;
+
+  /* === ANIMATIONS === */
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-slide-in-right: slide-in-right 0.25s ease-out;
+  --animate-slide-up: slide-up 0.35s ease-out;
+  --animate-pop: pop 0.4s ease-out;
+  --animate-float: float-slow 3.5s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 2s ease-in-out infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.95); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+@keyframes aurora-shift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-1.5%, 1%, 0) scale(1.02); }
+}
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes pulse-ring {
+  0%, 100% { transform: scale(1); opacity: 0.4; }
+  50% { transform: scale(1.06); opacity: 0.8; }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
+}
+
+/* Aurora mesh background */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 40% at 15% 10%, rgba(34, 197, 94, 0.12), transparent 60%),
+    radial-gradient(ellipse 50% 40% at 85% 15%, rgba(59, 130, 246, 0.08), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(34, 197, 94, 0.06), transparent 60%);
+  filter: saturate(1.1);
+  animation: aurora-shift 22s ease-in-out infinite;
+}
+
+/* === SPACING SYSTEM === */
+.page-container {
+  max-width: 1600px;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+@media (min-width: 768px) {
+  .page-container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .page-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+/* Page Gap (32px) — major page-level separation */
+.page-section {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+/* Section Gap (24px) — between sections within a page */
+.page-section-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.panel-grid {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* Page header — title + subtitle stack */
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+html,
+body {
+  overflow-x: hidden;
+}
+
+/* Card spacing scale — mirrors Card component spacing prop */
+.card-sm { padding: 1rem; }
+.card-md { padding: 1.25rem; }
+.card-lg { padding: 1.5rem; }
+
+/* Glass utility */
+.glass {
+  background: rgba(17, 24, 39, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  overflow: hidden;
+}
+.glass-strong {
+  background: rgba(17, 24, 39, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  overflow: hidden;
+}
+
+button, a, input, select, textarea {
+  font-size: inherit;
+}
+
+::selection {
+  background: rgba(34, 197, 94, 0.2);
+  color: var(--color-text);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-light);
 }

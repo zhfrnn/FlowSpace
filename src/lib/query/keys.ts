@@ -1,0 +1,15 @@
+export const queryKeys = {
+  gamification: ["gamification"] as const,
+  tasks: ["tasks"] as const,
+  projects: ["projects"] as const,
+  notes: ["notes"] as const,
+  habits: ["habits"] as const,
+  focus: ["focus"] as const,
+  dashboard: ["dashboard"] as const,
+  activity: ["activity"] as const,
+  notifications: ["notifications"] as const,
+  academic: ["academic"] as const,
+  note: (id: string) => ["notes", id] as const,
+  project: (id: string) => ["projects", id] as const,
+  task: (id: string) => ["tasks", id] as const,
+}

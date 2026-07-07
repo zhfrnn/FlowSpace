@@ -1,0 +1,1013 @@
+"use client"
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { queryKeys } from "./keys"
+import type { TaskRow } from "@/lib/tasks/queries"
+import type { ProjectRow, ProjectWithProgress } from "@/lib/projects/queries"
+import type { NoteRow } from "@/lib/notes/queries"
+import type { HabitRow, HabitWithStreak } from "@/lib/habits/queries"
+import type { FocusSession } from "@/lib/focus/queries"
+import type { Notification as NotificationRow } from "@/types/database"
+import type { DashboardData, ActivityItem, TaskData } from "@/lib/dashboard/queries"
+
+export interface AcademicSummary {
+  subjects: { id: string; user_id: string; name: string; description: string | null; color: string; created_at: string; updated_at: string }[]
+  assignments: { id: string; user_id: string; subject_id: string | null; title: string; description: string | null; weight: number; priority: "low" | "medium" | "high" | "urgent"; status: "todo" | "in_progress" | "done"; due_date: string | null; points: number; created_at: string; updated_at: string; subject: { name: string; color: string } | null }[]
+  exams: { id: string; user_id: string; subject_id: string | null; title: string; exam_date: string; score: number | null; target_score: number | null; readiness_level: "low" | "medium" | "high"; notes: string | null; created_at: string; updated_at: string }[]
+  goals: { id: string; user_id: string; title: string; description: string | null; target_date: string | null; progress: number; category: "study" | "utbk"; created_at: string; updated_at: string }[]
+  sessions: { id: string; user_id: string; subject_id: string | null; duration_minutes: number; started_at: string; notes: string | null; is_completed: boolean; created_at: string; subject: { name: string; color: string } | null }[]
+  subjectCount: number
+  activeAssignments: number
+  upcomingExams: number
+  activeGoals: number
+  avgGoalProgress: number
+  focusMinutesToday: number
+}
+
+interface NotificationsResult {
+  notifications: NotificationRow[]
+  unreadCount: number
+  totalCount: number
+  hasMore: boolean
+}
+
+const supabase = createClient()
+
+async function getUserId() {
+  const { data: { user } } = await supabase.auth.getUser()
+  return user?.id || null
+}
+
+// ─── TASKS ─────────────────────────────────────────────────────────────────
+
+export function useTasks(initialData: TaskRow[]) {
+  return useQuery({
+    queryKey: queryKeys.tasks,
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return []
+      const { data } = await supabase
+        .from("tasks")
+        .select("*")
+        .eq("user_id", uid)
+        .order("created_at", { ascending: false })
+        .limit(100)
+      return (data || []) as unknown as TaskRow[]
+    },
+    initialData,
+  })
+}
+
+export function useCreateTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const { createTask } = await import("@/components/tasks/task-actions")
+      const result = await createTask(formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.tasks })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+      qc.invalidateQueries({ queryKey: queryKeys.activity })
+    },
+  })
+}
+
+export function useUpdateTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ taskId, formData }: { taskId: string; formData: FormData }) => {
+      const { updateTask } = await import("@/components/tasks/task-actions")
+      const result = await updateTask(taskId, formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.tasks })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+export function useDeleteTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (taskId: string) => {
+      const { deleteTask } = await import("@/components/tasks/task-actions")
+      const result = await deleteTask(taskId)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onMutate: async (taskId) => {
+      await qc.cancelQueries({ queryKey: queryKeys.tasks })
+      const prev = qc.getQueryData<TaskRow[]>(queryKeys.tasks)
+      qc.setQueryData<TaskRow[]>(queryKeys.tasks, (old) => old?.filter((t) => t.id !== taskId))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.tasks, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.tasks })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+export function useToggleTask() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ taskId, currentStatus }: { taskId: string; currentStatus: string }) => {
+      const { toggleTaskStatus } = await import("@/components/tasks/task-actions")
+      const result = await toggleTaskStatus(taskId, currentStatus)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onMutate: async ({ taskId, currentStatus }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.tasks })
+      const prev = qc.getQueryData<TaskRow[]>(queryKeys.tasks)
+      qc.setQueryData<TaskRow[]>(queryKeys.tasks, (old) =>
+        old?.map((t) =>
+          t.id === taskId
+            ? { ...t, status: currentStatus === "done" ? ("todo" as const) : ("done" as const) }
+            : t
+        )
+      )
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.tasks, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.tasks })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+      qc.invalidateQueries({ queryKey: queryKeys.activity })
+    },
+  })
+}
+
+// ─── PROJECTS ──────────────────────────────────────────────────────────────
+
+export function useProjects(initialData: ProjectWithProgress[]) {
+  return useQuery({
+    queryKey: queryKeys.projects,
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return []
+      const { data: projects } = await supabase
+        .from("projects")
+        .select("*")
+        .eq("user_id", uid)
+        .order("updated_at", { ascending: false })
+        .limit(50)
+      if (!projects || projects.length === 0) return []
+      const { data: tasks } = await supabase
+        .from("tasks")
+        .select("project_id, status")
+        .eq("user_id", uid)
+      const taskList = (tasks || []) as Array<{ project_id: string; status: string }>
+      return (projects as ProjectRow[]).map((p) => {
+        const projectTasks = taskList.filter((t) => t.project_id === p.id)
+        const done = projectTasks.filter((t) => t.status === "done").length
+        const progress = projectTasks.length > 0 ? Math.round((done / projectTasks.length) * 100) : 0
+        return { ...p, taskCount: projectTasks.length, progress } as ProjectWithProgress
+      })
+    },
+    initialData,
+  })
+}
+
+export function useCreateProject() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const { createProject } = await import("@/components/projects/project-actions")
+      const result = await createProject(formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+      qc.invalidateQueries({ queryKey: queryKeys.activity })
+    },
+  })
+}
+
+export function useUpdateProject() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ projectId, formData }: { projectId: string; formData: FormData }) => {
+      const { updateProject } = await import("@/components/projects/project-actions")
+      const result = await updateProject(projectId, formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+export function useDeleteProject() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (projectId: string) => {
+      const { deleteProject } = await import("@/components/projects/project-actions")
+      const result = await deleteProject(projectId)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onMutate: async (projectId) => {
+      await qc.cancelQueries({ queryKey: queryKeys.projects })
+      const prev = qc.getQueryData<ProjectWithProgress[]>(queryKeys.projects)
+      qc.setQueryData<ProjectWithProgress[]>(queryKeys.projects, (old) => old?.filter((p) => p.id !== projectId))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.projects, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+type ProjectTask = {
+  id: string
+  title: string
+  description?: string | null
+  priority: "low" | "medium" | "high" | "urgent"
+  status: string
+  due_date: string | null
+  tags: string[]
+  created_at: string
+}
+
+export function useProject(id: string, initialData: ProjectWithProgress & { tasks: ProjectTask[] }) {
+  return useQuery({
+    queryKey: queryKeys.project(id),
+    queryFn: async () => {
+      const { data: project } = await supabase
+        .from("projects")
+        .select("*")
+        .eq("id", id)
+        .single()
+
+      if (!project) throw new Error("Project not found")
+
+      const p = project as unknown as ProjectRow
+
+      const { data: tasks } = await supabase
+        .from("tasks")
+        .select("*")
+        .eq("project_id", id)
+        .order("created_at", { ascending: false })
+        .limit(100)
+
+      const taskList = (tasks || []) as unknown as TaskRow[]
+      const done = taskList.filter((t) => t.status === "done").length
+      const progress = taskList.length > 0 ? Math.round((done / taskList.length) * 100) : 0
+
+      return { ...p, progress, taskCount: taskList.length, tasks: taskList }
+    },
+    initialData,
+  })
+}
+
+// ─── NOTES ─────────────────────────────────────────────────────────────────
+
+export function useNotes(initialData: NoteRow[]) {
+  return useQuery({
+    queryKey: queryKeys.notes,
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return []
+      const { data } = await supabase
+        .from("notes")
+        .select("*")
+        .eq("user_id", uid)
+        .order("updated_at", { ascending: false })
+        .limit(50)
+      return (data || []) as unknown as NoteRow[]
+    },
+    initialData,
+  })
+}
+
+export function useCreateNote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const { createNote } = await import("@/components/notes/note-actions")
+      const result = await createNote(formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+    },
+  })
+}
+
+export function useUpdateNote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ noteId, formData }: { noteId: string; formData: FormData }) => {
+      const { updateNote } = await import("@/components/notes/note-actions")
+      const result = await updateNote(noteId, formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+    },
+  })
+}
+
+export function useUpdateNoteContent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ noteId, content }: { noteId: string; content: string }) => {
+      const { updateNoteContent } = await import("@/components/notes/note-actions")
+      const result = await updateNoteContent(noteId, content)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+    },
+  })
+}
+
+export function useDeleteNote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (noteId: string) => {
+      const { deleteNote } = await import("@/components/notes/note-actions")
+      const result = await deleteNote(noteId)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onMutate: async (noteId) => {
+      await qc.cancelQueries({ queryKey: queryKeys.notes })
+      const prev = qc.getQueryData<NoteRow[]>(queryKeys.notes)
+      qc.setQueryData<NoteRow[]>(queryKeys.notes, (old) => old?.filter((n) => n.id !== noteId))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.notes, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notifications })
+    },
+  })
+}
+
+// ─── ACADEMIC ───────────────────────────────────────────────────────────────
+
+export function useAcademicSummary(initialData: AcademicSummary) {
+  return useQuery({
+    queryKey: queryKeys.academic,
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return initialData
+
+      const [
+        subjectsRes,
+        assignmentsRes,
+        examsRes,
+        goalsRes,
+        sessionsRes,
+      ] = await Promise.all([
+        supabase.from("subjects").select("*").eq("user_id", uid).order("name", { ascending: true }).limit(50),
+        supabase.from("assignments").select("*, subject:subject_id(name, color)").eq("user_id", uid).order("created_at", { ascending: false }).limit(100),
+        supabase.from("exams").select("*").eq("user_id", uid).order("exam_date", { ascending: true }).limit(100),
+        supabase.from("study_goals").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(50),
+        supabase.from("study_sessions").select("*, subject:subject_id(name, color)").eq("user_id", uid).order("started_at", { ascending: false }).limit(100),
+      ])
+
+      const subjects = (subjectsRes.data || []) as unknown as AcademicSummary["subjects"]
+      const assignments = (assignmentsRes.data || []) as unknown as AcademicSummary["assignments"]
+      const exams = (examsRes.data || []) as unknown as AcademicSummary["exams"]
+      const goals = (goalsRes.data || []) as unknown as AcademicSummary["goals"]
+      const sessions = (sessionsRes.data || []) as unknown as AcademicSummary["sessions"]
+
+      const activeAssignments = assignments.filter((a) => a.status !== "done").length
+      const upcomingExams = exams.filter((e) => new Date(e.exam_date) >= new Date()).length
+      const avgProgress = goals.length > 0
+        ? Math.round(goals.reduce((sum, g) => sum + g.progress, 0) / goals.length)
+        : 0
+
+      return {
+        subjects,
+        assignments,
+        exams,
+        goals,
+        sessions,
+        subjectCount: subjects.length,
+        activeAssignments,
+        upcomingExams,
+        activeGoals: goals.length,
+        avgGoalProgress: avgProgress,
+        focusMinutesToday: 0,
+      } satisfies AcademicSummary
+    },
+    initialData,
+  })
+}
+
+// ─── HABITS ────────────────────────────────────────────────────────────────
+
+export function useHabits(initialData: HabitWithStreak[]) {
+  return useQuery({
+    queryKey: queryKeys.habits,
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return []
+      const { data: habits } = await supabase
+        .from("habits")
+        .select("*")
+        .eq("user_id", uid)
+        .limit(50)
+      if (!habits || habits.length === 0) return []
+
+      const today = new Date()
+      const thirtyDaysAgo = new Date(today)
+      thirtyDaysAgo.setDate(today.getDate() - 30)
+
+      const { data: logs } = await supabase
+        .from("habit_logs")
+        .select("habit_id, completed_date")
+        .eq("user_id", uid)
+        .gte("completed_date", thirtyDaysAgo.toISOString().split("T")[0])
+
+      const logList = (logs || []) as Array<{ habit_id: string; completed_date: string }>
+
+      const logMap = new Map<string, Set<string>>()
+      logList.forEach((l) => {
+        if (!logMap.has(l.habit_id)) logMap.set(l.habit_id, new Set())
+        logMap.get(l.habit_id)!.add(l.completed_date)
+      })
+
+      const dayOfWeek = today.getDay()
+      const monday = new Date(today)
+      monday.setDate(today.getDate() - ((dayOfWeek + 6) % 7))
+      const todayStr = today.toISOString().split("T")[0]
+
+      return (habits as HabitRow[]).map((h) => {
+        const habitDates = logMap.get(h.id) || new Set()
+
+        // Streak: count consecutive days backwards from today
+        let streak = 0
+        const checkDate = new Date(today)
+        for (let i = 0; i < 365; i++) {
+          const dateStr = checkDate.toISOString().split("T")[0]
+          if (habitDates.has(dateStr)) {
+            streak++
+          } else if (i > 0) break
+          checkDate.setDate(checkDate.getDate() - 1)
+        }
+
+        // Weekly view: Mon-Sun
+        const weeklyLogs: boolean[] = []
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday)
+          d.setDate(monday.getDate() + i)
+          weeklyLogs.push(habitDates.has(d.toISOString().split("T")[0]))
+        }
+
+        // Last 30 days
+        const last30Days: boolean[] = []
+        for (let i = 29; i >= 0; i--) {
+          const d = new Date(today)
+          d.setDate(d.getDate() - i)
+          last30Days.push(habitDates.has(d.toISOString().split("T")[0]))
+        }
+
+        return { ...h, weeklyLogs, streak, completedToday: habitDates.has(todayStr), last30Days } as HabitWithStreak
+      })
+    },
+    initialData,
+  })
+}
+
+export function useCreateHabit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      const { createHabit } = await import("@/components/habits/habit-actions")
+      const result = await createHabit(formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.habits })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+export function useUpdateHabit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ habitId, formData }: { habitId: string; formData: FormData }) => {
+      const { updateHabit } = await import("@/components/habits/habit-actions")
+      const result = await updateHabit(habitId, formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.habits })
+    },
+  })
+}
+
+export function useDeleteHabit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (habitId: string) => {
+      const { deleteHabit } = await import("@/components/habits/habit-actions")
+      const result = await deleteHabit(habitId)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onMutate: async (habitId) => {
+      await qc.cancelQueries({ queryKey: queryKeys.habits })
+      const prev = qc.getQueryData<HabitWithStreak[]>(queryKeys.habits)
+      qc.setQueryData<HabitWithStreak[]>(queryKeys.habits, (old) => old?.filter((h) => h.id !== habitId))
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.habits, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.habits })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+export function useToggleHabit() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ habitId, date, currentlyLogged }: { habitId: string; date: string; currentlyLogged: boolean }) => {
+      const { toggleHabitLog } = await import("@/components/habits/habit-actions")
+      const result = await toggleHabitLog(habitId, date, currentlyLogged)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onMutate: async ({ habitId, date }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.habits })
+      const prev = qc.getQueryData<HabitWithStreak[]>(queryKeys.habits)
+      if (prev) {
+        qc.setQueryData<HabitWithStreak[]>(queryKeys.habits, (old) =>
+          old?.map((h) => {
+            if (h.id !== habitId) return h
+            const weekDates = Array.from({ length: 7 }, (_, i) => {
+              const d = new Date()
+              const dayOfWeek = d.getDay()
+              const monday = new Date(d)
+              monday.setDate(d.getDate() - ((dayOfWeek + 6) % 7))
+              const day = new Date(monday)
+              day.setDate(monday.getDate() + i)
+              return day.toISOString().split("T")[0]
+            })
+            const idx = weekDates.indexOf(date)
+            const newLogs = [...h.weeklyLogs]
+            if (idx >= 0) newLogs[idx] = !newLogs[idx]
+            return { ...h, weeklyLogs: newLogs, completedToday: !h.completedToday }
+          })
+        )
+      }
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.habits, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.habits })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+    },
+  })
+}
+
+// ─── FOCUS ─────────────────────────────────────────────────────────────────
+
+export function useFocusHistory(initialData: FocusSession[]) {
+  return useQuery({
+    queryKey: queryKeys.focus,
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return []
+      const { data } = await supabase
+        .from("focus_sessions")
+        .select("*")
+        .eq("user_id", uid)
+        .order("started_at", { ascending: false })
+        .limit(50)
+      return (data || []) as unknown as FocusSession[]
+    },
+    initialData,
+  })
+}
+
+export function useStartFocus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (durationMinutes: number) => {
+      const { startFocusSession } = await import("@/components/focus/focus-actions")
+      return startFocusSession(durationMinutes)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.focus })
+    },
+  })
+}
+
+export function useEndFocus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ sessionId, actualMinutes }: { sessionId: string; actualMinutes: number }) => {
+      const { endFocusSession } = await import("@/components/focus/focus-actions")
+      return endFocusSession(sessionId, actualMinutes)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.focus })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
+      qc.invalidateQueries({ queryKey: queryKeys.activity })
+    },
+  })
+}
+
+// ─── DASHBOARD ─────────────────────────────────────────────────────────────
+
+async function fetchDashboardData(): Promise<DashboardData> {
+  const uid = await getUserId()
+  if (!uid) throw new Error("Not authenticated")
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const todayStr = today.toISOString()
+  const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+
+  const [
+    { count: activeTasks },
+    { data: projectsRaw },
+    { data: tasksRaw },
+    { data: habitsRaw },
+    { data: habitLogsRaw },
+    { data: focusRaw },
+    { count: deadlinesCount },
+    { data: focusSessionsRaw },
+  ] = await Promise.all([
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done"),
+    supabase.from("projects").select("id, name, color, status, deadline, created_at").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
+    supabase.from("tasks").select("id, title, priority, status, due_date, tags, project_id, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
+    supabase.from("habits").select("id, name, color, frequency").eq("user_id", uid),
+    supabase.from("habit_logs").select("habit_id, completed_date, created_at").eq("user_id", uid).gte("completed_date", new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]).order("completed_date", { ascending: false }).limit(2000),
+    supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", todayStr),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done").gte("due_date", todayStr).lte("due_date", weekLater),
+    supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", true).order("started_at", { ascending: false }).limit(5),
+  ] as const)
+
+  const focusSessionsToday = (focusRaw || []) as Array<{ duration_minutes: number }>
+  const focusMinutes = focusSessionsToday.reduce((sum, s) => sum + s.duration_minutes, 0)
+
+  const habitLogs = (habitLogsRaw || []) as Array<{ habit_id: string; completed_date: string; created_at: string }>
+  const uniqueDates = new Set(habitLogs.map((l) => l.completed_date))
+  let habitStreak = 0
+  const checkDate = new Date(today)
+  for (let i = 0; i < 30; i++) {
+    const dateStr = checkDate.toISOString().split("T")[0]
+    if (uniqueDates.has(dateStr)) habitStreak++
+    else if (i > 0) break
+    checkDate.setDate(checkDate.getDate() - 1)
+  }
+
+  const tasks = (tasksRaw || []) as Array<{ id: string; title: string; priority: string; status: string; due_date: string | null; tags: string[]; project_id: string | null; created_at: string }>
+
+  const projects = ((projectsRaw || []) as Array<{ id: string; name: string; color: string; status: string; deadline: string | null; created_at: string }>).map((p) => {
+    const projectTasks = tasks.filter((t) => t.project_id === p.id)
+    const done = projectTasks.filter((t) => t.status === "done").length
+    const progress = projectTasks.length > 0 ? Math.round((done / projectTasks.length) * 100) : 0
+    return { ...p, progress }
+  })
+
+  const todayTasks = tasks.filter((t) => t.due_date && new Date(t.due_date).toDateString() === today.toDateString() && t.status !== "done")
+  const upcomingTasks = tasks.filter((t) => t.due_date && new Date(t.due_date) > today && t.status !== "done")
+  const completedTasks = tasks.filter((t) => t.status === "done").slice(0, 5)
+
+  const habits = (habitsRaw || []) as Array<{ id: string; name: string; color: string; frequency: string }>
+  const focusSessions = (focusSessionsRaw || []) as Array<{ id: string; duration_minutes: number; started_at: string }>
+
+  const recentActivity: Array<{ type: string; label: string; description: string; timestamp: string }> = []
+
+  tasks.slice(0, 5).forEach((t) => {
+    recentActivity.push({
+      type: t.status === "done" ? "task_completed" : "task_created",
+      label: t.status === "done" ? `Completed "${t.title}"` : `Created "${t.title}"`,
+      description: "Task",
+      timestamp: t.created_at,
+    })
+  })
+  projects.slice(0, 3).forEach((p) => {
+    recentActivity.push({
+      type: "project_created",
+      label: `Worked on "${p.name}"`,
+      description: "Project",
+      timestamp: p.created_at,
+    })
+  })
+  focusSessions.slice(0, 3).forEach((s) => {
+    recentActivity.push({
+      type: "focus_completed",
+      label: `Completed ${s.duration_minutes}min focus session`,
+      description: "Focus",
+      timestamp: s.started_at,
+    })
+  })
+  habitLogs.slice(0, 3).forEach((l) => {
+    recentActivity.push({
+      type: "habit_logged",
+      label: "Logged a habit",
+      description: "Habit",
+      timestamp: l.created_at,
+    })
+  })
+
+  recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+
+  return {
+    activeTasks: activeTasks ?? 0,
+    focusMinutesToday: focusMinutes ?? 0,
+    habitStreak,
+    upcomingDeadlines: deadlinesCount ?? 0,
+    todayTasks,
+    upcomingTasks,
+    completedTasks,
+    allTasks: tasks,
+    projects,
+    habits,
+    habitLogs,
+    recentActivity: recentActivity.slice(0, 10),
+    focusSessions,
+  } as DashboardData
+}
+
+export function useDashboard(initialData: DashboardData) {
+  return useQuery({
+    queryKey: queryKeys.dashboard,
+    queryFn: fetchDashboardData,
+    initialData,
+    staleTime: 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  })
+}
+
+// ─── ACTIVITY ──────────────────────────────────────────────────────────────
+
+export function useActivity(initialData: DashboardData["recentActivity"]) {
+  return useQuery({
+    queryKey: queryKeys.activity,
+    queryFn: async () => {
+      const data = await fetchDashboardData()
+      return data.recentActivity
+    },
+    initialData,
+    staleTime: 60_000,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+  })
+}
+
+// ─── NOTIFICATIONS ─────────────────────────────────────────────────────────
+
+export function useNotifications(userId: string, initialNotifications: NotificationRow[], initialUnreadCount: number) {
+  const qc = useQueryClient()
+
+  const query = useQuery({
+    queryKey: queryKeys.notifications,
+    queryFn: async () => {
+      const { data: notifications } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .range(0, 19)
+      const list = (notifications || []) as unknown as NotificationRow[]
+      const { count: total } = await supabase
+        .from("notifications")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId)
+      const { count: unread } = await supabase
+        .from("notifications")
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", userId)
+        .eq("is_read", false)
+      return {
+        notifications: list,
+        unreadCount: unread || 0,
+        totalCount: total || 0,
+        hasMore: list.length >= 20,
+      } as NotificationsResult
+    },
+    initialData: {
+      notifications: initialNotifications,
+      unreadCount: initialUnreadCount,
+      totalCount: initialNotifications.length,
+      hasMore: false,
+    } as NotificationsResult,
+  })
+
+  // Real-time subscription for new notifications
+  // ponytail: unique instanceId so duplicate mounts don't conflict on the same channel name
+  const instanceId = useRef(`notifications:${userId}:${crypto.randomUUID().slice(0, 8)}`).current
+  useEffect(() => {
+    if (!userId) return
+
+    const channel = supabase
+      .channel(instanceId)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const newNotif = payload.new as NotificationRow
+          if (!newNotif) return
+
+          qc.setQueryData<NotificationsResult>(queryKeys.notifications, (old) => {
+            if (!old) return old
+            const exists = old.notifications.some((n) => n.id === newNotif.id)
+            if (exists) return old
+            return {
+              ...old,
+              notifications: [newNotif, ...old.notifications].slice(0, 20),
+              unreadCount: old.unreadCount + (newNotif.is_read ? 0 : 1),
+              totalCount: old.totalCount + 1,
+            }
+          })
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const updated = payload.new as NotificationRow
+          if (!updated) return
+
+          qc.setQueryData<NotificationsResult>(queryKeys.notifications, (old) => {
+            if (!old) return old
+            return {
+              ...old,
+              notifications: old.notifications.map((n) =>
+                n.id === updated.id ? { ...n, ...updated } : n
+              ),
+              unreadCount: old.notifications.reduce((count, n) => {
+                const actual = n.id === updated.id ? updated : n
+                return count + (actual.is_read ? 0 : 1)
+              }, 0),
+            }
+          })
+        }
+      )
+      .on(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const deletedId = (payload.old as NotificationRow)?.id
+          if (!deletedId) return
+
+          qc.setQueryData<NotificationsResult>(queryKeys.notifications, (old) => {
+            if (!old) return old
+            const deleted = old.notifications.find((n) => n.id === deletedId)
+            return {
+              ...old,
+              notifications: old.notifications.filter((n) => n.id !== deletedId),
+              unreadCount: old.unreadCount - (deleted && !deleted.is_read ? 1 : 0),
+              totalCount: Math.max(0, old.totalCount - 1),
+            }
+          })
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [userId, qc])
+
+  return query
+}
+
+export function useMarkNotificationRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (notificationId: string) => {
+      const { markAsRead } = await import("@/lib/notifications/actions")
+      return markAsRead(notificationId)
+    },
+    onMutate: async (notificationId) => {
+      await qc.cancelQueries({ queryKey: queryKeys.notifications })
+      const prev = qc.getQueryData<NotificationsResult>(queryKeys.notifications)
+      if (prev) {
+        qc.setQueryData<NotificationsResult>(queryKeys.notifications, {
+          ...prev,
+          notifications: prev.notifications.map((n) =>
+            n.id === notificationId ? { ...n, is_read: true } : n
+          ),
+          unreadCount: Math.max(0, prev.unreadCount - (prev.notifications.find((n) => n.id === notificationId)?.is_read ? 0 : 1)),
+        })
+      }
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.notifications, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notifications })
+    },
+  })
+}
+
+export function useMarkAllNotificationsRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      const { markAllAsRead } = await import("@/lib/notifications/actions")
+      return markAllAsRead(userId)
+    },
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: queryKeys.notifications })
+      const prev = qc.getQueryData<NotificationsResult>(queryKeys.notifications)
+      if (prev) {
+        qc.setQueryData<NotificationsResult>(queryKeys.notifications, {
+          ...prev,
+          notifications: prev.notifications.map((n) => ({ ...n, is_read: true })),
+          unreadCount: 0,
+        })
+      }
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.notifications, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notifications })
+    },
+  })
+}
+
+export function useDeleteNotification() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (notificationId: string) => {
+      const { deleteNotification } = await import("@/lib/notifications/actions")
+      return deleteNotification(notificationId)
+    },
+    onMutate: async (notificationId) => {
+      await qc.cancelQueries({ queryKey: queryKeys.notifications })
+      const prev = qc.getQueryData<NotificationsResult>(queryKeys.notifications)
+      if (prev) {
+        const deleted = prev.notifications.find((n) => n.id === notificationId)
+        qc.setQueryData<NotificationsResult>(queryKeys.notifications, {
+          ...prev,
+          notifications: prev.notifications.filter((n) => n.id !== notificationId),
+          unreadCount: prev.unreadCount - (deleted && !deleted.is_read ? 1 : 0),
+          totalCount: Math.max(0, prev.totalCount - 1),
+        })
+      }
+      return { prev }
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.notifications, ctx.prev)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notifications })
+    },
+  })
+}
