@@ -1,6 +1,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
+import { useState, useEffect } from "react"
 import { useDashboard } from "@/lib/query/hooks"
 import { Card } from "@/components/ui/card"
 import { HeroSection } from "@/components/dashboard/hero-section"
@@ -67,6 +68,8 @@ function AIPanelSkeleton() {
 }
 
 export function DashboardShell({ initialData, displayName }: { initialData: DashboardData; displayName: string | null }) {
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => { setMounted(true) }, [])
   const { data: dashboard } = useDashboard(initialData)
   const userId = initialData.userId
   const { data: gamification } = useGamification(userId)
@@ -97,7 +100,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
           />
         </div>
         <div className="lg:col-span-5">
-          {gamification ? (
+          {mounted && gamification ? (
             <GamificationPanel
               totalXp={gamification.totalXp}
               currentLevel={gamification.currentLevel}
