@@ -94,7 +94,7 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
           </button>
         </div>
 
-        <div className="flex-1 flex flex-col justify-center">
+        <div className="flex-1 flex flex-col">
           <div className="grid grid-cols-7 mb-0.5">
             {dayLabels.map((name, i) => (
               <div key={`dl-${i}`} className="text-center text-[8px] font-medium text-text-tertiary py-0.5">
@@ -103,7 +103,7 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
             ))}
           </div>
 
-          <div className="grid grid-cols-7 flex-1">
+          <div className="grid grid-cols-7 auto-rows-fr flex-1">
             {days.map((day, i) => {
               if (day === null) return <div key={`e-${i}`} />
               const isToday = isCurrentMonth && day === todayDate
