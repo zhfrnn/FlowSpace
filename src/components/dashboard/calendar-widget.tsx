@@ -64,12 +64,12 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
   for (let i = 1; i <= daysInMonth; i++) days.push(i)
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-section-title text-text">Calendar</h2>
       </div>
 
-      <Card className="shadow-sm">
+      <Card className="shadow-sm flex-1">
         <div className="flex items-center justify-between mb-2">
           <button
             onClick={prevMonth}
@@ -155,11 +155,11 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
 
 function CalendarSkeleton() {
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-section-title text-text">Calendar</h2>
       </div>
-      <Card className="shadow-sm">
+      <Card className="shadow-sm flex-1">
         <div className="flex items-center justify-between mb-2">
           <div className="w-5 h-5" />
           <span className="text-[11px] font-semibold text-text/50">--- ----</span>

@@ -16,7 +16,7 @@ export function GamificationPanel({ totalXp, currentLevel, achievements }: Gamif
   const unlocked = new Set(achievements)
 
   return (
-    <Card spacing="md">
+    <Card spacing="md" className="flex-1">
       <CardHeader>
         <CardTitle>Level {currentLevel}</CardTitle>
       </CardHeader>

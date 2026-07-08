@@ -224,6 +224,12 @@ body {
   overflow: hidden;
 }
 
+/* Equal-height cards inside panel-grid */
+.panel-grid > * {
+  display: flex;
+  flex-direction: column;
+}
+
 button, a, input, select, textarea {
   font-size: inherit;
 }

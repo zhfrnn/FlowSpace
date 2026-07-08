@@ -77,7 +77,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
     <div className="page-section max-md:gap-4">
       <HeroSection displayName={displayName} />
 
-      <div className="panel-grid lg:grid-cols-12 items-start">
+      <div className="panel-grid lg:grid-cols-12">
         <div className="lg:col-span-12">
           <PremiumStats
             activeTasks={dashboard.activeTasks}
@@ -88,7 +88,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
         </div>
       </div>
 
-      <div className="panel-grid lg:grid-cols-12 items-start">
+      <div className="panel-grid lg:grid-cols-12">
         <div className="lg:col-span-7">
           <TaskOverview
             todayTasks={dashboard.todayTasks}
@@ -97,17 +97,43 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
           />
         </div>
         <div className="lg:col-span-5">
-          {gamification && (
+          {gamification ? (
             <GamificationPanel
               totalXp={gamification.totalXp}
               currentLevel={gamification.currentLevel}
               achievements={gamification.achievements}
             />
+          ) : (
+            <div className="animate-pulse flex-1">
+              <Card spacing="md" className="h-full">
+                <div className="h-5 w-24 bg-border rounded-md mb-4" />
+                <div className="space-y-3">
+                  <div className="flex justify-between">
+                    <div className="h-3 w-8 bg-border rounded-sm" />
+                    <div className="h-3 w-16 bg-border rounded-sm" />
+                  </div>
+                  <div className="h-2 rounded-full bg-border" />
+                  <div className="h-3 w-48 bg-border rounded-sm" />
+                </div>
+                <div className="mt-5 space-y-2">
+                  <div className="h-3 w-20 bg-border rounded-sm" />
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 p-2 rounded-xl bg-border/30">
+                      <div className="w-3 h-3 rounded-full bg-border" />
+                      <div className="flex-1 space-y-1">
+                        <div className="h-3 w-3/4 bg-border rounded-sm" />
+                        <div className="h-2.5 w-1/2 bg-border rounded-sm" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="panel-grid lg:grid-cols-12 items-start">
+      <div className="panel-grid lg:grid-cols-12">
         <div className="lg:col-span-4">
           <WeeklyChart focusSessions={dashboard.focusSessions} />
         </div>
@@ -121,7 +147,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
         </div>
       </div>
 
-      <div className="panel-grid lg:grid-cols-12 items-start">
+      <div className="panel-grid lg:grid-cols-12">
         <div className="lg:col-span-7">
           <CalendarWidget tasks={allCalendarTasks} />
         </div>
@@ -134,7 +160,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
         </div>
       </div>
 
-      <div className="panel-grid lg:grid-cols-12 items-start">
+      <div className="panel-grid lg:grid-cols-12">
         <div className="lg:col-span-7">
           <ProjectShowcase projects={dashboard.projects} />
         </div>
@@ -143,8 +169,8 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
         </div>
       </div>
 
-      <div className="panel-grid lg:grid-cols-12 items-start">
-        <div className="lg:col-span-8 lg:col-start-3">
+      <div className="panel-grid lg:grid-cols-12">
+        <div className="lg:col-span-12">
           <AIPanel />
         </div>
       </div>

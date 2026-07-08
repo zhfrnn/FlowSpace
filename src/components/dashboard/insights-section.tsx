@@ -74,11 +74,11 @@ export function InsightsSection({
   const empty = insights.length === 0 || (!insights[0]?.value && insights.length === 1)
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-section-title text-text">Today&apos;s Insights</h2>
       </div>
-      <Card className="shadow-sm p-5">
+      <Card className="shadow-sm p-5 flex-1">
         {empty ? (
           <div className="flex flex-col items-center justify-center py-4 text-center">
             <Sparkles className="w-8 h-8 text-text-tertiary/30 mb-2" />

@@ -54,7 +54,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
   const displayActivities = activities.slice(0, 5)
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-section-title text-text">Recent Activity</h2>
         <span className="text-tiny text-text-tertiary font-medium bg-border/20 px-2 py-0.5 rounded-md">
@@ -62,7 +62,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
         </span>
       </div>
 
-      <Card className="shadow-sm">
+      <Card className="shadow-sm flex-1">
         {displayActivities.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-text-tertiary">
             <Activity className="w-8 h-8 mb-3 opacity-20" />

@@ -111,7 +111,7 @@ export function TaskOverview({ todayTasks, upcomingTasks, completedTasks }: Task
   }
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-section-title text-text">Today&apos;s Tasks</h2>
         <Link

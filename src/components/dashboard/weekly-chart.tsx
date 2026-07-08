@@ -49,11 +49,11 @@ export function WeeklyChart({ focusSessions }: WeeklyChartProps) {
   const barMaxHeight = 80
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-section-title text-text">Focus This Week</h2>
       </div>
-      <Card className="p-4 shadow-sm">
+      <Card className="p-4 shadow-sm flex-1">
         {chartData.length === 0 || chartData.every((d) => d.minutes === 0) ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <Timer className="w-8 h-8 text-text-tertiary/30 mb-2" />

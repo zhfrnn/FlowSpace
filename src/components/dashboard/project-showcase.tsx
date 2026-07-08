@@ -21,7 +21,7 @@ interface ProjectShowcaseProps {
 
 export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-section-title text-text">Projects</h2>
         <Link
@@ -33,12 +33,12 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
         </Link>
       </div>
 
-      <div className="space-y-3">
-        {projects.length === 0 ? (
-          <Link
-            href="/projects"
-            className="flex flex-col items-center justify-center py-14 px-5 rounded-xl bg-card border border-border border-dashed hover:border-primary-light/20 hover:bg-primary-light/[0.02] transition-all duration-200 group"
-          >
+      <div className="space-y-3 flex-1">
+{projects.length === 0 ? (
+        <Link
+          href="/projects"
+          className="flex flex-col flex-1 items-center justify-center py-14 px-5 rounded-xl bg-card border border-border border-dashed hover:border-primary-light/20 hover:bg-primary-light/[0.02] transition-all duration-200 group"
+        >
             <div className="w-12 h-12 rounded-xl bg-border/20 flex items-center justify-center mb-3 group-hover:bg-primary-light/10 group-hover:scale-105 transition-all duration-200">
               <FolderKanban className="w-6 h-6 text-text-tertiary/40 group-hover:text-primary-light transition-colors" />
             </div>

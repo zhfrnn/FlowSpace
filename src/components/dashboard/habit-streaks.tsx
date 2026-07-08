@@ -36,7 +36,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
   const hasData = habits.length > 0
 
   return (
-    <section>
+    <section className="flex flex-col">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-section-title text-text">Habits</h2>
         <Link
@@ -51,7 +51,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
       {!hasData ? (
         <Link
           href="/habits"
-          className="flex flex-col items-center justify-center py-14 px-5 rounded-xl bg-card border border-border border-dashed hover:border-amber-500/20 hover:bg-amber-500/[0.02] transition-all duration-200 group"
+          className="flex flex-col flex-1 items-center justify-center py-14 px-5 rounded-xl bg-card border border-border border-dashed hover:border-amber-500/20 hover:bg-amber-500/[0.02] transition-all duration-200 group"
         >
           <div className="w-12 h-12 rounded-xl bg-border/20 flex items-center justify-center mb-3 group-hover:bg-amber-500/10 group-hover:scale-105 transition-all duration-200">
             <Target className="w-6 h-6 text-text-tertiary/40 group-hover:text-amber-400 transition-colors" />
@@ -64,7 +64,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
           </p>
         </Link>
       ) : (
-        <Card className="shadow-sm">
+        <Card className="shadow-sm flex-1">
           {/* Streak + Stats row */}
           <div className="flex items-center gap-5 mb-4">
             <div className="flex items-center gap-3">
