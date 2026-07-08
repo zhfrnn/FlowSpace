@@ -168,7 +168,7 @@ export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClo
 
       {/* Navigation */}
       <nav className="flex-1 py-4 px-6 space-y-0.5 overflow-y-auto overflow-x-hidden">
-        {(!collapsed || isMobile) && <div className="text-[10px] font-semibold text-text-tertiary/50 uppercase tracking-widest px-6 mb-2">Menu</div>}
+        {(!collapsed || isMobile) && <div className="text-tiny font-semibold text-text-tertiary/50 uppercase tracking-widest px-6 mb-2">Menu</div>}
         {navItems.map((item) => {
           const isActive = pathname === item.href || pathname.startsWith(item.href + "/")
           return (
@@ -186,7 +186,7 @@ export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClo
 
       {/* Bottom */}
       <div className="border-t border-border/50 py-2 px-6 space-y-0.5">
-        {(!collapsed || isMobile) && <div className="text-[10px] font-semibold text-text-tertiary/50 uppercase tracking-widest px-6 mb-2">Workspace</div>}
+        {(!collapsed || isMobile) && <div className="text-tiny font-semibold text-text-tertiary/50 uppercase tracking-widest px-6 mb-2">Workspace</div>}
         <Link
           href="/settings"
           onClick={isMobile ? onMobileClose : undefined}

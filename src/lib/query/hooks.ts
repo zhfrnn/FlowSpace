@@ -57,6 +57,7 @@ export function useTasks(initialData: TaskRow[]) {
       return (data || []) as unknown as TaskRow[]
     },
     initialData,
+    refetchOnMount: false,
   })
 }
 
@@ -182,6 +183,7 @@ export function useProjects(initialData: ProjectWithProgress[]) {
       })
     },
     initialData,
+    refetchOnMount: false,
   })
 }
 
@@ -282,6 +284,7 @@ export function useProject(id: string, initialData: ProjectWithProgress & { task
       return { ...p, progress, taskCount: taskList.length, tasks: taskList }
     },
     initialData,
+    refetchOnMount: false,
   })
 }
 
@@ -302,6 +305,7 @@ export function useNotes(initialData: NoteRow[]) {
       return (data || []) as unknown as NoteRow[]
     },
     initialData,
+    refetchOnMount: false,
   })
 }
 
@@ -379,6 +383,7 @@ export function useDeleteNote() {
 export function useAcademicSummary(initialData: AcademicSummary) {
   return useQuery({
     queryKey: queryKeys.academic,
+    refetchOnMount: false,
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) return initialData
@@ -432,6 +437,7 @@ export function useAcademicSummary(initialData: AcademicSummary) {
 export function useHabits(initialData: HabitWithStreak[]) {
   return useQuery({
     queryKey: queryKeys.habits,
+    refetchOnMount: false,
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) return []
@@ -619,6 +625,7 @@ export function useFocusHistory(initialData: FocusSession[]) {
       return (data || []) as unknown as FocusSession[]
     },
     initialData,
+    refetchOnMount: false,
   })
 }
 
@@ -798,6 +805,7 @@ export function useNotifications(userId: string, initialNotifications: Notificat
 
   const query = useQuery({
     queryKey: queryKeys.notifications,
+    refetchOnMount: false,
     queryFn: async () => {
       const { data: notifications } = await supabase
         .from("notifications")

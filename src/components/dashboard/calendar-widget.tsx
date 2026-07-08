@@ -56,6 +56,7 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
 
   const prevMonth = () => setViewDate(new Date(year, month - 1, 1))
   const nextMonth = () => setViewDate(new Date(year, month + 1, 1))
+  const goToToday = () => setViewDate(new Date(today.getFullYear(), today.getMonth(), 1))
   const monthName = viewDate.toLocaleDateString("en-US", { month: "short", year: "numeric" })
 
   const days: (number | null)[] = []
@@ -65,7 +66,7 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Calendar</h2>
+        <h2 className="text-section-title text-text">Calendar</h2>
       </div>
 
       <Card className="shadow-sm">
@@ -77,6 +78,14 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
             <ChevronLeft className="w-3 h-3" />
           </button>
           <span className="text-[11px] font-semibold text-text">{monthName}</span>
+          {(!isCurrentMonth) && (
+            <button
+              onClick={goToToday}
+              className="text-[9px] font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-1"
+            >
+              Today
+            </button>
+          )}
           <button
             onClick={nextMonth}
             className="w-5 h-5 flex items-center justify-center rounded-sm hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
@@ -122,20 +131,20 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
           {todayDeadlineCount > 0 ? (
             <div className="flex items-center gap-1.5">
               <div className="w-1 h-1 rounded-full bg-primary-light shrink-0" />
-              <p className="text-[10px] text-text-tertiary">
+              <p className="text-tiny text-text-tertiary">
                 {todayDeadlineCount} task{todayDeadlineCount !== 1 ? "s" : ""} due today
               </p>
             </div>
           ) : (
             <div className="flex items-center gap-1.5">
               <div className="w-1 h-1 rounded-full bg-primary-light shrink-0" />
-              <p className="text-[10px] text-text-tertiary">No events today</p>
+              <p className="text-tiny text-text-tertiary">No events today</p>
             </div>
           )}
           {upcomingCount > 0 && (
             <div className="flex items-center gap-1.5">
               <div className="w-1 h-1 rounded-full bg-info shrink-0" />
-              <p className="text-[10px] text-text-tertiary">{upcomingCount} upcoming deadline{upcomingCount !== 1 ? "s" : ""}</p>
+              <p className="text-tiny text-text-tertiary">{upcomingCount} upcoming deadline{upcomingCount !== 1 ? "s" : ""}</p>
             </div>
           )}
         </div>
@@ -148,7 +157,7 @@ function CalendarSkeleton() {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Calendar</h2>
+        <h2 className="text-section-title text-text">Calendar</h2>
       </div>
       <Card className="shadow-sm">
         <div className="flex items-center justify-between mb-2">

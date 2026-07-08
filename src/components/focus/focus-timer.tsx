@@ -178,7 +178,7 @@ export function FocusTimer({ activeSession }: FocusTimerProps) {
           )}>
             {formatTime(timeLeft)}
           </span>
-          <span className="text-[10px] text-text-secondary/60 mt-1 uppercase tracking-widest font-medium">
+          <span className="text-tiny text-text-secondary/60 mt-1 uppercase tracking-widest font-medium">
             {phase === "completed" ? "completed" : phase === "paused" ? "paused" : "focus"}
           </span>
         </div>

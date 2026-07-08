@@ -72,7 +72,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                     </p>
                   </div>
                   <span
-                    className="text-[10px] font-medium px-2 py-0.5 rounded-md shrink-0"
+                    className="text-tiny font-medium px-2 py-0.5 rounded-md shrink-0"
                     style={{ backgroundColor: `${status.color}15`, color: status.color }}
                   >
                     {status.label}

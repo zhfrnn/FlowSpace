@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState, useEffect } from "react"
+import { Timer } from "lucide-react"
 import { Card } from "@/components/ui/card"
 
 interface WeeklyChartProps {
@@ -50,11 +51,15 @@ export function WeeklyChart({ focusSessions }: WeeklyChartProps) {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Focus This Week</h2>
+        <h2 className="text-section-title text-text">Focus This Week</h2>
       </div>
       <Card className="p-4 shadow-sm">
-        {chartData.length === 0 ? (
-          <div className="h-[104px]" />
+        {chartData.length === 0 || chartData.every((d) => d.minutes === 0) ? (
+          <div className="flex flex-col items-center justify-center py-8 text-center">
+            <Timer className="w-8 h-8 text-text-tertiary/30 mb-2" />
+            <p className="text-xs text-text-secondary font-medium">No focus sessions this week</p>
+            <p className="text-tiny text-text-tertiary mt-1">Start a focus session to see your progress here.</p>
+          </div>
         ) : (
           <div className="flex items-end justify-between gap-2" style={{ height: barMaxHeight + 24 }}>
             {chartData.map((day) => {
@@ -77,11 +82,6 @@ export function WeeklyChart({ focusSessions }: WeeklyChartProps) {
               )
             })}
           </div>
-        )}
-        {chartData.length > 0 && chartData.every((d) => d.minutes === 0) && (
-          <p className="text-center text-[10px] text-text-tertiary mt-3">
-            No focus sessions this week. Start a focus session to see your progress.
-          </p>
         )}
       </Card>
     </section>

@@ -98,7 +98,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
                   )}
 
                   <div className="flex items-center justify-between pt-1">
-                    <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-md", config.class)}>{config.label}</span>
+                    <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md", config.class)}>{config.label}</span>
                     {passed && exam.score !== null && (
                       <span className="text-xs font-semibold text-text">Score: {exam.score}</span>
                     )}

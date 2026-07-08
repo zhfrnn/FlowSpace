@@ -357,7 +357,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
             </span>
             <span className="text-text-tertiary">&middot;</span>
             <span className={cn(
-              "text-[10px] font-medium px-1.5 py-0.5 rounded-sm",
+              "text-tiny font-medium px-1.5 py-0.5 rounded-sm",
               p.status === "on-track" ? "bg-success/10 text-success" :
               p.status === "at-risk" ? "bg-warning/10 text-warning" :
               p.status === "off-track" ? "bg-danger/10 text-danger" :
@@ -552,11 +552,11 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                     <table className="w-full text-sm">
                       <thead>
                         <tr className="border-b border-border/10">
-                          <th className="text-left text-[10px] font-semibold text-text-tertiary uppercase tracking-wider px-5 py-3.5">Habit</th>
-                          <th className="text-left text-[10px] font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Streak</th>
-                          <th className="text-left text-[10px] font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Completion</th>
-                          <th className="text-left text-[10px] font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Last 7 Days</th>
-                          <th className="text-left text-[10px] font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Status</th>
+                          <th className="text-left text-tiny font-semibold text-text-tertiary uppercase tracking-wider px-5 py-3.5">Habit</th>
+                          <th className="text-left text-tiny font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Streak</th>
+                          <th className="text-left text-tiny font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Completion</th>
+                          <th className="text-left text-tiny font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Last 7 Days</th>
+                          <th className="text-left text-tiny font-semibold text-text-tertiary uppercase tracking-wider px-4 py-3.5">Status</th>
                           <th className="w-24 px-4 py-3.5" />
                         </tr>
                       </thead>
@@ -580,7 +580,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                             <td className="px-4 py-4">
                               <div className="flex items-center gap-3">
                                 <ProgressRing progress={p.compPct} size={36} strokeWidth={3}>
-                                  <span className="text-[10px] font-bold text-text tabular-nums">{p.compPct}%</span>
+                                  <span className="text-tiny font-bold text-text tabular-nums">{p.compPct}%</span>
                                 </ProgressRing>
                               </div>
                             </td>
@@ -602,7 +602,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                             </td>
                             <td className="px-4 py-4">
                               <span className={cn(
-                                "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold",
+                                "inline-flex items-center px-2 py-0.5 rounded-md text-tiny font-semibold",
                                 p.status === "on-track" ? "bg-success/10 text-success" :
                                 p.status === "at-risk" ? "bg-warning/10 text-warning" :
                                 p.status === "off-track" ? "bg-danger/10 text-danger" :
@@ -762,7 +762,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                         </div>
                         <div className="flex items-center justify-between text-xs text-text-tertiary">
                           <span className={cn(
-                            "inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold",
+                            "inline-flex items-center px-1.5 py-0.5 rounded-md text-tiny font-semibold",
                             p.status === "on-track" ? "bg-success/10 text-success" :
                             p.status === "at-risk" ? "bg-warning/10 text-warning" :
                             p.status === "off-track" ? "bg-danger/10 text-danger" :
@@ -877,7 +877,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                 <div className="rounded-xl glass border border-border/20 p-5 shadow-sm">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-xs font-semibold text-text uppercase tracking-wider">Monthly Completion</h3>
-                    <div className="flex items-center gap-1.5 text-[10px] text-text-secondary">
+                    <div className="flex items-center gap-1.5 text-tiny text-text-secondary">
                       <TrendingUp className={cn("w-3 h-3", weeklyTrend.isUp ? "text-success" : "text-danger")} />
                       <span className={cn("font-semibold tabular-nums", weeklyTrend.isUp ? "text-success" : "text-danger")}>
                         {weeklyTrend.isUp ? "+" : ""}{weeklyTrend.change}%
@@ -1001,7 +1001,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                   </div>
 
                   <div className="mt-4 space-y-2">
-                    <p className="text-[10px] font-medium text-text-tertiary uppercase tracking-wider">This Week</p>
+                    <p className="text-tiny font-medium text-text-tertiary uppercase tracking-wider">This Week</p>
                     <div className="flex items-center gap-1">
                       {weeklyCompletion.map((wd) => (
                         <div key={wd.date} className="flex-1 flex flex-col items-center gap-1">
@@ -1108,7 +1108,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                     <Icon className="w-4 h-4 text-primary-light" />
                   </div>
                   <span className="text-xs font-semibold text-text">{label}</span>
-                  <span className="text-[10px] text-text-tertiary text-center">{desc}</span>
+                  <span className="text-tiny text-text-tertiary text-center">{desc}</span>
                 </div>
               ))}
             </div>

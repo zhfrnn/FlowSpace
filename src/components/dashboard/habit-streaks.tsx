@@ -73,24 +73,24 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
               </div>
               <div>
                 <p className="text-lg font-bold text-text tabular-nums">{habitStreak}</p>
-                <p className="text-[10px] text-text-tertiary">day streak</p>
+                <p className="text-tiny text-text-tertiary">day streak</p>
               </div>
             </div>
             <div className="w-px h-8 bg-border/50" />
             <div>
               <p className="text-lg font-bold text-text tabular-nums">{completionRate}%</p>
-              <p className="text-[10px] text-text-tertiary">completion</p>
+              <p className="text-tiny text-text-tertiary">completion</p>
             </div>
             <div className="w-px h-8 bg-border/50" />
             <div>
               <p className="text-lg font-bold text-text tabular-nums">{completedCount}/30</p>
-              <p className="text-[10px] text-text-tertiary">last 30d</p>
+              <p className="text-tiny text-text-tertiary">last 30d</p>
             </div>
           </div>
 
           {/* Mini heatmap */}
           <div className="mb-4">
-            <p className="text-[10px] text-text-tertiary font-medium mb-2">Last 30 days</p>
+            <p className="text-tiny text-text-tertiary font-medium mb-2">Last 30 days</p>
             <div className="flex flex-wrap gap-[3px]">
               {last30Days.map((date) => {
                 const isCompleted = completedDates.has(date)
@@ -120,7 +120,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
                 <div key={habit.id} className="flex items-center gap-3">
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: habit.color }} />
                   <p className="flex-1 text-xs text-text-secondary truncate">{habit.name}</p>
-                  <span className="text-[10px] text-text-tertiary">{habit.frequency || "daily"}</span>
+                  <span className="text-tiny text-text-tertiary">{habit.frequency || "daily"}</span>
                 </div>
               ))}
             </div>

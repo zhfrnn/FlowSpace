@@ -15,47 +15,22 @@ import { useGamification } from "@/features/gamification/hooks"
 import type { DashboardData } from "@/lib/dashboard/queries"
 
 const CalendarWidget = dynamic(
-  () => import("@/components/dashboard/calendar-widget").then((m) => ({ default: m.CalendarWidget })),
-  { loading: () => <CalendarSkeleton /> }
+  () => import("@/components/dashboard/calendar-widget").then((m) => ({ default: m.CalendarWidget }))
 )
 
 const ActivityFeed = dynamic(
-  () => import("@/components/dashboard/activity-feed").then((m) => ({ default: m.ActivityFeed })),
-  { loading: () => <ActivityFeedSkeleton /> }
+  () => import("@/components/dashboard/activity-feed").then((m) => ({ default: m.ActivityFeed }))
 )
 
 const AIPanel = dynamic(
-  () => import("@/components/dashboard/ai-panel").then((m) => ({ default: m.AIPanel })),
-  { loading: () => <AIPanelSkeleton /> }
+  () => import("@/components/dashboard/ai-panel").then((m) => ({ default: m.AIPanel }))
 )
-
-function CalendarSkeleton() {
-  return (
-    <section>
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Calendar</h2>
-      </div>
-      <Card className="p-3 shadow-sm animate-pulse">
-        <div className="h-3 w-20 bg-border rounded-sm mb-2" />
-        <div className="grid grid-cols-7 gap-0.5 mb-1">
-          {Array.from({ length: 35 }).map((_, i) => (
-            <div key={i} className="h-4 bg-border rounded-sm" />
-          ))}
-        </div>
-        <div className="mt-2 pt-2 border-t border-border/50 space-y-1">
-          <div className="h-2 w-24 bg-border rounded-sm" />
-          <div className="h-2 w-20 bg-border rounded-sm" />
-        </div>
-      </Card>
-    </section>
-  )
-}
 
 function ActivityFeedSkeleton() {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Recent Activity</h2>
+        <h2 className="text-section-title text-text">Recent Activity</h2>
       </div>
       <Card className="shadow-sm animate-pulse space-y-4">
         {Array.from({ length: 5 }).map((_, i) => (
@@ -77,7 +52,7 @@ function AIPanelSkeleton() {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Command Center</h2>
+        <h2 className="text-section-title text-text">Command Center</h2>
       </div>
       <Card className="shadow-sm animate-pulse space-y-3">
         <div className="grid grid-cols-2 gap-2">
@@ -91,7 +66,7 @@ function AIPanelSkeleton() {
   )
 }
 
-export function DashboardShell({ initialData }: { initialData: DashboardData }) {
+export function DashboardShell({ initialData, displayName }: { initialData: DashboardData; displayName: string | null }) {
   const { data: dashboard } = useDashboard(initialData)
   const userId = initialData.userId
   const { data: gamification } = useGamification(userId)
@@ -100,10 +75,10 @@ export function DashboardShell({ initialData }: { initialData: DashboardData }) 
 
   return (
     <div className="page-section max-md:gap-4">
-      <HeroSection displayName={null} />
+      <HeroSection displayName={displayName} />
 
       <div className="panel-grid lg:grid-cols-12 items-start">
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-12">
           <PremiumStats
             activeTasks={dashboard.activeTasks}
             focusMinutesToday={dashboard.focusMinutesToday}
@@ -111,7 +86,17 @@ export function DashboardShell({ initialData }: { initialData: DashboardData }) 
             upcomingDeadlines={dashboard.upcomingDeadlines}
           />
         </div>
-        <div className="lg:col-span-4">
+      </div>
+
+      <div className="panel-grid lg:grid-cols-12 items-start">
+        <div className="lg:col-span-7">
+          <TaskOverview
+            todayTasks={dashboard.todayTasks}
+            upcomingTasks={dashboard.upcomingTasks}
+            completedTasks={dashboard.completedTasks}
+          />
+        </div>
+        <div className="lg:col-span-5">
           {gamification && (
             <GamificationPanel
               totalXp={gamification.totalXp}
@@ -137,23 +122,10 @@ export function DashboardShell({ initialData }: { initialData: DashboardData }) 
       </div>
 
       <div className="panel-grid lg:grid-cols-12 items-start">
-        <div className="lg:col-span-7 xl:col-span-8">
-          <TaskOverview
-            todayTasks={dashboard.todayTasks}
-            upcomingTasks={dashboard.upcomingTasks}
-            completedTasks={dashboard.completedTasks}
-          />
-        </div>
-        <div className="lg:col-span-5 xl:col-span-4">
+        <div className="lg:col-span-7">
           <CalendarWidget tasks={allCalendarTasks} />
         </div>
-      </div>
-
-      <div className="panel-grid lg:grid-cols-12 items-start">
-        <div className="lg:col-span-7 xl:col-span-8">
-          <ProjectShowcase projects={dashboard.projects} />
-        </div>
-        <div className="lg:col-span-5 xl:col-span-4">
+        <div className="lg:col-span-5">
           <HabitStreaks
             habits={dashboard.habits}
             habitLogs={dashboard.habitLogs}
@@ -163,10 +135,16 @@ export function DashboardShell({ initialData }: { initialData: DashboardData }) 
       </div>
 
       <div className="panel-grid lg:grid-cols-12 items-start">
-        <div className="lg:col-span-7 xl:col-span-8">
+        <div className="lg:col-span-7">
+          <ProjectShowcase projects={dashboard.projects} />
+        </div>
+        <div className="lg:col-span-5">
           <ActivityFeed activities={dashboard.recentActivity} />
         </div>
-        <div className="lg:col-span-5 xl:col-span-4">
+      </div>
+
+      <div className="panel-grid lg:grid-cols-12 items-start">
+        <div className="lg:col-span-8 lg:col-start-3">
           <AIPanel />
         </div>
       </div>

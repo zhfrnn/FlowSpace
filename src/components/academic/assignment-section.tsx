@@ -194,12 +194,12 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
           </div>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-md border", cfg.class)}>{cfg.label}</span>
-          {subject && <span className="text-[10px] text-text-tertiary px-1.5 py-0.5 rounded-md bg-border/30" style={{ color: subject.color }}>{subject.name}</span>}
-          {overdue && <span className="text-[10px] font-medium text-danger flex items-center gap-0.5"><AlertCircle className="w-3 h-3" /> Overdue</span>}
-          {item.due_date && !overdue && <span className="text-[10px] text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{new Date(item.due_date).toLocaleDateString()}</span>}
+          <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md border", cfg.class)}>{cfg.label}</span>
+          {subject && <span className="text-tiny text-text-tertiary px-1.5 py-0.5 rounded-md bg-border/30" style={{ color: subject.color }}>{subject.name}</span>}
+          {overdue && <span className="text-tiny font-medium text-danger flex items-center gap-0.5"><AlertCircle className="w-3 h-3" /> Overdue</span>}
+          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{new Date(item.due_date).toLocaleDateString()}</span>}
         </div>
-        <button onClick={() => onStatusChange(item.id)} className="text-[10px] text-primary-light hover:text-primary-light/80 w-full text-left cursor-pointer">
+        <button onClick={() => onStatusChange(item.id)} className="text-tiny text-primary-light hover:text-primary-light/80 w-full text-left cursor-pointer">
           {item.status === "todo" ? "→ Start working" : item.status === "in_progress" ? "→ Mark done" : "→ Move back"}
         </button>
       </CardBody>
@@ -243,11 +243,11 @@ function ListView({ items, subjectMap, onEdit, onDelete, now }: {
               {item.status === "done" && <span className="text-white text-[8px]">✓</span>}
             </button>
             <p className={cn("flex-1 text-sm min-w-0 truncate", item.status === "done" && "line-through text-text-tertiary")}>{item.title}</p>
-            <span className={cn("text-[10px] font-medium px-1.5 py-0.5 rounded-md hidden sm:inline", config.class)}>{config.label}</span>
-            {subject && <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-border/30 hidden md:inline" style={{ color: subject.color }}>{subject.name}</span>}
-            {item.weight > 1 && <span className="text-[10px] text-text-tertiary hidden lg:inline">w{item.weight}</span>}
-            {overdue && <span className="text-[10px] text-danger hidden sm:inline">Overdue</span>}
-            {item.due_date && <span className="text-[10px] text-text-tertiary hidden lg:inline">{new Date(item.due_date).toLocaleDateString()}</span>}
+            <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md hidden sm:inline", config.class)}>{config.label}</span>
+            {subject && <span className="text-tiny px-1.5 py-0.5 rounded-md bg-border/30 hidden md:inline" style={{ color: subject.color }}>{subject.name}</span>}
+            {item.weight > 1 && <span className="text-tiny text-text-tertiary hidden lg:inline">w{item.weight}</span>}
+            {overdue && <span className="text-tiny text-danger hidden sm:inline">Overdue</span>}
+            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{new Date(item.due_date).toLocaleDateString()}</span>}
             <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
               <button onClick={() => onEdit(item)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
               <button onClick={() => onDelete(item.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>

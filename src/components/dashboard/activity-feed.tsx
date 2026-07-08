@@ -56,8 +56,8 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Recent Activity</h2>
-        <span className="text-[10px] text-text-tertiary font-medium bg-border/20 px-2 py-0.5 rounded-md">
+        <h2 className="text-section-title text-text">Recent Activity</h2>
+        <span className="text-tiny text-text-tertiary font-medium bg-border/20 px-2 py-0.5 rounded-md">
           {activities.length} events
         </span>
       </div>

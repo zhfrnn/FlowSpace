@@ -211,7 +211,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
                       <p className="text-[11px] text-text-tertiary capitalize truncate mt-0.5">{item.subtitle}</p>
                     )}
                   </div>
-                  <span className="text-[10px] text-text-tertiary uppercase tracking-wider shrink-0 font-medium">
+                  <span className="text-tiny text-text-tertiary uppercase tracking-wider shrink-0 font-medium">
                     {item.type}
                   </span>
                 </button>

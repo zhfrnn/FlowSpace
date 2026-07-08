@@ -162,9 +162,9 @@ export function ProjectDetailContent({ projectId, initialData, projects }: Proje
             />
           </div>
           <div className="flex items-center justify-between mt-2">
-            <span className="text-[10px] text-text-tertiary/60">0%</span>
-            <span className="text-[10px] text-text-tertiary/60 tabular-nums font-medium">{pct}%</span>
-            <span className="text-[10px] text-text-tertiary/60">100%</span>
+            <span className="text-tiny text-text-tertiary/60">0%</span>
+            <span className="text-tiny text-text-tertiary/60 tabular-nums font-medium">{pct}%</span>
+            <span className="text-tiny text-text-tertiary/60">100%</span>
           </div>
         </div>
       </section>
@@ -241,10 +241,10 @@ export function ProjectDetailContent({ projectId, initialData, projects }: Proje
                       {formatDate(task.due_date)}
                     </span>
                   )}
-                  <Badge variant={priorityBadge[task.priority].variant} className="text-[10px] px-1.5 py-0">
+                  <Badge variant={priorityBadge[task.priority].variant} className="text-tiny px-1.5 py-0">
                     {priorityBadge[task.priority].label}
                   </Badge>
-                  <Badge variant="neutral" className="capitalize text-[10px]">
+                  <Badge variant="neutral" className="capitalize text-tiny">
                     {task.status.replace("_", " ")}
                   </Badge>
                 </div>

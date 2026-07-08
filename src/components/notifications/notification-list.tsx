@@ -297,7 +297,7 @@ export function NotificationList({
                           </p>
                           <div className="flex items-center gap-2 mt-1.5">
                             <span className={cn(
-                              "text-[10px] font-medium px-1.5 py-0.5 rounded-full border",
+                              "text-tiny font-medium px-1.5 py-0.5 rounded-full border",
                               typeBadge[n.type] || typeBadge.system
                             )}>
                               {filterLabels[n.type as Filter] || n.type}

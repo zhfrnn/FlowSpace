@@ -6,7 +6,7 @@ import { Circle, CheckCircle2, ArrowRight, Plus, Clock, ListTodo, Loader2 } from
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { useCreateTask } from "@/lib/query/hooks"
+import { useCreateTask, useToggleTask } from "@/lib/query/hooks"
 import type { TaskData } from "@/lib/dashboard/queries"
 
 const priorityConfig: Record<string, { color: "danger" | "warning" | "info"; label: string }> = {
@@ -17,7 +17,8 @@ const priorityConfig: Record<string, { color: "danger" | "warning" | "info"; lab
 }
 
 function TaskRow({ task }: { task: TaskData }) {
-  const [checked, setChecked] = useState(task.status === "done")
+  const toggleTask = useToggleTask()
+  const checked = task.status === "done"
   return (
     <div
       className={cn(
@@ -25,7 +26,7 @@ function TaskRow({ task }: { task: TaskData }) {
         checked && "opacity-40"
       )}
     >
-      <button onClick={() => setChecked(!checked)} className="cursor-pointer shrink-0">
+      <button onClick={() => toggleTask.mutate({ taskId: task.id, currentStatus: task.status })} className="cursor-pointer shrink-0">
         {checked ? (
           <CheckCircle2 className="w-[18px] h-[18px] text-primary-light" />
         ) : (
@@ -48,7 +49,7 @@ function TaskRow({ task }: { task: TaskData }) {
           </span>
         )}
         {task.priority && task.priority !== "low" && (
-          <Badge variant={priorityConfig[task.priority]?.color || "info"} className="shrink-0 text-[10px] px-1.5 py-0">
+          <Badge variant={priorityConfig[task.priority]?.color || "info"} className="shrink-0 text-tiny px-1.5 py-0">
             {priorityConfig[task.priority]?.label || task.priority}
           </Badge>
         )}
@@ -141,7 +142,7 @@ export function TaskOverview({ todayTasks, upcomingTasks, completedTasks }: Task
           }}
           className="flex-1 bg-transparent text-sm text-text placeholder:text-text-tertiary/30 focus:outline-none"
         />
-        <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg bg-border/40 text-[10px] text-text-tertiary font-mono">
+        <kbd className="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-lg bg-border/40 text-tiny text-text-tertiary font-mono">
           ↵
         </kbd>
       </Card>

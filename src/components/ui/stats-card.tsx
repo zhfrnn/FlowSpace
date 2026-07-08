@@ -45,7 +45,7 @@ export function StatsCard({
           <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", iconBg)} style={iconBgStyle}>
             <Icon className={cn("w-3 h-3", iconColor)} />
           </div>
-          <span className="text-[10px] font-medium text-text-secondary truncate">{title}</span>
+          <span className="text-tiny font-medium text-text-secondary truncate">{title}</span>
         </div>
         <div className="flex-1 flex items-center justify-center">
           <span className={cn("text-2xl font-bold text-text tabular-nums leading-none tracking-tight", valueColor)}>
@@ -67,7 +67,7 @@ export function StatsCard({
           <span className={cn("text-lg font-bold text-text tabular-nums leading-none", valueColor)}>
             {value}
           </span>
-          <p className="text-[10px] text-text-tertiary mt-0.5 truncate">{title}</p>
+          <p className="text-tiny text-text-tertiary mt-0.5 truncate">{title}</p>
         </div>
       </div>
     </motion.div>

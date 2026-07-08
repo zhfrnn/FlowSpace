@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { Sparkles, ListTodo, Timer, Target, Send, Bot, User, ArrowRight, Zap, Brain, BarChart3 } from "lucide-react"
 import { Card } from "@/components/ui/card"
+import { cn } from "@/lib/utils"
 
 type Message = {
   role: "user" | "assistant"
@@ -11,10 +12,10 @@ type Message = {
 }
 
 const quickActions = [
-  { label: "Plan My Day", icon: ListTodo, href: "/ai-planner", color: "text-primary-light", bg: "bg-primary-light/8", desc: "Daily task planning" },
-  { label: "Focus Session", icon: Timer, href: "/focus", color: "text-info", bg: "bg-info/8", desc: "25min deep work" },
-  { label: "Review Tasks", icon: Target, href: "/tasks", color: "text-warning", bg: "bg-warning/8", desc: "Priorities & overdue" },
-  { label: "Analytics", icon: BarChart3, href: "/dashboard", color: "text-text-secondary", bg: "bg-border/20", desc: "Your productivity stats" },
+  { label: "Plan My Day", icon: ListTodo, href: "/ai-planner", color: "text-primary-light", bg: "bg-primary-light/8", border: "hover:border-primary-light/30", hoverBg: "hover:bg-primary-light/5", desc: "Daily task planning" },
+  { label: "Focus Session", icon: Timer, href: "/focus", color: "text-info", bg: "bg-info/8", border: "hover:border-info/30", hoverBg: "hover:bg-info/5", desc: "25min deep work" },
+  { label: "Review Tasks", icon: Target, href: "/tasks", color: "text-warning", bg: "bg-warning/8", border: "hover:border-warning/30", hoverBg: "hover:bg-warning/5", desc: "Priorities & overdue" },
+  { label: "Analytics", icon: BarChart3, href: "/dashboard", color: "text-text-secondary", bg: "bg-border/20", border: "hover:border-text-tertiary/20", hoverBg: "hover:bg-white/[0.02]", desc: "Your productivity stats" },
 ]
 
 export function AIPanel() {
@@ -37,7 +38,7 @@ export function AIPanel() {
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Command Center</h2>
+        <h2 className="text-section-title text-text">Command Center</h2>
         <Sparkles className="w-3.5 h-3.5 text-primary-light" />
       </div>
 
@@ -50,8 +51,7 @@ export function AIPanel() {
                 <Link
                   key={action.label}
                   href={action.href}
-                  className="group flex flex-col items-start gap-1.5 p-3 rounded-xl border border-border/50 hover:border-[var(--accent)]/30 hover:bg-[var(--accent)]/5 transition-all duration-200"
-                  style={{ "--accent": action.color.replace("text-", "") } as React.CSSProperties}
+                  className={cn("group flex flex-col items-start gap-1.5 p-3 rounded-xl border border-border/50 transition-all duration-200", action.border, action.hoverBg)}
                 >
                   <div className={`w-8 h-8 rounded-lg ${action.bg} flex items-center justify-center group-hover:scale-105 transition-transform duration-200`}>
                     <Icon className={`w-4 h-4 ${action.color}`} />
@@ -60,7 +60,7 @@ export function AIPanel() {
                     <p className="text-xs font-medium text-text-secondary group-hover:text-text transition-colors">
                       {action.label}
                     </p>
-                    <p className="text-[10px] text-text-tertiary mt-0.5">{action.desc}</p>
+                    <p className="text-tiny text-text-tertiary mt-0.5">{action.desc}</p>
                   </div>
                 </Link>
               )
@@ -76,7 +76,7 @@ export function AIPanel() {
           <span className="text-xs text-text-tertiary group-hover:text-text-secondary transition-colors">
             {chatOpen ? "Close chat" : "Ask AI anything..."}
           </span>
-          <kbd className="ml-auto text-[10px] text-text-tertiary/40 bg-white/[0.05] px-1.5 py-0.5 rounded-sm border border-border/40 font-mono">
+          <kbd className="ml-auto text-tiny text-text-tertiary/40 bg-white/[0.05] px-1.5 py-0.5 rounded-sm border border-border/40 font-mono">
             /
           </kbd>
         </button>

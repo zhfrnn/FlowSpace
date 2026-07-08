@@ -68,36 +68,37 @@ export function InsightsSection({
       })
     }
 
-    return items.length > 0
-      ? items
-      : [{ icon: Sparkles, label: "start your day — add a task or focus session", value: "", color: "var(--color-text-tertiary)" }]
+    return items
   }, [completedTasks, focusSessions, upcomingDeadlines, habitStreak, today])
+
+  const empty = insights.length === 0 || (!insights[0]?.value && insights.length === 1)
 
   return (
     <section>
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-semibold text-text">Today&apos;s Insights</h2>
+        <h2 className="text-section-title text-text">Today&apos;s Insights</h2>
       </div>
-      <Card className="shadow-sm">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {insights.map((insight, i) => (
-            <div key={i} className={cn(
-              "flex items-center gap-2 p-2 rounded-lg",
-              insight.value ? "bg-white/[0.02]" : "bg-white/[0.01]"
-            )}>
-              {insight.value ? (
-                <>
-                  <span className="text-lg font-bold tabular-nums leading-none" style={{ color: insight.color }}>
-                    {insight.value}
-                  </span>
-                  <span className="text-[10px] text-text-tertiary">{insight.label}</span>
-                </>
-              ) : (
-                <span className="text-[10px] text-text-tertiary">{insight.label}</span>
-              )}
-            </div>
-          ))}
-        </div>
+      <Card className="shadow-sm p-5">
+        {empty ? (
+          <div className="flex flex-col items-center justify-center py-4 text-center">
+            <Sparkles className="w-8 h-8 text-text-tertiary/30 mb-2" />
+            <p className="text-xs text-text-secondary font-medium">No activity today</p>
+            <p className="text-tiny text-text-tertiary mt-1">Complete tasks or start a focus session to see insights.</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {insights.map((insight, i) => (
+              <div key={i} className={cn(
+                "flex items-center gap-2 p-2 rounded-lg bg-white/[0.02]"
+              )}>
+                <span className="text-lg font-bold tabular-nums leading-none" style={{ color: insight.color }}>
+                  {insight.value}
+                </span>
+                <span className="text-tiny text-text-tertiary">{insight.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </Card>
     </section>
   )

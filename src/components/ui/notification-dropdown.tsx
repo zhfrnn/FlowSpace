@@ -41,10 +41,13 @@ function NotificationItem({ notification, onMarkRead, onDelete }: NotificationIt
   }
 
   return (
-    <button
+    <div
       onClick={handleClick}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") handleClick() }}
       className={cn(
-        "w-full text-left px-5 py-4 flex items-start gap-3 transition-colors group",
+        "w-full text-left px-5 py-4 flex items-start gap-3 transition-colors group cursor-pointer",
         notification.is_read
           ? "hover:bg-white/[0.02]"
           : "bg-white/[0.03] hover:bg-white/[0.04]"
@@ -72,28 +75,34 @@ function NotificationItem({ notification, onMarkRead, onDelete }: NotificationIt
           {notification.message}
         </p>
         <div className="flex items-center gap-2 mt-1.5">
-          <span suppressHydrationWarning className="text-[10px] text-text-tertiary">{timeAgo(notification.created_at)}</span>
+          <span suppressHydrationWarning className="text-tiny text-text-tertiary">{timeAgo(notification.created_at)}</span>
         </div>
       </div>
-      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0" onClick={(e) => e.stopPropagation()}>
         {!notification.is_read && (
-          <button
-            onClick={(e) => { e.stopPropagation(); onMarkRead(notification.id) }}
-            className="p-1 rounded-md hover:bg-white/[0.06] text-text-tertiary hover:text-text transition-colors cursor-pointer"
+          <span
+            onClick={() => onMarkRead(notification.id)}
+            className="p-1 rounded-md hover:bg-white/[0.06] text-text-tertiary hover:text-text transition-colors cursor-pointer inline-flex items-center justify-center"
             title="Mark as read"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onMarkRead(notification.id) }}
           >
             <CheckCheck className="w-3.5 h-3.5" />
-          </button>
+          </span>
         )}
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete(notification.id) }}
-          className="p-1 rounded-md hover:bg-danger/10 text-text-tertiary hover:text-danger transition-colors cursor-pointer"
+        <span
+          onClick={() => onDelete(notification.id)}
+          className="p-1 rounded-md hover:bg-danger/10 text-text-tertiary hover:text-danger transition-colors cursor-pointer inline-flex items-center justify-center"
           title="Delete"
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") onDelete(notification.id) }}
         >
           <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        </span>
       </div>
-    </button>
+    </div>
   )
 }
 
@@ -155,7 +164,7 @@ export function NotificationDropdown({
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: "spring", stiffness: 500, damping: 25 }}
-              className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary-light text-[10px] font-bold text-white px-1 leading-none"
+              className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] flex items-center justify-center rounded-full bg-primary-light text-tiny font-bold text-white px-1 leading-none"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </motion.span>

@@ -1,5 +1,3 @@
-"use client"
-
 import { ListTodo, Timer, Target, AlertCircle } from "lucide-react"
 import { StatsCard } from "@/components/ui/stats-card"
 
@@ -28,7 +26,7 @@ export function PremiumStats({ activeTasks, focusMinutesToday, habitStreak, upco
   const keys = ["tasks", "focus", "habits", "upcoming"] as const
 
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {keys.map((key, i) => {
         const cfg = cardConfig[key]
         return (

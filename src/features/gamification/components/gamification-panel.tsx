@@ -16,7 +16,7 @@ export function GamificationPanel({ totalXp, currentLevel, achievements }: Gamif
   const unlocked = new Set(achievements)
 
   return (
-    <Card spacing="lg">
+    <Card spacing="md">
       <CardHeader>
         <CardTitle>Level {currentLevel}</CardTitle>
       </CardHeader>
@@ -39,11 +39,16 @@ export function GamificationPanel({ totalXp, currentLevel, achievements }: Gamif
           )}
         </div>
 
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium text-text-secondary">Achievements</h4>
-          {ACHIEVEMENTS.map((a) => (
+        <div className="space-y-1.5">
+          <h4 className="text-xs font-medium text-text-secondary">Achievements</h4>
+          {ACHIEVEMENTS.slice(0, 4).map((a) => (
             <AchievementCard key={a.id} achievement={a} unlocked={unlocked.has(a.id)} />
           ))}
+          {ACHIEVEMENTS.length > 4 && (
+            <p className="text-tiny text-text-tertiary pt-0.5">
+              +{ACHIEVEMENTS.length - 4} more achievements
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>
