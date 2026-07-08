@@ -62,15 +62,15 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
         </span>
       </div>
 
-      <Card className="shadow-sm flex-1">
+      <Card className="shadow-sm flex-1 flex flex-col">
         {displayActivities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-text-tertiary">
+          <div className="flex flex-col items-center justify-center flex-1 text-text-tertiary">
             <Activity className="w-8 h-8 mb-3 opacity-20" />
             <p className="text-sm font-medium text-text-secondary">No recent activity</p>
             <p className="text-xs text-text-tertiary mt-1">Start using FlowSpace to see your activity here</p>
           </div>
         ) : (
-          <div className="max-h-[300px] overflow-y-auto">
+          <div className="flex-1 overflow-y-auto">
             <div className="divide-y divide-border/30">
               {displayActivities.map((activity, i) => {
                 const Icon = activityIcons[activity.type] || Circle

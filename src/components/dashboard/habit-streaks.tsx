@@ -64,7 +64,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
           </p>
         </Link>
       ) : (
-        <Card className="shadow-sm flex-1">
+        <Card className="shadow-sm flex-1 flex flex-col">
           {/* Streak + Stats row */}
           <div className="flex items-center gap-5 mb-4">
             <div className="flex items-center gap-3">
@@ -115,7 +115,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
 
           {/* Active habits */}
           {habits.length > 0 && (
-            <div className="pt-4 border-t border-border/50 space-y-2.5">
+            <div className="pt-4 mt-auto border-t border-border/50 space-y-2.5">
               {habits.slice(0, 4).map((habit) => (
                 <div key={habit.id} className="flex items-center gap-3">
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: habit.color }} />

@@ -69,7 +69,7 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
         <h2 className="text-section-title text-text">Calendar</h2>
       </div>
 
-      <Card className="shadow-sm flex-1">
+      <Card className="shadow-sm flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-2">
           <button
             onClick={prevMonth}
@@ -94,40 +94,42 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
           </button>
         </div>
 
-        <div className="grid grid-cols-7 mb-0.5">
-          {dayLabels.map((name, i) => (
-            <div key={`dl-${i}`} className="text-center text-[8px] font-medium text-text-tertiary py-0.5">
-              {name}
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7">
-          {days.map((day, i) => {
-            if (day === null) return <div key={`e-${i}`} className="h-5" />
-            const isToday = isCurrentMonth && day === todayDate
-            const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-            const count = deadlineMap.get(dateStr) ?? 0
-            return (
-              <div
-                key={day}
-                className={cn(
-                  "relative h-5 flex items-center justify-center text-[9px] rounded-sm transition-colors cursor-pointer",
-                  isToday
-                    ? "bg-primary-light/15 text-primary-light font-semibold"
-                    : "text-text-tertiary hover:bg-border/20 hover:text-text"
-                )}
-              >
-                {day}
-                {count > 0 && (
-                  <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-danger" />
-                )}
+        <div className="flex-1 flex flex-col justify-center">
+          <div className="grid grid-cols-7 mb-0.5">
+            {dayLabels.map((name, i) => (
+              <div key={`dl-${i}`} className="text-center text-[8px] font-medium text-text-tertiary py-0.5">
+                {name}
               </div>
-            )
-          })}
+            ))}
+          </div>
+
+          <div className="grid grid-cols-7 flex-1">
+            {days.map((day, i) => {
+              if (day === null) return <div key={`e-${i}`} />
+              const isToday = isCurrentMonth && day === todayDate
+              const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+              const count = deadlineMap.get(dateStr) ?? 0
+              return (
+                <div
+                  key={day}
+                  className={cn(
+                    "relative flex items-center justify-center text-[9px] rounded-sm transition-colors cursor-pointer",
+                    isToday
+                      ? "bg-primary-light/15 text-primary-light font-semibold"
+                      : "text-text-tertiary hover:bg-border/20 hover:text-text"
+                  )}
+                >
+                  {day}
+                  {count > 0 && (
+                    <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-danger" />
+                  )}
+                </div>
+              )
+            })}
+          </div>
         </div>
 
-        <div className="mt-2 pt-2 border-t border-border/50 space-y-1">
+        <div className="pt-2 border-t border-border/50 space-y-1">
           {todayDeadlineCount > 0 ? (
             <div className="flex items-center gap-1.5">
               <div className="w-1 h-1 rounded-full bg-primary-light shrink-0" />

@@ -53,26 +53,26 @@ export function WeeklyChart({ focusSessions }: WeeklyChartProps) {
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-section-title text-text">Focus This Week</h2>
       </div>
-      <Card className="p-4 shadow-sm flex-1">
+      <Card className="p-4 shadow-sm flex-1 flex flex-col">
         {chartData.length === 0 || chartData.every((d) => d.minutes === 0) ? (
-          <div className="flex flex-col items-center justify-center py-8 text-center">
+          <div className="flex flex-col items-center justify-center flex-1 text-center">
             <Timer className="w-8 h-8 text-text-tertiary/30 mb-2" />
             <p className="text-xs text-text-secondary font-medium">No focus sessions this week</p>
             <p className="text-tiny text-text-tertiary mt-1">Start a focus session to see your progress here.</p>
           </div>
         ) : (
-          <div className="flex items-end justify-between gap-2" style={{ height: barMaxHeight + 24 }}>
+          <div className="flex items-end justify-between gap-2 flex-1">
             {chartData.map((day) => {
-              const h = Math.max((day.minutes / maxMin) * barMaxHeight, day.minutes > 0 ? 4 : 0)
+              const h = Math.max((day.minutes / maxMin) * 80, day.minutes > 0 ? 4 : 0)
               return (
-                <div key={day.date} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+                <div key={day.date} className="flex-1 flex flex-col items-center gap-1.5 justify-end">
                   <span className="text-[9px] font-medium text-text-secondary tabular-nums">
                     {day.minutes > 0 ? `${day.minutes}m` : ""}
                   </span>
                   <div
                     className="w-full rounded-sm transition-all duration-300"
                     style={{
-                      height: `${h}px`,
+                      height: `${h}%`,
                       backgroundColor: day.minutes > 0 ? "var(--color-primary-light)" : "var(--color-border)",
                       opacity: day.minutes > 0 ? 0.8 : 0.3,
                     }}
