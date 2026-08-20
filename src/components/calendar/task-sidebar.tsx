@@ -1,0 +1,149 @@
+"use client"
+
+import { useState } from "react"
+import { X, Circle, CheckCircle2, Plus, Loader2, Clock } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { useToggleTask, useCreateTask } from "@/lib/query/hooks"
+import type { TaskRow } from "@/lib/tasks/queries"
+
+interface TaskSidebarProps {
+  date: string
+  tasks: TaskRow[]
+  projects: { id: string; name: string; color: string }[]
+  onClose: () => void
+}
+
+export function TaskSidebar({ date, tasks, projects, onClose }: TaskSidebarProps) {
+  const [newTitle, setNewTitle] = useState("")
+  const toggleTask = useToggleTask()
+  const createTask = useCreateTask()
+
+  const projectMap = new Map(projects.map((p) => [p.id, p]))
+
+  const displayedDate = new Date(date + "T00:00:00").toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  })
+
+  const handleAdd = () => {
+    if (!newTitle.trim() || createTask.isPending) return
+    const formData = new FormData()
+    formData.append("title", newTitle.trim())
+    formData.append("due_date", date)
+    formData.append("priority", "medium")
+    createTask.mutate(formData, {
+      onSuccess: () => setNewTitle(""),
+    })
+  }
+
+  const overdue = date < new Date().toISOString().split("T")[0]
+
+  return (
+    <div className="w-full lg:w-80 bg-card border border-border rounded-xl p-4 flex flex-col gap-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-sm font-semibold text-text">{displayedDate}</h2>
+          <p className="text-tiny text-text-tertiary mt-0.5">
+            {tasks.length} task{tasks.length !== 1 ? "s" : ""}
+            {overdue && tasks.length > 0 ? " (overdue)" : ""}
+          </p>
+        </div>
+        <button
+          onClick={onClose}
+          className="w-6 h-6 flex items-center justify-center rounded-md hover:bg-border/20 text-text-tertiary hover:text-text transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Quick add */}
+      <div className="flex items-center gap-2">
+        {createTask.isPending ? (
+          <Loader2 className="w-4 h-4 text-primary-light animate-spin shrink-0" />
+        ) : (
+          <Plus className="w-4 h-4 text-text-tertiary shrink-0" />
+        )}
+        <input
+          type="text"
+          placeholder="Add task for this date..."
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") handleAdd() }}
+          className="flex-1 bg-transparent text-xs text-text placeholder:text-text-tertiary/30 focus:outline-none"
+        />
+      </div>
+
+      {/* Task list */}
+      <div className="flex flex-col gap-1 flex-1 overflow-y-auto">
+        {tasks.length === 0 ? (
+          <div className="flex flex-col items-center justify-center flex-1 py-8 text-center">
+            <p className="text-xs text-text-tertiary">No tasks for this date</p>
+            <p className="text-tiny text-text-tertiary/60 mt-1">Add one above</p>
+          </div>
+        ) : (
+          tasks.map((task) => {
+            const project = task.project_id ? projectMap.get(task.project_id) : undefined
+            const done = task.status === "done"
+            return (
+              <div
+                key={task.id}
+                className={cn(
+                  "flex items-start gap-2 px-2 py-1.5 rounded-lg hover:bg-border/10 transition-colors group",
+                  done && "opacity-40"
+                )}
+              >
+                <button
+                  onClick={() => toggleTask.mutate({ taskId: task.id, currentStatus: task.status })}
+                  className="mt-0.5 cursor-pointer shrink-0"
+                >
+                  {done ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-primary-light" />
+                  ) : (
+                    <Circle className="w-3.5 h-3.5 text-text-tertiary/30 group-hover:text-text-tertiary/50 transition-colors" />
+                  )}
+                </button>
+                <div className="flex-1 min-w-0">
+                  <p className={cn("text-xs", done ? "text-text-secondary line-through" : "text-text")}>
+                    {task.title}
+                  </p>
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                    {task.color && (
+                      <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: task.color }} />
+                    )}
+                    {task.due_date && (
+                      <span className="flex items-center gap-1 text-tiny text-text-tertiary/60">
+                        <Clock className="w-3 h-3" />
+                        {task.due_date.length > 10
+                          ? task.due_date.slice(11, 16)
+                          : task.due_date}
+                        {task.end_time && ` - ${task.end_time.slice(11, 16)}`}
+                      </span>
+                    )}
+                    {project && (
+                      <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: project.color }} />
+                        <span className="text-tiny text-text-tertiary">{project.name}</span>
+                      </span>
+                    )}
+                    <span className={cn(
+                      "text-tiny font-medium px-1 py-0 rounded",
+                      task.priority === "urgent" || task.priority === "high"
+                        ? "text-danger bg-danger/10"
+                        : task.priority === "medium"
+                        ? "text-warning bg-warning/10"
+                        : "text-text-tertiary bg-border/20"
+                    )}>
+                      {task.priority}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+    </div>
+  )
+}

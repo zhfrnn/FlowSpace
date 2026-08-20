@@ -50,15 +50,15 @@ export function WeeklyChart({ focusSessions }: WeeklyChartProps) {
 
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Focus This Week</h2>
       </div>
-      <Card className="p-4 shadow-sm flex-1 flex flex-col">
+      <Card className="shadow-sm flex-1 flex flex-col">
         {chartData.length === 0 || chartData.every((d) => d.minutes === 0) ? (
           <div className="flex flex-col items-center justify-center flex-1 text-center">
-            <Timer className="w-8 h-8 text-text-tertiary/30 mb-2" />
+            <Timer className="w-8 h-8 text-text-tertiary/30 mb-1" />
             <p className="text-xs text-text-secondary font-medium">No focus sessions this week</p>
-            <p className="text-tiny text-text-tertiary mt-1">Start a focus session to see your progress here.</p>
+            <p className="text-tiny text-text-tertiary mt-0.5">Start a focus session to see your progress here.</p>
           </div>
         ) : (
           <div className="flex items-end justify-between gap-2 flex-1">

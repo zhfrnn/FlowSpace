@@ -236,7 +236,7 @@ export function ProjectDetailContent({ projectId, initialData, projects }: Proje
 
                 <div className="flex items-center gap-2.5 shrink-0">
                   {task.due_date && (
-                    <span className="text-[11px] text-text-tertiary flex items-center gap-1">
+                    <span className="text-tiny text-text-tertiary flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
                       {formatDate(task.due_date)}
                     </span>
@@ -309,7 +309,7 @@ export function ProjectDetailContent({ projectId, initialData, projects }: Proje
                           {isDone ? "Task completed" : "Task in progress"}
                         </p>
                       </div>
-                      <span className="text-[11px] text-text-tertiary whitespace-nowrap shrink-0 font-medium pt-1">
+                      <span className="text-tiny text-text-tertiary whitespace-nowrap shrink-0 font-medium pt-1">
                         {formatDate(task.created_at)}
                       </span>
                     </div>

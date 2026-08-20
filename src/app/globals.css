@@ -118,10 +118,12 @@
   50% { transform: scale(1.06); opacity: 0.8; }
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer base {
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 }
 
 body {
@@ -149,53 +151,56 @@ body::before {
 }
 
 /* === SPACING SYSTEM === */
-.page-container {
-  max-width: 1600px;
-  margin-left: auto;
-  margin-right: auto;
-  width: 100%;
-  padding-left: 1rem;
-  padding-right: 1rem;
-  padding-top: 2rem;
-  padding-bottom: 4rem;
-}
-@media (min-width: 768px) {
+@layer components {
   .page-container {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    max-width: 1600px;
+    margin-left: auto;
+    margin-right: auto;
+    width: 100%;
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 2rem;
+    padding-bottom: 4rem;
   }
-}
-@media (min-width: 1024px) {
-  .page-container {
-    padding-left: 2rem;
-    padding-right: 2rem;
+  @media (min-width: 768px) {
+    .page-container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
   }
-}
+  @media (min-width: 1024px) {
+    .page-container {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
 
-/* Page Gap (32px) — major page-level separation */
-.page-section {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
-}
+  /* Page Gap (32px) — major page-level separation */
+  .page-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
 
-/* Section Gap (24px) — between sections within a page */
-.page-section-compact {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-}
+  /* Section Gap (12px) — between sections within a page */
+  .page-section-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
 
-.panel-grid {
-  display: grid;
-  gap: 1.5rem;
-}
+  .panel-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-/* Page header — title + subtitle stack */
-.page-header {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
+  /* Page header — title + subtitle stack */
+  .page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
 }
 
 html,
@@ -214,14 +219,12 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(16px) saturate(120%);
   -webkit-backdrop-filter: blur(16px) saturate(120%);
-  overflow: hidden;
 }
 .glass-strong {
   background: rgba(17, 24, 39, 0.8);
   border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
-  overflow: hidden;
 }
 
 /* Equal-height cards inside panel-grid */

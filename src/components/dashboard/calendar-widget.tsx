@@ -1,9 +1,10 @@
 "use client"
 
 import { useMemo, useState, useEffect } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
+import type { TaskData } from "@/lib/dashboard/queries"
 
 const dayLabels = ["M", "T", "W", "T", "F", "S", "S"]
 
@@ -16,10 +17,12 @@ function getFirstDayOfMonth(year: number, month: number) {
 }
 
 interface CalendarWidgetProps {
-  tasks: Array<{ id: string; due_date: string | null }>
+  todayTasks: TaskData[]
+  upcomingTasks: TaskData[]
+  projects: { id: string; color: string }[]
 }
 
-export function CalendarWidget({ tasks }: CalendarWidgetProps) {
+export function CalendarWidget({ todayTasks, upcomingTasks, projects }: CalendarWidgetProps) {
   const [today, setToday] = useState<Date | null>(null)
   const [viewDate, setViewDate] = useState<Date | null>(null)
 
@@ -29,21 +32,29 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
     setViewDate(new Date(now.getFullYear(), now.getMonth(), 1))
   }, [])
 
+  const projectColorMap = useMemo(
+    () => new Map(projects.map((p) => [p.id, p.color])),
+    [projects]
+  )
+
   const deadlineMap = useMemo(() => {
     if (!today) return new Map<string, number>()
     const map = new Map<string, number>()
     const todayStr = today.toISOString().split("T")[0]
-    for (const t of tasks) {
+    for (const t of todayTasks) {
+      if (!t.due_date) continue
+      const d = t.due_date.split("T")[0]
+      if (d < todayStr) continue
+      map.set(d, (map.get(d) ?? 0) + 1)
+    }
+    for (const t of upcomingTasks) {
       if (!t.due_date) continue
       const d = t.due_date.split("T")[0]
       if (d < todayStr) continue
       map.set(d, (map.get(d) ?? 0) + 1)
     }
     return map
-  }, [tasks, today])
-
-  const todayDeadlineCount = !today ? 0 : tasks.filter((t) => t.due_date && t.due_date.split("T")[0] === today.toISOString().split("T")[0]).length
-  const upcomingCount = !today ? 0 : tasks.filter((t) => t.due_date && new Date(t.due_date) > today).length
+  }, [todayTasks, upcomingTasks, today])
 
   if (!viewDate || !today) return <CalendarSkeleton />
 
@@ -63,47 +74,54 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
   for (let i = 0; i < firstDay; i++) days.push(null)
   for (let i = 1; i <= daysInMonth; i++) days.push(i)
 
+  const overdueTasks = todayTasks.filter((t) => {
+    if (!t.due_date) return false
+    return new Date(t.due_date) < today
+  })
+
+  const getTaskColor = (task: TaskData) =>
+    task.color || (task.project_id ? projectColorMap.get(task.project_id) : undefined)
+
+  const formatTime = (iso: string) => iso.length > 10 ? iso.slice(11, 16) : null
+  const formatDuration = (due: string, end: string) => {
+    const diff = (new Date(end).getTime() - new Date(due).getTime()) / 60000
+    if (diff <= 0) return null
+    return diff >= 60 ? `${Math.round(diff / 60)}h` : `${Math.round(diff)}m`
+  }
+
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Calendar</h2>
       </div>
 
-      <Card className="shadow-sm flex-1 flex flex-col">
-        <div className="flex items-center justify-between mb-2">
-          <button
-            onClick={prevMonth}
-            className="w-5 h-5 flex items-center justify-center rounded-sm hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-3 h-3" />
-          </button>
-          <span className="text-[11px] font-semibold text-text">{monthName}</span>
-          {(!isCurrentMonth) && (
-            <button
-              onClick={goToToday}
-              className="text-[9px] font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-1"
-            >
-              Today
+      <Card className="shadow-sm flex flex-col gap-3">
+        {/* Section 1: Mini calendar */}
+        <div>
+          <div className="flex items-center justify-between">
+            <button onClick={prevMonth} className="w-5 h-5 flex items-center justify-center rounded-sm hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer">
+              <ChevronLeft className="w-3 h-3" />
             </button>
-          )}
-          <button
-            onClick={nextMonth}
-            className="w-5 h-5 flex items-center justify-center rounded-sm hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-3 h-3" />
-          </button>
-        </div>
+            <span className="text-tiny font-semibold text-text">{monthName}</span>
+            {!isCurrentMonth && (
+              <button onClick={goToToday} className="text-[9px] font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-1">
+                Today
+              </button>
+            )}
+            <button onClick={nextMonth} className="w-5 h-5 flex items-center justify-center rounded-sm hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer">
+              <ChevronRight className="w-3 h-3" />
+            </button>
+          </div>
 
-        <div className="flex-1 flex flex-col">
-          <div className="grid grid-cols-7 mb-0.5">
+          <div className="grid grid-cols-7 mt-1">
             {dayLabels.map((name, i) => (
-              <div key={`dl-${i}`} className="text-center text-[8px] font-medium text-text-tertiary py-0.5">
+              <div key={`dl-${i}`} className="text-center text-tiny font-medium text-text-tertiary py-0.5">
                 {name}
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 auto-rows-fr flex-1">
+          <div className="grid grid-cols-7 auto-rows-fr">
             {days.map((day, i) => {
               if (day === null) return <div key={`e-${i}`} />
               const isToday = isCurrentMonth && day === todayDate
@@ -113,7 +131,7 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
                 <div
                   key={day}
                   className={cn(
-                    "relative flex items-center justify-center text-[9px] rounded-sm transition-colors cursor-pointer",
+                    "relative flex items-center justify-center text-tiny rounded-sm transition-colors cursor-pointer py-0.5",
                     isToday
                       ? "bg-primary-light/15 text-primary-light font-semibold"
                       : "text-text-tertiary hover:bg-border/20 hover:text-text"
@@ -129,27 +147,86 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-border/50 space-y-1">
-          {todayDeadlineCount > 0 ? (
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-1 rounded-full bg-primary-light shrink-0" />
-              <p className="text-tiny text-text-tertiary">
-                {todayDeadlineCount} task{todayDeadlineCount !== 1 ? "s" : ""} due today
-              </p>
+        {/* Section 2: Today's tasks */}
+        <div className="border-t border-border/50 pt-3">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-xs font-semibold text-text">Today</h3>
+            {todayTasks.length > 0 && (
+              <span className="text-tiny text-text-tertiary">{todayTasks.length} task{todayTasks.length !== 1 ? "s" : ""}</span>
+            )}
+          </div>
+
+          {todayTasks.length === 0 ? (
+            <div className="flex items-center justify-center py-4">
+              <p className="text-tiny text-text-tertiary/60">No tasks today</p>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-1 rounded-full bg-primary-light shrink-0" />
-              <p className="text-tiny text-text-tertiary">No events today</p>
-            </div>
-          )}
-          {upcomingCount > 0 && (
-            <div className="flex items-center gap-1.5">
-              <div className="w-1 h-1 rounded-full bg-info shrink-0" />
-              <p className="text-tiny text-text-tertiary">{upcomingCount} upcoming deadline{upcomingCount !== 1 ? "s" : ""}</p>
+            <div className="flex flex-col gap-1">
+              {/* Overdue warning */}
+              {overdueTasks.length > 0 && (
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-danger/10 mb-1">
+                  <AlertTriangle className="w-3 h-3 text-danger shrink-0" />
+                  <span className="text-tiny text-danger font-medium">{overdueTasks.length} overdue</span>
+                </div>
+              )}
+              {todayTasks.map((task) => {
+                const color = getTaskColor(task)
+                const time = task.due_date ? formatTime(task.due_date) : null
+                const dur = task.due_date && task.end_time ? formatDuration(task.due_date, task.end_time) : null
+                return (
+                  <div
+                    key={task.id}
+                    className="rounded-md px-2.5 py-1.5"
+                    style={{
+                      backgroundColor: color ? `${color}12` : "var(--color-border)",
+                      borderLeft: `3px solid ${color || "var(--color-border-light)"}`,
+                    }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-tiny text-text truncate leading-tight flex-1 min-w-0">{task.title}</span>
+                      <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                        {time && <span className="text-tiny text-text-tertiary/60">{time}</span>}
+                        {dur && <span className="text-tiny text-text-tertiary/40 font-medium">{dur}</span>}
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
           )}
         </div>
+
+        {/* Section 3: Upcoming */}
+        {upcomingTasks.length > 0 && (
+          <div className="border-t border-border/50 pt-3">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-semibold text-text">Upcoming</h3>
+              <span className="text-tiny text-text-tertiary">{upcomingTasks.length} deadline{upcomingTasks.length !== 1 ? "s" : ""}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              {upcomingTasks.slice(0, 5).map((task) => {
+                const color = getTaskColor(task)
+                const dateStr = task.due_date ? new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""
+                return (
+                  <div
+                    key={task.id}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-border/10 transition-colors"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: color || "var(--color-border-light)" }}
+                    />
+                    <span className="flex-1 text-tiny text-text truncate">{task.title}</span>
+                    <span className="text-tiny text-text-tertiary/60 shrink-0">{dateStr}</span>
+                  </div>
+                )
+              })}
+              {upcomingTasks.length > 5 && (
+                <p className="text-tiny text-text-tertiary/40 text-center pt-1">+{upcomingTasks.length - 5} more</p>
+              )}
+            </div>
+          </div>
+        )}
       </Card>
     </section>
   )
@@ -158,24 +235,25 @@ export function CalendarWidget({ tasks }: CalendarWidgetProps) {
 function CalendarSkeleton() {
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Calendar</h2>
       </div>
-      <Card className="shadow-sm flex-1">
-        <div className="flex items-center justify-between mb-2">
-          <div className="w-5 h-5" />
-          <span className="text-[11px] font-semibold text-text/50">--- ----</span>
-          <div className="w-5 h-5" />
-        </div>
-        <div className="grid grid-cols-7 mb-0.5">
-          {dayLabels.map((name, i) => (
-            <div key={`dl-${i}`} className="text-center text-[8px] font-medium text-text-tertiary py-0.5">{name}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7">
-          {Array.from({ length: 31 }).map((_, i) => (
-            <div key={`s-${i}`} className="h-5 flex items-center justify-center text-[9px] text-text-tertiary/30">{i + 1}</div>
-          ))}
+      <Card className="shadow-sm">
+        <div className="animate-pulse space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="w-5 h-5" />
+            <div className="h-3 w-20 bg-border rounded-sm" />
+            <div className="w-5 h-5" />
+          </div>
+          <div className="grid grid-cols-7 gap-0.5">
+            {Array.from({ length: 31 }).map((_, i) => (
+              <div key={i} className="h-5 bg-border/50 rounded-sm" />
+            ))}
+          </div>
+          <div className="space-y-1.5 pt-1 border-t border-border/50">
+            <div className="h-3 w-24 bg-border rounded-sm" />
+            <div className="h-3 w-32 bg-border rounded-sm" />
+          </div>
         </div>
       </Card>
     </section>

@@ -14,6 +14,7 @@ import {
   Timer,
   CalendarDays,
   GraduationCap,
+  Sparkles,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -27,12 +28,13 @@ import { Logo } from "@/components/ui/logo"
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
   { icon: ListTodo, label: "Tasks", href: "/tasks" },
+  { icon: CalendarDays, label: "Calendar", href: "/calendar" },
+  { icon: Sparkles, label: "Day Planner", href: "/ai-planner" },
   { icon: FolderKanban, label: "Projects", href: "/projects" },
   { icon: FileText, label: "Notes", href: "/notes" },
   { icon: GraduationCap, label: "Academic", href: "/academic" },
   { icon: Target, label: "Habits", href: "/habits" },
   { icon: Timer, label: "Focus", href: "/focus" },
-  { icon: CalendarDays, label: "Day Planner", href: "/ai-planner" },
 ]
 
 interface SidebarProps {

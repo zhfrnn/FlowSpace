@@ -1,25 +1,56 @@
 "use client"
 
-import { useState, useEffect, useRef, useMemo, useCallback } from "react"
+import { useState, useEffect, useRef, useMemo } from "react"
 import { Play, Square, Clock, Trash2, BookOpen } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
-import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card, CardBody } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Select } from "@/components/ui/select"
+import { queryKeys } from "@/lib/query/keys"
+import { useActiveStudySession } from "@/lib/query/hooks"
 import { cn } from "@/lib/utils"
-import type { StudySession, Subject } from "@/types/database"
+import type { AcademicSummary } from "@/lib/academic/types"
+import type { Subject } from "@/types/database"
 
 interface SessionSectionProps {
-  sessions: StudySession[]
+  sessions: AcademicSummary["sessions"]
   subjects: { id: string; name: string; color: string }[]
+  goals: { id: string; title: string; target_minutes: number | null }[]
   loading?: boolean
 }
 
-export function SessionSection({ sessions, subjects, loading }: SessionSectionProps) {
+const STALE_MS = 24 * 60 * 60 * 1000
+
+export function SessionSection({ sessions, subjects, goals, loading }: SessionSectionProps) {
+  const qc = useQueryClient()
+  const { data: activeRow } = useActiveStudySession()
   const [activeSession, setActiveSession] = useState<{ id: string; start: number } | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [selectedSubject, setSelectedSubject] = useState("")
+  const [selectedGoal, setSelectedGoal] = useState("")
   const [sessionNotes, setSessionNotes] = useState("")
+  const bootstrapped = useRef(false)
+
+  useEffect(() => {
+    if (bootstrapped.current || !activeRow) return
+    const start = new Date(activeRow.started_at).getTime()
+    if (Date.now() - start > STALE_MS) return
+    bootstrapped.current = true
+    setActiveSession({ id: activeRow.id, start })
+    if (activeRow.subject_id) setSelectedSubject(activeRow.subject_id)
+    if (activeRow.goal_id && goals.some((g) => g.id === activeRow.goal_id)) setSelectedGoal(activeRow.goal_id)
+    if (activeRow.notes) setSessionNotes(activeRow.notes)
+  }, [activeRow, goals])
+
+  useEffect(() => {
+    let cancelled = false
+    import("@/lib/academic/actions").then(async ({ cleanupStaleSessions }) => {
+      const res = await cleanupStaleSessions()
+      if (!cancelled && res.success) qc.invalidateQueries({ queryKey: queryKeys.academic })
+    })
+    return () => { cancelled = true }
+  }, [qc])
 
   useEffect(() => {
     if (!activeSession) { setElapsed(0); return }
@@ -29,11 +60,23 @@ export function SessionSection({ sessions, subjects, loading }: SessionSectionPr
     return () => clearInterval(id)
   }, [activeSession])
 
+  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
+
   const subjectMap = useMemo(() => {
     const m = new Map<string, { name: string; color: string }>()
     subjects.forEach((s) => m.set(s.id, s))
     return m
   }, [subjects])
+
+  // ponytail: only time-based goals accept session minutes; keep the resumed goal visible even if its mode changed
+  const timeGoalOptions = useMemo(() => {
+    const list = goals.filter((g) => g.target_minutes)
+    if (activeRow?.goal_id && !list.some((g) => g.id === activeRow.goal_id)) {
+      const resumed = goals.find((g) => g.id === activeRow.goal_id)
+      if (resumed) list.push(resumed)
+    }
+    return list
+  }, [goals, activeRow?.goal_id])
 
   const formatTime = (secs: number) => {
     const h = Math.floor(secs / 3600)
@@ -45,11 +88,13 @@ export function SessionSection({ sessions, subjects, loading }: SessionSectionPr
   const handleStart = async () => {
     const fd = new FormData()
     fd.set("subject_id", selectedSubject || "")
+    fd.set("goal_id", selectedGoal || "")
     fd.set("notes", sessionNotes || "")
     const { startStudySession } = await import("@/lib/academic/actions")
-    const res = await startStudySession(fd) as { success?: boolean; error?: string }
-    if (res.success) {
-      setActiveSession({ id: "temp", start: Date.now() })
+    const res = await startStudySession(fd) as { success?: boolean; error?: string; sessionId?: string }
+    if (res.success && res.sessionId) {
+      setActiveSession({ id: res.sessionId, start: Date.now() })
+      invalidate()
     }
   }
 
@@ -65,12 +110,14 @@ export function SessionSection({ sessions, subjects, loading }: SessionSectionPr
       setActiveSession(null)
       setElapsed(0)
       setSessionNotes("")
+      invalidate()
     }
   }
 
   const handleDelete = async (id: string) => {
     const { deleteStudySession } = await import("@/lib/academic/actions")
-    await deleteStudySession(id)
+    const res = await deleteStudySession(id)
+    if (res.success) invalidate()
   }
 
   const [todayStart, setTodayStart] = useState<Date | null>(null)
@@ -101,12 +148,11 @@ export function SessionSection({ sessions, subjects, loading }: SessionSectionPr
             <p className="text-xs text-text-tertiary">{activeSession ? "Session in progress" : "Ready to focus"}</p>
           </div>
 
+          <p className="text-[11px] font-medium text-text-tertiary text-center">Subject</p>
           <div className="flex items-center justify-center gap-3">
-            <select value={selectedSubject} onChange={(e) => setSelectedSubject(e.target.value)}
-              className="h-9 text-xs rounded-lg bg-card border border-border px-3 text-text-secondary outline-none cursor-pointer" disabled={!!activeSession}>
-              <option value="">General study</option>
-              {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
+            <Select value={selectedSubject} onChange={setSelectedSubject} disabled={!!activeSession}
+              options={[{ value: "", label: "General study" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+              className="h-9 text-xs rounded-lg bg-card border border-border px-3 text-text-secondary outline-none" />
             {!activeSession ? (
               <Button variant="primary" onClick={handleStart} disabled={!selectedSubject && subjects.length > 0}>
                 <Play className="w-4 h-4 mr-1" /> Start
@@ -115,6 +161,16 @@ export function SessionSection({ sessions, subjects, loading }: SessionSectionPr
               <Button variant="danger" onClick={handleStop}>
                 <Square className="w-4 h-4 mr-1" /> Stop
               </Button>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-medium text-text-tertiary">Goal (optional), untuk study-time goals</p>
+            <Select value={selectedGoal} onChange={setSelectedGoal} disabled={!!activeSession}
+              options={[{ value: "", label: "No goal (counts toward unlinked goals)" }, ...timeGoalOptions.map((g) => ({ value: g.id, label: g.title }))]}
+              className="w-full h-9 text-xs rounded-lg bg-card border border-border px-3 text-text-secondary outline-none" />
+            {timeGoalOptions.length === 0 && (
+              <p className="text-[11px] text-text-tertiary">Belum ada study-time goals. Buat satu dengan tracking "Study time" untuk mengaitkan sesi.</p>
             )}
           </div>
 
@@ -146,6 +202,7 @@ export function SessionSection({ sessions, subjects, loading }: SessionSectionPr
                   <p className="text-sm font-medium text-text">
                     {session.is_completed ? `${session.duration_minutes}m study session` : "Incomplete session"}
                     {subject && <span className="text-text-tertiary"> · {subject.name}</span>}
+                    {session.goal && <span className="text-text-tertiary"> · {session.goal.title}</span>}
                   </p>
                   {session.notes && <p className="text-xs text-text-tertiary truncate">{session.notes}</p>}
                 </div>

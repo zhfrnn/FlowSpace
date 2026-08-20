@@ -41,6 +41,8 @@ export async function createTask(formData: FormData) {
     priority: (formData.get("priority") as string) || "medium",
     status: (formData.get("status") as string) || "todo",
     due_date: (formData.get("due_date") as string) || null,
+    end_time: (formData.get("end_time") as string) || null,
+    color: (formData.get("color") as string) || null,
     project_id: (formData.get("project_id") as string) || null,
     tags,
   } as never)
@@ -81,6 +83,8 @@ export async function updateTask(taskId: string, formData: FormData) {
       priority: (formData.get("priority") as string) || "medium",
       status: (formData.get("status") as string) || "todo",
       due_date: (formData.get("due_date") as string) || null,
+      end_time: (formData.get("end_time") as string) || null,
+      color: (formData.get("color") as string) || null,
       project_id: (formData.get("project_id") as string) || null,
       tags,
     } as never)

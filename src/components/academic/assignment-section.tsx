@@ -2,12 +2,14 @@
 
 import { useState, useMemo, useEffect } from "react"
 import { Plus, Pencil, Trash2, ListTodo, AlertCircle, Calendar as CalendarIcon } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 import { Card, CardBody } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Select } from "@/components/ui/select"
 import { AssignmentDialog } from "@/components/academic/academic-dialogs"
-import { cn } from "@/lib/utils"
+import { queryKeys } from "@/lib/query/keys"
+import { cn, parseDateOnly } from "@/lib/utils"
 import type { Assignment, Subject } from "@/types/database"
 
 type ViewMode = "kanban" | "list"
@@ -32,6 +34,7 @@ interface AssignmentSectionProps {
 }
 
 export function AssignmentSection({ assignments, subjects, loading }: AssignmentSectionProps) {
+  const qc = useQueryClient()
   const [viewMode, setViewMode] = useState<ViewMode>("list")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Assignment | null>(null)
@@ -39,6 +42,8 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   const [filterSubject, setFilterSubject] = useState<string>("all")
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => { setNow(new Date()) }, [])
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
 
   const subjectMap = useMemo(() => {
     const m = new Map<string, { name: string; color: string }>()
@@ -58,7 +63,8 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
 
   const handleDelete = async (id: string) => {
     const { deleteAssignment } = await import("@/lib/academic/actions")
-    await deleteAssignment(id)
+    const res = await deleteAssignment(id)
+    if (res.success) invalidate()
   }
 
   const handleStatusChange = async (id: string, status: string) => {
@@ -73,7 +79,8 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
     fd.set("priority", item.priority)
     fd.set("status", status)
     fd.set("due_date", item.due_date || "")
-    await updateAssignment(id, fd)
+    const res = await updateAssignment(id, fd)
+    if (res.success) invalidate()
   }
 
   const columns = useMemo(() => {
@@ -98,18 +105,17 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <select value={filterSubject} onChange={(e) => setFilterSubject(e.target.value)}
-            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none cursor-pointer">
-            <option value="all">All Subjects</option>
-            {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}
-            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none cursor-pointer">
-            <option value="all">All Status</option>
-            <option value="todo">To Do</option>
-            <option value="in_progress">In Progress</option>
-            <option value="done">Done</option>
-          </select>
+          <Select value={filterSubject} onChange={setFilterSubject}
+            options={[{ value: "all", label: "All Subjects" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
+          <Select value={filterStatus} onChange={setFilterStatus}
+            options={[
+              { value: "all", label: "All Status" },
+              { value: "todo", label: "To Do" },
+              { value: "in_progress", label: "In Progress" },
+              { value: "done", label: "Done" },
+            ]}
+            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
           <Button variant="primary" size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
             <Plus className="w-4 h-4 mr-1" /> Add
           </Button>
@@ -121,7 +127,7 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
       ) : viewMode === "kanban" ? (
         <KanbanView columns={columns} subjectMap={subjectMap} onEdit={handleEdit} onDelete={handleDelete} onStatusChange={handleStatusChange} now={now} />
       ) : (
-        <ListView items={filtered} subjectMap={subjectMap} onEdit={handleEdit} onDelete={handleDelete} now={now} />
+        <ListView items={filtered} subjectMap={subjectMap} onEdit={handleEdit} onDelete={handleDelete} onStatusChange={handleStatusChange} now={now} />
       )}
 
       <AssignmentDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} assignment={editing} subjects={subjects} />
@@ -178,7 +184,7 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
 }) {
   const subject = item.subject_id ? subjectMap.get(item.subject_id) : null
   const cfg = priorityConfig[item.priority] || priorityConfig.medium
-  const overdue = !!(now && item.due_date && item.status !== "done" && new Date(item.due_date) < now)
+  const overdue = !!(now && item.due_date && item.status !== "done" && parseDateOnly(item.due_date) < now)
 
   return (
     <Card spacing="sm" className="group cursor-default">
@@ -197,7 +203,7 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
           <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md border", cfg.class)}>{cfg.label}</span>
           {subject && <span className="text-tiny text-text-tertiary px-1.5 py-0.5 rounded-md bg-border/30" style={{ color: subject.color }}>{subject.name}</span>}
           {overdue && <span className="text-tiny font-medium text-danger flex items-center gap-0.5"><AlertCircle className="w-3 h-3" /> Overdue</span>}
-          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{new Date(item.due_date).toLocaleDateString()}</span>}
+          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{parseDateOnly(item.due_date).toLocaleDateString()}</span>}
         </div>
         <button onClick={() => onStatusChange(item.id)} className="text-tiny text-primary-light hover:text-primary-light/80 w-full text-left cursor-pointer">
           {item.status === "todo" ? "→ Start working" : item.status === "in_progress" ? "→ Mark done" : "→ Move back"}
@@ -207,11 +213,12 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
   )
 }
 
-function ListView({ items, subjectMap, onEdit, onDelete, now }: {
+function ListView({ items, subjectMap, onEdit, onDelete, onStatusChange, now }: {
   items: Assignment[]
   subjectMap: Map<string, { name: string; color: string }>
   onEdit: (a: Assignment) => void
   onDelete: (id: string) => void
+  onStatusChange: (id: string, status: string) => void
   now: Date | null
 }) {
   if (items.length === 0) {
@@ -222,22 +229,11 @@ function ListView({ items, subjectMap, onEdit, onDelete, now }: {
       {items.map((item) => {
         const subject = item.subject_id ? subjectMap.get(item.subject_id) : null
         const config = priorityConfig[item.priority] || priorityConfig.medium
-                const overdue = !!(now && item.due_date && item.status !== "done" && new Date(item.due_date) < now)
+        const overdue = !!(now && item.due_date && item.status !== "done" && parseDateOnly(item.due_date) < now)
+        const nextStatus = item.status === "todo" ? "in_progress" : item.status === "in_progress" ? "done" : "todo"
         return (
           <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-border/10 transition-colors group">
-            <button onClick={async () => {
-              const nextStatus = item.status === "todo" ? "in_progress" : item.status === "in_progress" ? "done" : "todo"
-              const { updateAssignment } = await import("@/lib/academic/actions")
-              const fd = new FormData()
-              fd.set("title", item.title)
-              fd.set("description", item.description || "")
-              fd.set("subject_id", item.subject_id || "")
-              fd.set("weight", String(item.weight))
-              fd.set("priority", item.priority)
-              fd.set("status", nextStatus)
-              fd.set("due_date", item.due_date || "")
-              await updateAssignment(item.id, fd)
-            }}
+            <button onClick={() => onStatusChange(item.id, nextStatus)}
               className={cn("w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 cursor-pointer",
                 item.status === "done" ? "bg-green-500 border-green-500" : "border-text-tertiary hover:border-primary-light")}>
               {item.status === "done" && <span className="text-white text-[8px]">✓</span>}
@@ -247,7 +243,7 @@ function ListView({ items, subjectMap, onEdit, onDelete, now }: {
             {subject && <span className="text-tiny px-1.5 py-0.5 rounded-md bg-border/30 hidden md:inline" style={{ color: subject.color }}>{subject.name}</span>}
             {item.weight > 1 && <span className="text-tiny text-text-tertiary hidden lg:inline">w{item.weight}</span>}
             {overdue && <span className="text-tiny text-danger hidden sm:inline">Overdue</span>}
-            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{new Date(item.due_date).toLocaleDateString()}</span>}
+            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{parseDateOnly(item.due_date).toLocaleDateString()}</span>}
             <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
               <button onClick={() => onEdit(item)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
               <button onClick={() => onDelete(item.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>

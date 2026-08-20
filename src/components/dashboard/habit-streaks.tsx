@@ -37,7 +37,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
 
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Habits</h2>
         <Link
           href="/habits"
@@ -66,8 +66,8 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
       ) : (
         <Card className="shadow-sm flex-1 flex flex-col">
           {/* Streak + Stats row */}
-          <div className="flex items-center gap-5 mb-4">
-            <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="flex items-center gap-2">
               <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
                 <Flame className="w-5 h-5 text-warning" />
               </div>
@@ -89,7 +89,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
           </div>
 
           {/* Mini heatmap */}
-          <div className="mb-4">
+          <div className="flex-1 mb-2">
             <p className="text-tiny text-text-tertiary font-medium mb-2">Last 30 days</p>
             <div className="flex flex-wrap gap-[3px]">
               {last30Days.map((date) => {
@@ -115,9 +115,9 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
 
           {/* Active habits */}
           {habits.length > 0 && (
-            <div className="pt-4 mt-auto border-t border-border/50 space-y-2.5">
+            <div className="pt-1 mt-auto border-t border-border/50 flex flex-col gap-1">
               {habits.slice(0, 4).map((habit) => (
-                <div key={habit.id} className="flex items-center gap-3">
+                <div key={habit.id} className="flex items-center gap-1">
                   <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: habit.color }} />
                   <p className="flex-1 text-xs text-text-secondary truncate">{habit.name}</p>
                   <span className="text-tiny text-text-tertiary">{habit.frequency || "daily"}</span>

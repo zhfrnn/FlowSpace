@@ -2,13 +2,14 @@
 
 import { useState, useMemo, useEffect } from "react"
 import { Plus, Pencil, Trash2, Calendar, Timer, Target } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Progress } from "@/components/ui/progress"
 import { ExamDialog } from "@/components/academic/academic-dialogs"
-import { cn } from "@/lib/utils"
+import { queryKeys } from "@/lib/query/keys"
+import { cn, parseDateOnly } from "@/lib/utils"
 import type { Exam, Subject } from "@/types/database"
 
 const readinessConfig = {
@@ -24,10 +25,13 @@ interface ExamSectionProps {
 }
 
 export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
+  const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Exam | null>(null)
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => { setNow(Date.now()) }, [])
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
 
   const subjectMap = useMemo(() => {
     const m = new Map<string, { name: string; color: string }>()
@@ -36,13 +40,14 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
   }, [subjects])
 
   const sorted = useMemo(() => {
-    return [...exams].sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime())
+    return [...exams].sort((a, b) => parseDateOnly(a.exam_date).getTime() - parseDateOnly(b.exam_date).getTime())
   }, [exams])
 
   const handleEdit = (item: Exam) => { setEditing(item); setDialogOpen(true) }
   const handleDelete = async (id: string) => {
     const { deleteExam } = await import("@/lib/academic/actions")
-    await deleteExam(id)
+    const res = await deleteExam(id)
+    if (res.success) invalidate()
   }
 
   if (loading) return <LoadingGrid />
@@ -61,7 +66,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
           {sorted.map((exam) => {
             const subject = exam.subject_id ? subjectMap.get(exam.subject_id) : null
             const config = readinessConfig[exam.readiness_level]
-            const daysLeft = now ? Math.ceil((new Date(exam.exam_date).getTime() - now) / (1000 * 60 * 60 * 24)) : 0
+            const daysLeft = now ? Math.ceil((parseDateOnly(exam.exam_date).getTime() - now) / (1000 * 60 * 60 * 24)) : 0
             const passed = daysLeft < 0
             const prepProgress = exam.target_score ? Math.min(Math.round(((exam.score || 0) / exam.target_score) * 100), 100) : 0
 
@@ -81,7 +86,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
                   </div>
 
                   <div className="flex items-center gap-3 text-xs text-text-tertiary">
-                    <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {new Date(exam.exam_date).toLocaleDateString()}</span>
+                    <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {parseDateOnly(exam.exam_date).toLocaleDateString()}</span>
                     <span className={cn("flex items-center gap-1 font-medium", passed ? "text-red-400" : daysLeft <= 7 ? "text-amber-400" : "text-text-tertiary")}>
                       <Timer className="w-3.5 h-3.5" /> {passed ? "Passed" : `${daysLeft} days left`}
                     </span>

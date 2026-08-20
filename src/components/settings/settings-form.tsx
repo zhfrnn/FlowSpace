@@ -77,7 +77,7 @@ export function SettingsForm({ profile }: SettingsFormProps) {
             <Mail className="w-4 h-4 text-text-secondary shrink-0" />
             <div>
               <p className="text-xs text-text-secondary">Email</p>
-              <p className="text-sm text-text">{profile.email || "—"}</p>
+              <p className="text-sm text-text">{profile.email || "Belum ada email"}</p>
             </div>
           </div>
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { queryKeys } from "@/lib/query/keys"
 
@@ -10,11 +10,12 @@ interface ReminderCheckerProps {
 
 export function ReminderChecker({ userId }: ReminderCheckerProps) {
   const qc = useQueryClient()
-  const checked = useRef(false)
 
   useEffect(() => {
-    if (checked.current) return
-    checked.current = true
+    // ponytail: sessionStorage = sekali per buka aplikasi, bukan tiap navigasi
+    if (typeof window === "undefined") return
+    if (sessionStorage.getItem("flowspace:reminders-checked")) return
+    sessionStorage.setItem("flowspace:reminders-checked", "1")
 
     async function check() {
       try {

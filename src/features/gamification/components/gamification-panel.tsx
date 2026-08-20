@@ -19,19 +19,19 @@ export function GamificationPanel({ totalXp, currentLevel, achievements }: Gamif
   const levelLabel = LEVEL_LABELS[Math.min(currentLevel, LEVEL_LABELS.length - 1)] || "Champion"
 
   return (
-    <Card spacing="md" className="flex-1">
+    <Card spacing="md" className="flex flex-col flex-1">
       <CardHeader>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <div className="w-10 h-10 rounded-xl bg-primary-light/10 flex items-center justify-center text-lg font-bold text-primary-light">
             {currentLevel}
           </div>
           <div>
-            <p className="text-[11px] text-text-tertiary font-medium">Level {currentLevel} — {levelLabel}</p>
+            <p className="text-tiny text-text-tertiary font-medium">Level {currentLevel} · {levelLabel}</p>
             <p className="text-xs text-text-secondary mt-0.5">{totalXp.toLocaleString()} total XP</p>
           </div>
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="flex flex-col flex-1 gap-2">
         <div>
           <div className="flex justify-between text-xs mb-1.5">
             <span className="text-text-tertiary">Level progress</span>
@@ -45,15 +45,17 @@ export function GamificationPanel({ totalXp, currentLevel, achievements }: Gamif
           </div>
         </div>
 
-        <div className="space-y-1.5">
+        <div className="flex flex-col flex-1 gap-1.5">
           <h4 className="text-xs font-semibold text-text-secondary">Achievements</h4>
           {ACHIEVEMENTS.slice(0, 4).map((a) => (
             <AchievementCard key={a.id} achievement={a} unlocked={unlocked.has(a.id)} />
           ))}
           {ACHIEVEMENTS.length > 4 && (
-            <span className="inline-flex items-center gap-1 text-tiny text-text-tertiary bg-border/30 px-2 py-0.5 rounded-full">
-              +{ACHIEVEMENTS.length - 4} more
-            </span>
+            <div className="mt-auto">
+              <span className="inline-flex items-center gap-1 text-tiny text-text-tertiary bg-border/30 px-2 py-0.5 rounded-full">
+                +{ACHIEVEMENTS.length - 4} more
+              </span>
+            </div>
           )}
         </div>
       </CardContent>

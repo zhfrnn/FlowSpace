@@ -107,7 +107,7 @@ function ProjectCard({
       </div>
 
       <div className="flex items-center justify-between pt-3 border-t border-border/20 mt-auto">
-        <div className="flex items-center gap-3 text-[11px] text-text-tertiary">
+        <div className="flex items-center gap-3 text-tiny text-text-tertiary">
           <span className="flex items-center gap-1">
             <ListTodo className="w-3 h-3" />
             {project.taskCount} task{project.taskCount !== 1 ? "s" : ""}

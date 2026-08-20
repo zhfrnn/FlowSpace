@@ -4,7 +4,9 @@ import { useMemo, useState, useEffect } from "react"
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Progress } from "@/components/ui/progress"
-import { cn } from "@/lib/utils"
+import { cn, parseDateOnly } from "@/lib/utils"
+import { computeRiskScore, riskLevel } from "@/lib/academic/risk"
+import { Heatmap } from "@/components/academic/heatmap"
 import type { Subject, Assignment, Exam, StudyGoal, StudySession } from "@/types/database"
 
 interface AnalyticsSectionProps {
@@ -52,6 +54,17 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
       .filter((s) => s.totalAssignments > 0 || s.exams > 0 || s.studyMinutes > 0)
   }, [subjects, assignments, exams, sessions])
 
+  const minutesByDay = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const s of sessions) {
+      if (!s.is_completed) continue
+      const d = new Date(s.started_at)
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+      map.set(key, (map.get(key) || 0) + s.duration_minutes)
+    }
+    return map
+  }, [sessions])
+
   if (loading || !now) return <LoadingState />
 
   const thisWeekStart = new Date(now)
@@ -60,9 +73,13 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
     .filter((s) => s.is_completed && new Date(s.started_at) >= thisWeekStart)
     .reduce((sum, s) => sum + s.duration_minutes, 0)
 
-  const overdueAssignments = assignments.filter((a) => a.status !== "done" && a.due_date && new Date(a.due_date) < now).length
-  const upcomingExams = exams.filter((e) => new Date(e.exam_date) >= now).length
-  
+  const overdueAssignments = assignments.filter((a) => a.status !== "done" && a.due_date && parseDateOnly(a.due_date) < now).length
+  const upcomingExams = exams.filter((e) => parseDateOnly(e.exam_date) >= now).length
+
+  const riskScore = computeRiskScore(assignments, exams, sessions, now)
+  const riskTone = riskLevel(riskScore)
+  const riskToneClass = riskTone === "high" ? "text-red-400" : riskTone === "medium" ? "text-amber-400" : "text-green-400"
+
   return (
     <div className="space-y-4">
       {/* KPI Cards */}
@@ -99,6 +116,31 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
           </CardBody>
         </Card>
       </div>
+
+      {/* Risk Score */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Study Risk</CardTitle>
+        </CardHeader>
+        <CardBody className="flex items-center gap-4">
+          <p className={cn("text-4xl font-bold tabular-nums", riskToneClass)}>{riskScore}</p>
+          <div className="flex-1">
+            <p className="text-sm font-medium text-text capitalize">{riskTone} risk</p>
+            <Progress value={riskScore} className="mt-2" />
+            <p className="text-xs text-text-tertiary mt-1">Pressure from assignments, exams &amp; study momentum</p>
+          </div>
+        </CardBody>
+      </Card>
+
+      {/* Study Heatmap */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Study Heatmap</CardTitle>
+        </CardHeader>
+        <CardBody>
+          <Heatmap minutesByDay={minutesByDay} />
+        </CardBody>
+      </Card>
 
       {/* Subject Breakdown */}
       {subjectBreakdown.length > 0 && (

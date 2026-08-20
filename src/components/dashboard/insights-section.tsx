@@ -75,21 +75,21 @@ export function InsightsSection({
 
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Today&apos;s Insights</h2>
       </div>
-      <Card className="shadow-sm p-5 flex-1">
+      <Card className="shadow-sm flex-1">
         {empty ? (
-          <div className="flex flex-col items-center justify-center py-4 text-center">
-            <Sparkles className="w-8 h-8 text-text-tertiary/30 mb-2" />
+          <div className="flex flex-col items-center justify-center py-2 text-center">
+            <Sparkles className="w-8 h-8 text-text-tertiary/30 mb-1" />
             <p className="text-xs text-text-secondary font-medium">No activity today</p>
-            <p className="text-tiny text-text-tertiary mt-1">Complete tasks or start a focus session to see insights.</p>
+            <p className="text-tiny text-text-tertiary mt-0.5">Complete tasks or start a focus session to see insights.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
             {insights.map((insight, i) => (
               <div key={i} className={cn(
-                "flex items-center gap-2 p-2 rounded-lg bg-white/[0.02]"
+                "flex items-center gap-1 p-1 rounded-lg bg-white/[0.02]"
               )}>
                 <span className="text-lg font-bold tabular-nums leading-none" style={{ color: insight.color }}>
                   {insight.value}

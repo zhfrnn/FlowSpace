@@ -11,6 +11,8 @@ export type TaskRow = {
   priority: "low" | "medium" | "high" | "urgent"
   status: "todo" | "in_progress" | "done"
   due_date: string | null
+  end_time: string | null
+  color: string | null
   tags: string[]
   position: number
   created_at: string

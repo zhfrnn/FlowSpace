@@ -165,6 +165,8 @@ export interface Task {
   priority: "low" | "medium" | "high" | "urgent"
   status: "todo" | "in_progress" | "done"
   due_date: string | null
+  end_time: string | null
+  color: string | null
   tags: string[]
   position: number
   created_at: string
@@ -358,6 +360,8 @@ export interface StudyGoal {
   description: string | null
   target_date: string | null
   progress: number
+  target_minutes: number | null
+  subject_id: string | null
   category: "study" | "utbk"
   created_at: string
   updated_at: string
@@ -372,6 +376,7 @@ export interface StudySession {
   id: string
   user_id: string
   subject_id: string | null
+  goal_id: string | null
   duration_minutes: number
   started_at: string
   notes: string | null

@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname
 
   // Proteksi: semua route yang butuh auth
-  const protectedPaths = ["/dashboard", "/habits", "/tasks", "/focus", "/notes", "/projects", "/academic", "/ai-planner", "/settings", "/notifications"]
+  const protectedPaths = ["/dashboard", "/habits", "/tasks", "/focus", "/notes", "/projects", "/academic", "/calendar", "/ai-planner", "/settings", "/notifications"]
   if (!session && protectedPaths.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     const url = request.nextUrl.clone()
     url.pathname = "/login"

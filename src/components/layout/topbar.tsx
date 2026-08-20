@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { ChevronDown, Menu } from "lucide-react"
 import { Avatar } from "@/components/ui/avatar"
 import { GlobalSearch } from "@/components/ui/global-search"
@@ -101,7 +102,7 @@ export function TopBar({ user, isMobile, onMenuClick, initialNotifications, init
                 <p className="text-sm font-medium text-text leading-tight">
                   {user.display_name || "User"}
                 </p>
-                <p className="text-[11px] text-text-tertiary leading-tight">
+                <p className="text-tiny text-text-tertiary leading-tight">
                   {user.email || ""}
                 </p>
               </div>
@@ -115,7 +116,7 @@ export function TopBar({ user, isMobile, onMenuClick, initialNotifications, init
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <button className="w-full text-sm">Settings</button>
+              <Link href="/settings" className="w-full text-sm">Settings</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>

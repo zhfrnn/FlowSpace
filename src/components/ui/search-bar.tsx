@@ -55,7 +55,7 @@ export function SearchBar({
       />
       {showShortcut && (
         <div className="flex items-center justify-center h-6 px-1.5 rounded-md bg-white/[0.07] border border-border/40 shrink-0">
-          <span className="text-[11px] text-text-secondary/40 font-medium leading-none">⌘K</span>
+          <span className="text-tiny text-text-secondary/40 font-medium leading-none">⌘K</span>
         </div>
       )}
     </div>

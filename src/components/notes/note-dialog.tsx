@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
 import { useCreateNote } from "@/lib/query/hooks"
 
 interface NoteDialogProps {
@@ -23,6 +24,7 @@ interface NoteDialogProps {
 export function NoteDialog({ open, onOpenChange, projects }: NoteDialogProps) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
+  const [projectId, setProjectId] = useState("")
   const createMutation = useCreateNote()
 
   async function handleSubmit(formData: FormData) {
@@ -57,18 +59,13 @@ export function NoteDialog({ open, onOpenChange, projects }: NoteDialogProps) {
           {projects && projects.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="project_id">Project (optional)</Label>
-              <select
-                id="project_id"
+              <Select
+                value={projectId}
+                onChange={setProjectId}
                 name="project_id"
+                options={[{ value: "", label: "No project" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]}
                 className="flex h-11 w-full rounded-xl bg-card border border-border px-4 text-sm text-text focus:outline-none focus:border-primary-light/30 focus:ring-1 focus:ring-primary-light/20 transition-all duration-200"
-              >
-                <option value="">No project</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           )}
 

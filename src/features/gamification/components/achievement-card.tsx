@@ -13,7 +13,7 @@ export function AchievementCard({ achievement, unlocked }: AchievementCardProps)
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-lg border px-3 py-1.5 transition-colors",
+        "flex items-center gap-1.5 rounded-lg border px-1.5 py-0.5 transition-colors",
         unlocked
           ? "border-primary-light/20 bg-primary-light/5"
           : "border-border bg-card opacity-50"

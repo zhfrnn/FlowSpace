@@ -22,7 +22,7 @@ interface ProjectShowcaseProps {
 export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Projects</h2>
         <Link
           href="/projects"
@@ -33,7 +33,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
         </Link>
       </div>
 
-      <div className="space-y-3 flex-1">
+      <div className="flex flex-col gap-2 flex-1">
 {projects.length === 0 ? (
         <Link
           href="/projects"
@@ -61,7 +61,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 className="block rounded-xl bg-card border border-border hover:border-border-light hover:bg-card-hover transition-all duration-200 p-5 group"
               >
                 {/* Top row: dot + name + status */}
-                <div className="flex items-center gap-3 mb-3">
+                <div className="flex items-center gap-2 mb-1">
                   <div
                     className="w-[10px] h-[10px] rounded-full shrink-0 ring-2 ring-border/30"
                     style={{ backgroundColor: project.color }}
@@ -80,7 +80,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 </div>
 
                 {/* Progress bar */}
-                <div className="flex items-center gap-3 mb-3">
+                <div className="flex items-center gap-2 mb-1">
                   <div className="flex-1 h-2 rounded-full bg-border/40 overflow-hidden">
                     <div
                       className="h-full rounded-full transition-all duration-500 ease-out"
@@ -93,7 +93,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 </div>
 
                 {/* Metadata row */}
-                <div className="flex items-center gap-4 text-[11px] text-text-tertiary">
+                <div className="flex items-center gap-2 text-tiny text-text-tertiary">
                   <span className="flex items-center gap-1">
                     <ListTodo className="w-3 h-3" />
                     <span>{project.taskCount} tasks</span>

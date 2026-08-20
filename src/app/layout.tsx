@@ -3,7 +3,7 @@ import { QueryProvider } from "@/lib/query/provider"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "FlowSpace — Personal Productivity Workspace",
+  title: "FlowSpace · Personal Productivity Workspace",
   description:
     "A modern productivity workspace combining tasks, projects, notes, habits, focus sessions, and AI planning.",
   icons: {

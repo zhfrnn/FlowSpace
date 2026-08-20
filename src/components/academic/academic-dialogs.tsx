@@ -1,12 +1,15 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
+import { queryKeys } from "@/lib/query/keys"
 import { cn } from "@/lib/utils"
 import { Check } from "lucide-react"
 import type { Subject, Assignment, Exam, StudyGoal } from "@/types/database"
@@ -44,6 +47,7 @@ interface SubjectDialogProps {
 }
 
 export function SubjectDialog({ open, onOpenChange, subject }: SubjectDialogProps) {
+  const qc = useQueryClient()
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [color, setColor] = useState("#8B5CF6")
@@ -70,6 +74,7 @@ export function SubjectDialog({ open, onOpenChange, subject }: SubjectDialogProp
         const res = await createSubject(formData)
         if (res.error) { setError(res.error); return }
       }
+      qc.invalidateQueries({ queryKey: queryKeys.academic })
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -129,6 +134,7 @@ interface AssignmentDialogProps {
 }
 
 export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: AssignmentDialogProps) {
+  const qc = useQueryClient()
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [subjectId, setSubjectId] = useState("")
@@ -161,6 +167,7 @@ export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: A
         const res = await createAssignment(formData)
         if (res.error) { setError(res.error); return }
       }
+      qc.invalidateQueries({ queryKey: queryKeys.academic })
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -193,11 +200,12 @@ export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: A
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="assign-subject">Subject</Label>
-              <select id="assign-subject" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full h-10 rounded-xl bg-card border border-border px-3 text-sm text-text outline-none focus:border-primary-light/50 transition-colors cursor-pointer">
-                <option value="">No subject</option>
-                {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <Select
+                value={subjectId}
+                onChange={setSubjectId}
+                options={[{ value: "", label: "No subject" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+                className="w-full h-10 rounded-xl bg-card border border-border px-3 text-sm text-text outline-none focus:border-primary-light/50 transition-colors"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="assign-weight">Weight</Label>
@@ -242,10 +250,12 @@ interface ExamDialogProps {
 }
 
 export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogProps) {
+  const qc = useQueryClient()
   const [title, setTitle] = useState("")
   const [subjectId, setSubjectId] = useState("")
   const [examDate, setExamDate] = useState("")
   const [targetScore, setTargetScore] = useState("")
+  const [score, setScore] = useState("")
   const [readiness, setReadiness] = useState("low")
   const [notes, setNotes] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -257,6 +267,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
       setSubjectId(exam?.subject_id || "")
       setExamDate(exam?.exam_date?.split("T")[0] || "")
       setTargetScore(exam?.target_score?.toString() || "")
+      setScore(exam?.score?.toString() || "")
       setReadiness(exam?.readiness_level || "low")
       setNotes(exam?.notes || "")
       setError(null)
@@ -274,6 +285,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
         const res = await createExam(formData)
         if (res.error) { setError(res.error); return }
       }
+      qc.invalidateQueries({ queryKey: queryKeys.academic })
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -291,6 +303,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
           <input type="hidden" name="title" value={title} />
           <input type="hidden" name="subject_id" value={subjectId} />
           <input type="hidden" name="exam_date" value={examDate} />
+          <input type="hidden" name="score" value={score} />
           <input type="hidden" name="target_score" value={targetScore} />
           <input type="hidden" name="readiness_level" value={readiness} />
           <input type="hidden" name="notes" value={notes} />
@@ -302,11 +315,12 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="exam-subject">Subject</Label>
-              <select id="exam-subject" value={subjectId} onChange={(e) => setSubjectId(e.target.value)}
-                className="w-full h-10 rounded-xl bg-card border border-border px-3 text-sm text-text outline-none focus:border-primary-light/50 transition-colors cursor-pointer">
-                <option value="">General</option>
-                {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <Select
+                value={subjectId}
+                onChange={setSubjectId}
+                options={[{ value: "", label: "General" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+                className="w-full h-10 rounded-xl bg-card border border-border px-3 text-sm text-text outline-none focus:border-primary-light/50 transition-colors"
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exam-date">Exam Date</Label>
@@ -330,6 +344,12 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
               </div>
             </div>
           </div>
+          {isEditing && (
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-score">Score (hasil)</Label>
+              <Input id="exam-score" type="number" min="0" max="1000" value={score} onChange={(e) => setScore(e.target.value)} placeholder="e.g. 650" />
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="exam-notes">Notes (optional)</Label>
             <Input id="exam-notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Study notes, topics to cover..." />
@@ -347,17 +367,30 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
 
 // ── Study Goal Dialog ────────────────────────────────────────────────────
 
+type GoalProgressMode = "manual" | "time" | "tasks"
+
+const progressModeOptions: { value: GoalProgressMode; label: string }[] = [
+  { value: "manual", label: "Manual" },
+  { value: "time", label: "Study time" },
+  { value: "tasks", label: "Subject" },
+]
+
 interface GoalDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   goal?: StudyGoal | null
+  subjects: { id: string; name: string; color: string }[]
 }
 
-export function GoalDialog({ open, onOpenChange, goal }: GoalDialogProps) {
+export function GoalDialog({ open, onOpenChange, goal, subjects }: GoalDialogProps) {
+  const qc = useQueryClient()
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [targetDate, setTargetDate] = useState("")
   const [category, setCategory] = useState<"study" | "utbk">("study")
+  const [progressMode, setProgressMode] = useState<GoalProgressMode>("manual")
+  const [targetHours, setTargetHours] = useState("")
+  const [subjectId, setSubjectId] = useState("")
   const [error, setError] = useState<string | null>(null)
   const isEditing = !!goal?.id
 
@@ -367,6 +400,9 @@ export function GoalDialog({ open, onOpenChange, goal }: GoalDialogProps) {
       setDescription(goal?.description || "")
       setTargetDate(goal?.target_date?.split("T")[0] || "")
       setCategory(goal?.category || "study")
+      setProgressMode(goal?.subject_id ? "tasks" : goal?.target_minutes ? "time" : "manual")
+      setTargetHours(goal?.target_minutes ? String(goal.target_minutes / 60) : "")
+      setSubjectId(goal?.subject_id || "")
       setError(null)
     }
   }, [open, goal])
@@ -382,6 +418,7 @@ export function GoalDialog({ open, onOpenChange, goal }: GoalDialogProps) {
         const res = await createStudyGoal(formData)
         if (res.error) { setError(res.error); return }
       }
+      qc.invalidateQueries({ queryKey: queryKeys.academic })
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -400,6 +437,8 @@ export function GoalDialog({ open, onOpenChange, goal }: GoalDialogProps) {
           <input type="hidden" name="description" value={description} />
           <input type="hidden" name="target_date" value={targetDate} />
           <input type="hidden" name="category" value={category} />
+          <input type="hidden" name="target_minutes" value={progressMode === "time" ? String(Math.round(parseFloat(targetHours || "0") * 60)) : ""} />
+          <input type="hidden" name="subject_id" value={progressMode === "tasks" ? subjectId : ""} />
 
           <div className="space-y-1.5">
             <Label htmlFor="goal-title">Goal Title</Label>
@@ -426,10 +465,47 @@ export function GoalDialog({ open, onOpenChange, goal }: GoalDialogProps) {
               </div>
             </div>
           </div>
+
+          <div className="space-y-1.5">
+            <Label>Progress tracking</Label>
+            <div className="flex gap-1">
+              {progressModeOptions.map((opt) => (
+                <button key={opt.value} type="button" onClick={() => setProgressMode(opt.value)}
+                  className={cn("flex-1 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer", progressMode === opt.value ? "bg-primary-light/10 text-primary-light ring-1 ring-primary-light/20" : "text-text-tertiary hover:text-text-secondary bg-border/20")}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs text-text-tertiary">
+              {progressMode === "manual" && "You drag the slider to update progress."}
+              {progressMode === "time" && "Progress updates automatically from your study sessions."}
+              {progressMode === "tasks" && "Progress updates automatically when this subject's assignments are done."}
+            </p>
+          </div>
+
+          {progressMode === "time" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="goal-hours">Target study time (hours)</Label>
+              <Input id="goal-hours" type="number" min="1" step="0.5" value={targetHours} onChange={(e) => setTargetHours(e.target.value)} placeholder="e.g. 30" required />
+            </div>
+          )}
+
+          {progressMode === "tasks" && (
+            <div className="space-y-1.5">
+              <Label>Subject</Label>
+              <Select
+                value={subjectId}
+                onChange={setSubjectId}
+                options={subjects.map((s) => ({ value: s.id, label: s.name }))}
+                className="w-full h-10 rounded-xl bg-card border border-border px-3 text-sm text-text outline-none focus:border-primary-light/50 transition-colors"
+              />
+            </div>
+          )}
+
           {error && <p className="text-xs text-danger bg-danger/10 px-3 py-2 rounded-lg">{error}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="submit" variant="primary" disabled={!title.trim()}>{isEditing ? "Save" : "Create"}</Button>
+            <Button type="submit" variant="primary" disabled={!title.trim() || (progressMode === "tasks" && !subjectId)}>{isEditing ? "Save" : "Create"}</Button>
           </div>
         </form>
       </DialogContent>

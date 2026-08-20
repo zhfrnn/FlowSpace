@@ -2,12 +2,14 @@
 
 import { revalidatePath } from "next/cache"
 import { createActionClient } from "@/lib/supabase/server"
+import { todayDateStr } from "@/lib/utils"
 import {
   subjectSchema,
   assignmentSchema,
   examSchema,
   studyGoalSchema,
   studySessionSchema,
+  dailyReviewSchema,
 } from "@/lib/academic/schema"
 
 function getFormValue(formData: FormData, key: string): string | null {
@@ -197,6 +199,8 @@ export async function createStudyGoal(formData: FormData) {
     title: getFormValue(formData, "title"),
     description: getFormValue(formData, "description"),
     target_date: getFormValue(formData, "target_date"),
+    target_minutes: getFormValue(formData, "target_minutes") || null,
+    subject_id: getFormValue(formData, "subject_id"),
     category: getFormValue(formData, "category") || "study",
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
@@ -219,6 +223,8 @@ export async function updateStudyGoal(goalId: string, formData: FormData) {
     description: getFormValue(formData, "description"),
     target_date: getFormValue(formData, "target_date"),
     progress: parseInt(getFormValue(formData, "progress") || "0", 10),
+    target_minutes: getFormValue(formData, "target_minutes") || null,
+    subject_id: getFormValue(formData, "subject_id"),
     category: getFormValue(formData, "category") || "study",
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
@@ -251,18 +257,23 @@ export async function startStudySession(formData: FormData) {
 
   const parsed = studySessionSchema.safeParse({
     subject_id: getFormValue(formData, "subject_id"),
+    goal_id: getFormValue(formData, "goal_id"),
     notes: getFormValue(formData, "notes"),
   })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
-  const { error } = await supabase.from("study_sessions").insert({
-    user_id: user.id,
-    ...parsed.data,
-  } as never)
+  const { data, error } = (await supabase
+    .from("study_sessions")
+    .insert({
+      user_id: user.id,
+      ...parsed.data,
+    } as never)
+    .select("id")
+    .single()) as unknown as { data: { id: string } | null; error: { message: string } | null }
 
   if (error) return { error: error.message }
   revalidatePath("/academic")
-  return { success: true }
+  return { success: true, sessionId: data?.id }
 }
 
 export async function endStudySession(sessionId: string, formData: FormData) {
@@ -288,6 +299,50 @@ export async function deleteStudySession(sessionId: string) {
     .from("study_sessions")
     .delete()
     .eq("id", sessionId)
+  if (error) return { error: error.message }
+  revalidatePath("/academic")
+  return { success: true }
+}
+
+export async function cleanupStaleSessions() {
+  const supabase = await createActionClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Not authenticated" }
+
+  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+  const { error } = await supabase
+    .from("study_sessions")
+    .delete()
+    .eq("user_id", user.id)
+    .eq("is_completed", false)
+    .lt("started_at", cutoff)
+
+  if (error) return { error: error.message }
+  revalidatePath("/academic")
+  return { success: true }
+}
+
+export async function saveDailyReview(formData: FormData) {
+  const supabase = await createActionClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Not authenticated" }
+
+  const parsed = dailyReviewSchema.safeParse({
+    review_date: getFormValue(formData, "review_date") || todayDateStr(),
+    mood_score: getFormValue(formData, "mood_score") || null,
+    note: getFormValue(formData, "note"),
+    tasks_completed: getFormValue(formData, "tasks_completed") || "0",
+    focus_minutes: getFormValue(formData, "focus_minutes") || "0",
+  })
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+
+  const { error } = await supabase
+    .from("daily_reviews")
+    .upsert(
+      { user_id: user.id, ...parsed.data } as never,
+      { onConflict: "user_id,review_date" }
+    )
+
   if (error) return { error: error.message }
   revalidatePath("/academic")
   return { success: true }

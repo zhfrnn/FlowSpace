@@ -32,7 +32,7 @@ export function StatsCard({
     <motion.div
       whileHover={{ y: -2, scale: 1.01 }}
       transition={{ type: "spring", stiffness: 300, damping: 20 }}
-      className="group relative rounded-xl glass border border-border/20 overflow-hidden cursor-default shadow-sm"
+      className="group relative rounded-xl glass border border-border/20 cursor-default shadow-sm"
     >
       <div
         className="absolute inset-0 opacity-[0.06] group-hover:opacity-[0.12] transition-opacity duration-500 rounded-xl pointer-events-none"
@@ -40,7 +40,7 @@ export function StatsCard({
       />
 
       {/* Mobile/tablet layout: compact, value centered */}
-      <div className="flex flex-col p-2 min-h-[90px] lg:hidden relative z-[1]">
+      <div className="flex flex-col p-3 min-h-[90px] lg:hidden relative z-[1]">
         <div className="flex items-center gap-1.5">
           <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", iconBg)} style={iconBgStyle}>
             <Icon className={cn("w-3 h-3", iconColor)} />
@@ -59,7 +59,7 @@ export function StatsCard({
       </div>
 
       {/* Desktop layout: compact horizontal */}
-      <div className="hidden lg:flex items-center gap-3 p-4 relative z-[1]">
+      <div className="hidden lg:flex items-center gap-2 p-1 relative z-[1]">
         <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center shrink-0", iconBg)} style={iconBgStyle}>
           <Icon className={cn("w-4 h-4", iconColor)} />
         </div>

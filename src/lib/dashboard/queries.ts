@@ -8,6 +8,8 @@ export type TaskData = {
   priority: "low" | "medium" | "high" | "urgent"
   status: "todo" | "in_progress" | "done"
   due_date: string | null
+  end_time: string | null
+  color: string | null
   tags: string[]
   project_id: string | null
   created_at?: string

@@ -11,7 +11,6 @@ export const gamificationKeys = {
 export function useGamification(userId: string) {
   return useQuery({
     queryKey: gamificationKeys.all,
-    initialData: null,
     queryFn: async () => {
       const supabase = createClient()
       const [profileResult, achievementsResult] = await Promise.all([

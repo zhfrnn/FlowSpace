@@ -2,10 +2,12 @@
 
 import { useState } from "react"
 import { Plus, Pencil, Trash2, BookOpen } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { SubjectDialog } from "@/components/academic/academic-dialogs"
+import { queryKeys } from "@/lib/query/keys"
 import { cn } from "@/lib/utils"
 import type { Subject } from "@/types/database"
 
@@ -15,6 +17,7 @@ interface SubjectSectionProps {
 }
 
 export function SubjectSection({ subjects, loading }: SubjectSectionProps) {
+  const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingSubject, setEditingSubject] = useState<Subject | null>(null)
 
@@ -25,7 +28,8 @@ export function SubjectSection({ subjects, loading }: SubjectSectionProps) {
 
   const handleDelete = async (id: string) => {
     const { deleteSubject } = await import("@/lib/academic/actions")
-    await deleteSubject(id)
+    const res = await deleteSubject(id)
+    if (res.success) qc.invalidateQueries({ queryKey: queryKeys.academic })
   }
 
   if (loading) return <LoadingGrid />

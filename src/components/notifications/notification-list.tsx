@@ -155,11 +155,11 @@ export function NotificationList({
                   <Icon className={cn("w-4 h-4", card.accent)} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-[11px] text-text-tertiary font-medium">{card.label}</p>
+                  <p className="text-tiny text-text-tertiary font-medium">{card.label}</p>
                   <p className="text-lg font-semibold text-text tabular-nums mt-0.5">{count}</p>
                 </div>
               </div>
-              <p className="text-[11px] text-text-tertiary/60 mt-2 pt-2 border-t border-border/50">
+              <p className="text-tiny text-text-tertiary/60 mt-2 pt-2 border-t border-border/50">
                 {supportingText(card.key, count)}
               </p>
             </div>
@@ -184,7 +184,7 @@ export function NotificationList({
               {filterLabels[f]}
               {count > 0 && (
                 <span className={cn(
-                  "text-[11px] tabular-nums leading-none",
+                  "text-tiny tabular-nums leading-none",
                   filter === f
                     ? "text-white/80"
                     : "text-text-tertiary/60"
@@ -255,7 +255,7 @@ export function NotificationList({
                     {label}
                   </h3>
                   <div className="flex-1 h-px bg-border/50" />
-                  <span className="text-[11px] text-text-tertiary/50 tabular-nums">
+                  <span className="text-tiny text-text-tertiary/50 tabular-nums">
                     {items.length}
                   </span>
                 </div>
@@ -288,7 +288,7 @@ export function NotificationList({
                             )}>
                               {n.title}
                             </p>
-                            <span suppressHydrationWarning className="text-[11px] text-text-tertiary/50 whitespace-nowrap shrink-0 pt-0.5 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span suppressHydrationWarning className="text-tiny text-text-tertiary/50 whitespace-nowrap shrink-0 pt-0.5 tabular-nums opacity-0 group-hover:opacity-100 transition-opacity">
                               {timeAgo(n.created_at)}
                             </span>
                           </div>

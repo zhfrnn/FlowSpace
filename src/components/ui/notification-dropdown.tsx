@@ -187,14 +187,14 @@ export function NotificationDropdown({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.96 }}
               transition={{ duration: 0.15, ease: [0.25, 0.1, 0.25, 1] as const }}
-              className="absolute right-0 top-full mt-2 w-[360px] max-h-[520px] flex flex-col rounded-xl bg-card border border-border shadow-elevated z-50"
+              className="absolute right-0 top-full mt-2 w-[360px] max-h-[520px] flex flex-col rounded-xl bg-card border border-border shadow-elevated z-50 max-md:fixed max-md:left-3 max-md:right-3 max-md:top-20 max-md:w-auto max-md:max-h-[calc(100dvh-6rem)]"
             >
               {/* Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-text">Notifications</h3>
                   {unreadCount > 0 && (
-                    <span className="text-[11px] font-medium text-text-tertiary bg-white/[0.06] px-1.5 py-0.5 rounded-md tabular-nums">
+                    <span className="text-tiny font-medium text-text-tertiary bg-white/[0.06] px-1.5 py-0.5 rounded-md tabular-nums">
                       {unreadCount} new
                     </span>
                   )}
@@ -220,7 +220,7 @@ export function NotificationDropdown({
 
               {/* Recent Activity label */}
               <div className="px-5 pt-3 pb-1">
-                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+                <h4 className="text-tiny font-semibold uppercase tracking-wider text-text-tertiary">
                   Recent Activity
                 </h4>
               </div>

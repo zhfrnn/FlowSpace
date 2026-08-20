@@ -4,6 +4,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
 import { queryKeys } from "./keys"
+import { parseDateOnly, todayDateStr } from "@/lib/utils"
+import { computeGoalProgress } from "@/lib/academic/types"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { ProjectRow, ProjectWithProgress } from "@/lib/projects/queries"
 import type { NoteRow } from "@/lib/notes/queries"
@@ -11,20 +13,7 @@ import type { HabitRow, HabitWithStreak } from "@/lib/habits/queries"
 import type { FocusSession } from "@/lib/focus/queries"
 import type { Notification as NotificationRow } from "@/types/database"
 import type { DashboardData, ActivityItem, TaskData } from "@/lib/dashboard/queries"
-
-export interface AcademicSummary {
-  subjects: { id: string; user_id: string; name: string; description: string | null; color: string; created_at: string; updated_at: string }[]
-  assignments: { id: string; user_id: string; subject_id: string | null; title: string; description: string | null; weight: number; priority: "low" | "medium" | "high" | "urgent"; status: "todo" | "in_progress" | "done"; due_date: string | null; points: number; created_at: string; updated_at: string; subject: { name: string; color: string } | null }[]
-  exams: { id: string; user_id: string; subject_id: string | null; title: string; exam_date: string; score: number | null; target_score: number | null; readiness_level: "low" | "medium" | "high"; notes: string | null; created_at: string; updated_at: string }[]
-  goals: { id: string; user_id: string; title: string; description: string | null; target_date: string | null; progress: number; category: "study" | "utbk"; created_at: string; updated_at: string }[]
-  sessions: { id: string; user_id: string; subject_id: string | null; duration_minutes: number; started_at: string; notes: string | null; is_completed: boolean; created_at: string; subject: { name: string; color: string } | null }[]
-  subjectCount: number
-  activeAssignments: number
-  upcomingExams: number
-  activeGoals: number
-  avgGoalProgress: number
-  focusMinutesToday: number
-}
+import type { AcademicSummary } from "@/lib/academic/types"
 
 interface NotificationsResult {
   notifications: NotificationRow[]
@@ -70,11 +59,36 @@ export function useCreateTask() {
       if (result?.error) throw new Error(result.error)
       return result
     },
+    onMutate: async (formData) => {
+      await qc.cancelQueries({ queryKey: queryKeys.tasks })
+      const prev = qc.getQueryData<TaskRow[]>(queryKeys.tasks)
+      const optimistic: TaskRow = {
+        id: crypto.randomUUID(),
+        user_id: "",
+        title: (formData.get("title") as string) || "",
+        description: null,
+        priority: (formData.get("priority") as "low" | "medium" | "high" | "urgent") || "medium",
+        status: "todo",
+        due_date: (formData.get("due_date") as string) || null,
+        end_time: (formData.get("end_time") as string) || null,
+        color: (formData.get("color") as string) || null,
+        tags: [],
+        position: 0,
+        project_id: null,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      qc.setQueryData<TaskRow[]>(queryKeys.tasks, (old) => [optimistic, ...(old || [])])
+      return { prev }
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.tasks })
       qc.invalidateQueries({ queryKey: queryKeys.projects })
       qc.invalidateQueries({ queryKey: queryKeys.dashboard })
       qc.invalidateQueries({ queryKey: queryKeys.activity })
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(queryKeys.tasks, ctx.prev)
     },
   })
 }
@@ -394,12 +408,14 @@ export function useAcademicSummary(initialData: AcademicSummary) {
         examsRes,
         goalsRes,
         sessionsRes,
+        reviewRes,
       ] = await Promise.all([
         supabase.from("subjects").select("*").eq("user_id", uid).order("name", { ascending: true }).limit(50),
         supabase.from("assignments").select("*, subject:subject_id(name, color)").eq("user_id", uid).order("created_at", { ascending: false }).limit(100),
         supabase.from("exams").select("*").eq("user_id", uid).order("exam_date", { ascending: true }).limit(100),
         supabase.from("study_goals").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(50),
-        supabase.from("study_sessions").select("*, subject:subject_id(name, color)").eq("user_id", uid).order("started_at", { ascending: false }).limit(100),
+        supabase.from("study_sessions").select("*, subject:subject_id(name, color), goal:goal_id(title)").eq("user_id", uid).order("started_at", { ascending: false }).limit(100),
+        supabase.from("daily_reviews").select("*").eq("user_id", uid).eq("review_date", todayDateStr()).maybeSingle(),
       ])
 
       const subjects = (subjectsRes.data || []) as unknown as AcademicSummary["subjects"]
@@ -408,27 +424,61 @@ export function useAcademicSummary(initialData: AcademicSummary) {
       const goals = (goalsRes.data || []) as unknown as AcademicSummary["goals"]
       const sessions = (sessionsRes.data || []) as unknown as AcademicSummary["sessions"]
 
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
       const activeAssignments = assignments.filter((a) => a.status !== "done").length
-      const upcomingExams = exams.filter((e) => new Date(e.exam_date) >= new Date()).length
-      const avgProgress = goals.length > 0
-        ? Math.round(goals.reduce((sum, g) => sum + g.progress, 0) / goals.length)
+      const upcomingExams = exams.filter((e) => parseDateOnly(e.exam_date) >= today).length
+      const goalsWithProgress = goals.map((g) => ({ ...g, progress: computeGoalProgress(g, sessions, assignments) }))
+      const avgProgress = goalsWithProgress.length > 0
+        ? Math.round(goalsWithProgress.reduce((sum, g) => sum + g.progress, 0) / goalsWithProgress.length)
         : 0
+      const focusMinutesToday = sessions
+        .filter((s) => s.is_completed && new Date(s.started_at) >= today)
+        .reduce((sum, s) => sum + s.duration_minutes, 0)
 
       return {
         subjects,
         assignments,
         exams,
-        goals,
+        goals: goalsWithProgress,
         sessions,
+        todayReview: (reviewRes.data as AcademicSummary["todayReview"]) || null,
         subjectCount: subjects.length,
         activeAssignments,
         upcomingExams,
         activeGoals: goals.length,
         avgGoalProgress: avgProgress,
-        focusMinutesToday: 0,
+        focusMinutesToday,
       } satisfies AcademicSummary
     },
     initialData,
+  })
+}
+
+export interface ActiveStudySession {
+  id: string
+  started_at: string
+  subject_id: string | null
+  goal_id: string | null
+  notes: string | null
+}
+
+export function useActiveStudySession() {
+  return useQuery({
+    queryKey: [...queryKeys.academic, "active-session"],
+    queryFn: async () => {
+      const uid = await getUserId()
+      if (!uid) return null
+      const { data } = await supabase
+        .from("study_sessions")
+        .select("id, started_at, subject_id, goal_id, notes")
+        .eq("user_id", uid)
+        .eq("is_completed", false)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+      return (data || null) as unknown as ActiveStudySession | null
+    },
   })
 }
 
@@ -679,7 +729,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
   ] = await Promise.all([
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done"),
     supabase.from("projects").select("id, name, color, status, deadline, created_at").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
-    supabase.from("tasks").select("id, title, priority, status, due_date, tags, project_id, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
+    supabase.from("tasks").select("id, title, priority, status, due_date, end_time, color, tags, project_id, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
     supabase.from("habits").select("id, name, color, frequency").eq("user_id", uid),
     supabase.from("habit_logs").select("habit_id, completed_date, created_at").eq("user_id", uid).gte("completed_date", new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]).order("completed_date", { ascending: false }).limit(2000),
     supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", todayStr),
@@ -701,7 +751,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
     checkDate.setDate(checkDate.getDate() - 1)
   }
 
-  const tasks = (tasksRaw || []) as Array<{ id: string; title: string; priority: string; status: string; due_date: string | null; tags: string[]; project_id: string | null; created_at: string }>
+  const tasks = (tasksRaw || []) as Array<{ id: string; title: string; priority: string; status: string; due_date: string | null; end_time: string | null; color: string | null; tags: string[]; project_id: string | null; created_at: string }>
 
   const projects = ((projectsRaw || []) as Array<{ id: string; name: string; color: string; status: string; deadline: string | null; created_at: string }>).map((p) => {
     const projectTasks = tasks.filter((t) => t.project_id === p.id)

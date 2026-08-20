@@ -208,7 +208,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-text truncate">{item.title}</p>
                     {item.subtitle && (
-                      <p className="text-[11px] text-text-tertiary capitalize truncate mt-0.5">{item.subtitle}</p>
+                      <p className="text-tiny text-text-tertiary capitalize truncate mt-0.5">{item.subtitle}</p>
                     )}
                   </div>
                   <span className="text-tiny text-text-tertiary uppercase tracking-wider shrink-0 font-medium">
@@ -303,7 +303,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
           className="flex-1 h-full bg-transparent border-none outline-none text-sm text-text placeholder:text-white/35"
         />
         <div className="flex items-center justify-center h-6 px-1.5 rounded-md bg-white/[0.07] border border-border/40 shrink-0">
-          <span className="text-[11px] text-text-secondary/40 font-medium leading-none">⌘K</span>
+          <span className="text-tiny text-text-secondary/40 font-medium leading-none">⌘K</span>
         </div>
       </div>
 

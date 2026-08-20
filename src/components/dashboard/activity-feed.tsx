@@ -55,7 +55,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
 
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Recent Activity</h2>
         <span className="text-tiny text-text-tertiary font-medium bg-border/20 px-2 py-0.5 rounded-md">
           {activities.length} events
@@ -79,7 +79,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
                 return (
                   <div
                     key={`${activity.type}-${activity.timestamp}-${i}`}
-                    className="flex items-start gap-3 px-5 py-4 hover:bg-white/[0.015] transition-colors"
+                    className="flex items-start gap-2 px-1 py-0.5 hover:bg-white/[0.015] transition-colors"
                   >
                     <div className="relative mt-0.5">
                       <div className="w-8 h-8 rounded-xl bg-border/25 flex items-center justify-center shrink-0">
@@ -91,7 +91,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
                       <p className="text-sm text-text leading-snug">{activity.label}</p>
                       <p className="text-xs text-text-tertiary mt-0.5">{activity.description}</p>
                     </div>
-                    <span className="text-[11px] text-text-tertiary whitespace-nowrap shrink-0 font-medium pt-1">
+                    <span className="text-tiny text-text-tertiary whitespace-nowrap shrink-0 font-medium pt-1">
                       {now ? formatTimeAgo(activity.timestamp, now) : ""}
                     </span>
                   </div>

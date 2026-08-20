@@ -1,7 +1,6 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useState, useEffect } from "react"
 import { useDashboard } from "@/lib/query/hooks"
 import { Card } from "@/components/ui/card"
 import { HeroSection } from "@/components/dashboard/hero-section"
@@ -11,9 +10,28 @@ import { ProjectShowcase } from "@/components/dashboard/project-showcase"
 import { HabitStreaks } from "@/components/dashboard/habit-streaks"
 import { WeeklyChart } from "@/components/dashboard/weekly-chart"
 import { InsightsSection } from "@/components/dashboard/insights-section"
-import { GamificationPanel } from "@/features/gamification/components/gamification-panel"
-import { useGamification } from "@/features/gamification/hooks"
-import type { DashboardData } from "@/lib/dashboard/queries"
+import type { DashboardData, TaskData } from "@/lib/dashboard/queries"
+import { parseDateOnly } from "@/lib/utils"
+
+// ponytail: relative due labels keep tokens low and make the model reason in "days", not ISO strings
+function dueInfoFor(due_date: string | null): string {
+  if (!due_date) return "no due date"
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(due_date) ? parseDateOnly(due_date) : new Date(due_date)
+  const days = Math.ceil((d.getTime() - Date.now()) / 86_400_000)
+  if (days < 0) return "overdue"
+  if (days === 0) return "today"
+  if (days === 1) return "tomorrow"
+  return `due in ${days} days`
+}
+
+function buildChatTasks(allTasks: TaskData[]) {
+  const due = (t: TaskData) => (t.due_date ? (/^\d{4}-\d{2}-\d{2}$/.test(t.due_date) ? parseDateOnly(t.due_date).getTime() : new Date(t.due_date).getTime()) : Number.MAX_SAFE_INTEGER)
+  return allTasks
+    .filter((t) => t.status !== "done")
+    .sort((a, b) => due(a) - due(b))
+    .slice(0, 15)
+    .map((t) => ({ title: t.title, priority: t.priority, status: t.status, dueInfo: dueInfoFor(t.due_date) }))
+}
 
 const CalendarWidget = dynamic(
   () => import("@/components/dashboard/calendar-widget").then((m) => ({ default: m.CalendarWidget }))
@@ -30,7 +48,7 @@ const AIPanel = dynamic(
 function ActivityFeedSkeleton() {
   return (
     <section>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Recent Activity</h2>
       </div>
       <Card className="shadow-sm animate-pulse space-y-4">
@@ -52,7 +70,7 @@ function ActivityFeedSkeleton() {
 function AIPanelSkeleton() {
   return (
     <section>
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Command Center</h2>
       </div>
       <Card className="shadow-sm animate-pulse space-y-3">
@@ -68,16 +86,10 @@ function AIPanelSkeleton() {
 }
 
 export function DashboardShell({ initialData, displayName }: { initialData: DashboardData; displayName: string | null }) {
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => { setMounted(true) }, [])
   const { data: dashboard } = useDashboard(initialData)
-  const userId = initialData.userId
-  const { data: gamification } = useGamification(userId)
-
-  const allCalendarTasks = [...dashboard.todayTasks, ...dashboard.upcomingTasks]
 
   return (
-    <div className="page-section max-md:gap-4">
+    <div className="page-section max-md:gap-1">
       <HeroSection displayName={displayName} />
 
       <div className="panel-grid lg:grid-cols-12">
@@ -92,55 +104,40 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
       </div>
 
       <div className="panel-grid lg:grid-cols-12">
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-6 min-w-0">
           <TaskOverview
             todayTasks={dashboard.todayTasks}
             upcomingTasks={dashboard.upcomingTasks}
             completedTasks={dashboard.completedTasks}
           />
         </div>
-        <div className="lg:col-span-5">
-          {mounted && gamification ? (
-            <GamificationPanel
-              totalXp={gamification.totalXp}
-              currentLevel={gamification.currentLevel}
-              achievements={gamification.achievements}
-            />
-          ) : (
-            <div className="animate-pulse flex-1">
-              <Card spacing="md" className="h-full">
-                <div className="h-5 w-24 bg-border rounded-md mb-4" />
-                <div className="space-y-3">
-                  <div className="flex justify-between">
-                    <div className="h-3 w-8 bg-border rounded-sm" />
-                    <div className="h-3 w-16 bg-border rounded-sm" />
-                  </div>
-                  <div className="h-2 rounded-full bg-border" />
-                  <div className="h-3 w-48 bg-border rounded-sm" />
-                </div>
-                <div className="mt-5 space-y-2">
-                  <div className="h-3 w-20 bg-border rounded-sm" />
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="flex items-center gap-3 p-2 rounded-xl bg-border/30">
-                      <div className="w-3 h-3 rounded-full bg-border" />
-                      <div className="flex-1 space-y-1">
-                        <div className="h-3 w-3/4 bg-border rounded-sm" />
-                        <div className="h-2.5 w-1/2 bg-border rounded-sm" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </div>
-          )}
+        <div className="lg:col-span-6 min-w-0">
+          <CalendarWidget
+            todayTasks={dashboard.todayTasks}
+            upcomingTasks={dashboard.upcomingTasks}
+            projects={dashboard.projects}
+          />
         </div>
       </div>
 
       <div className="panel-grid lg:grid-cols-12">
-        <div className="lg:col-span-4">
+        <div className="lg:col-span-6 min-w-0">
+          <ProjectShowcase projects={dashboard.projects} />
+        </div>
+        <div className="lg:col-span-6 min-w-0">
+          <HabitStreaks
+            habits={dashboard.habits}
+            habitLogs={dashboard.habitLogs}
+            habitStreak={dashboard.habitStreak}
+          />
+        </div>
+      </div>
+
+      <div className="panel-grid lg:grid-cols-12">
+        <div className="lg:col-span-6 min-w-0">
           <WeeklyChart focusSessions={dashboard.focusSessions} />
         </div>
-        <div className="lg:col-span-8">
+        <div className="lg:col-span-6 min-w-0">
           <InsightsSection
             completedTasks={dashboard.completedTasks}
             focusSessions={dashboard.focusSessions}
@@ -151,30 +148,19 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
       </div>
 
       <div className="panel-grid lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <CalendarWidget tasks={allCalendarTasks} />
-        </div>
-        <div className="lg:col-span-5">
-          <HabitStreaks
-            habits={dashboard.habits}
-            habitLogs={dashboard.habitLogs}
-            habitStreak={dashboard.habitStreak}
-          />
-        </div>
-      </div>
-
-      <div className="panel-grid lg:grid-cols-12">
-        <div className="lg:col-span-7">
-          <ProjectShowcase projects={dashboard.projects} />
-        </div>
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-6 min-w-0">
           <ActivityFeed activities={dashboard.recentActivity} />
         </div>
-      </div>
-
-      <div className="panel-grid lg:grid-cols-12">
-        <div className="lg:col-span-12">
-          <AIPanel />
+        <div className="lg:col-span-6 min-w-0">
+          <AIPanel
+            context={{
+              activeTasks: dashboard.activeTasks,
+              habitStreak: dashboard.habitStreak,
+              upcomingDeadlines: dashboard.upcomingDeadlines,
+              focusMinutesToday: dashboard.focusMinutesToday,
+              tasks: buildChatTasks(dashboard.allTasks),
+            }}
+          />
         </div>
       </div>
     </div>

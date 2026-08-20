@@ -20,6 +20,7 @@ export const examSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
   subject_id: z.string().uuid().nullable().optional(),
   exam_date: z.string().min(1, "Exam date is required"),
+  score: z.coerce.number().int().min(0).max(1000).nullable().optional(),
   target_score: z.coerce.number().int().min(0).max(1000).nullable().optional(),
   readiness_level: z.enum(["low", "medium", "high"]).default("low"),
   notes: z.string().max(2000).nullable().optional(),
@@ -29,12 +30,25 @@ export const studyGoalSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
   description: z.string().max(2000).nullable().optional(),
   target_date: z.string().nullable().optional(),
+  progress: z.coerce.number().int().min(0).max(100).default(0),
+  target_minutes: z.coerce.number().int().min(1).max(100000).nullable().optional(),
+  subject_id: z.string().uuid().nullable().optional(),
   category: z.enum(["study", "utbk"]).default("study"),
 })
 
 export const studySessionSchema = z.object({
   subject_id: z.string().uuid().nullable().optional(),
+  goal_id: z.string().uuid().nullable().optional(),
   notes: z.string().max(2000).nullable().optional(),
+  duration_minutes: z.coerce.number().int().min(0).default(0),
+})
+
+export const dailyReviewSchema = z.object({
+  review_date: z.string().min(1, "Date is required"),
+  mood_score: z.coerce.number().int().min(1).max(5).nullable().optional(),
+  note: z.string().max(2000).nullable().optional(),
+  tasks_completed: z.coerce.number().int().min(0).default(0),
+  focus_minutes: z.coerce.number().int().min(0).default(0),
 })
 
 export type SubjectInput = z.infer<typeof subjectSchema>

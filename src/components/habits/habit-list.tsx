@@ -289,7 +289,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                     <Tooltip.Content
                       side="top"
                       sideOffset={4}
-                      className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-[11px] text-text shadow-elevated select-none animate-fade-in origin-bottom"
+                      className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-tiny text-text shadow-elevated select-none animate-fade-in origin-bottom"
                     >
                       {cell.date
                         ? `${cell.date}: ${cell.count} completion${cell.count !== 1 ? "s" : ""}`
@@ -351,7 +351,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
             {p.habit.name}
           </p>
           <div className="flex items-center gap-2 mt-1">
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-text-secondary tabular-nums">
+            <span className="inline-flex items-center gap-1 text-tiny font-medium text-text-secondary tabular-nums">
               <Flame className="w-3 h-3 text-warning" />
               {p.habit.streak}d
             </span>
@@ -382,7 +382,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                 </button>
               </Tooltip.Trigger>
               <Tooltip.Portal>
-                <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-[11px] text-text shadow-elevated select-none">
+                <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-tiny text-text shadow-elevated select-none">
                   Edit
                   <Tooltip.Arrow className="fill-[var(--color-tooltip)]" />
                 </Tooltip.Content>
@@ -398,7 +398,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                 </button>
               </Tooltip.Trigger>
               <Tooltip.Portal>
-                <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-[11px] text-text shadow-elevated select-none">
+                <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-tiny text-text shadow-elevated select-none">
                   Delete
                   <Tooltip.Arrow className="fill-[var(--color-tooltip)]" />
                 </Tooltip.Content>
@@ -505,8 +505,8 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                 <h2 className="text-lg font-semibold text-text">Today&apos;s Habits</h2>
                 <p className="text-sm text-text-secondary mt-0.5">
                   {completedToday === totalHabits
-                    ? "All done for today — great work!"
-                    : `${totalHabits - completedToday} remaining — keep going`
+                    ? "All done for today, great work!"
+                    : `${totalHabits - completedToday} remaining, keep going`
                   }
                 </p>
               </div>
@@ -637,7 +637,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                                     </button>
                                   </Tooltip.Trigger>
                                   <Tooltip.Portal>
-                                    <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-[11px] text-text shadow-elevated select-none">
+                                    <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-tiny text-text shadow-elevated select-none">
                                       {p.habit.completedToday ? "Unmark today" : "Mark today"}
                                       <Tooltip.Arrow className="fill-[var(--color-tooltip)]" />
                                     </Tooltip.Content>
@@ -653,7 +653,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                                     </button>
                                   </Tooltip.Trigger>
                                   <Tooltip.Portal>
-                                    <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-[11px] text-text shadow-elevated select-none">
+                                    <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-tiny text-text shadow-elevated select-none">
                                       Edit
                                       <Tooltip.Arrow className="fill-[var(--color-tooltip)]" />
                                     </Tooltip.Content>
@@ -669,7 +669,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                                     </button>
                                   </Tooltip.Trigger>
                                   <Tooltip.Portal>
-                                    <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-[11px] text-text shadow-elevated select-none">
+                                    <Tooltip.Content side="top" sideOffset={4} className="z-[100] px-2 py-1 rounded-lg bg-tooltip border border-border text-tiny text-text shadow-elevated select-none">
                                       Delete
                                       <Tooltip.Arrow className="fill-[var(--color-tooltip)]" />
                                     </Tooltip.Content>
@@ -806,8 +806,8 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
               <div className="rounded-xl glass border border-border/20 p-6 shadow-sm">
                 {/* XP Progress Bar */}
                 <div className="flex items-center justify-between mb-3">
-                  <span className="text-[11px] text-text-secondary font-medium">Level {levelInfo.level} Progress</span>
-                  <span className="text-[11px] text-text-tertiary tabular-nums">{levelInfo.current} / {levelInfo.next} XP</span>
+                  <span className="text-tiny text-text-secondary font-medium">Level {levelInfo.level} Progress</span>
+                  <span className="text-tiny text-text-tertiary tabular-nums">{levelInfo.current} / {levelInfo.next} XP</span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-border/20 overflow-hidden mb-6">
                   <motion.div
@@ -919,7 +919,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-semibold text-text truncate">Best Habit</p>
-                          <p className="text-[11px] text-text-secondary mt-0.5 truncate">{bestHabit.name} &middot; {bestHabitCount}/7 this week</p>
+                          <p className="text-tiny text-text-secondary mt-0.5 truncate">{bestHabit.name} &middot; {bestHabitCount}/7 this week</p>
                         </div>
                         <span className="text-base font-bold tabular-nums shrink-0" style={{ color: bestHabit.color }}>
                           {Math.round((bestHabitCount / 7) * 100)}%
@@ -960,7 +960,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                     {weeklyTrend.change !== 0 && (
                       <div className="flex items-center gap-1">
                         <TrendingUp className={cn("w-3 h-3", weeklyTrend.isUp ? "text-success" : "text-danger")} />
-                        <span className={cn("text-[11px] font-semibold tabular-nums", weeklyTrend.isUp ? "text-success" : "text-danger")}>
+                        <span className={cn("text-tiny font-semibold tabular-nums", weeklyTrend.isUp ? "text-success" : "text-danger")}>
                           {weeklyTrend.isUp ? "+" : ""}{weeklyTrend.change}% vs last week
                         </span>
                       </div>
@@ -986,7 +986,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                       <p className={cn("text-sm font-semibold", completedToday === totalHabits && totalHabits > 0 ? "text-success" : "text-text")}>
                         {completedToday === totalHabits && totalHabits > 0 ? "All done!" : `${completedToday}/${totalHabits} completed`}
                       </p>
-                      <p className="text-[11px] text-text-secondary mt-0.5">
+                      <p className="text-tiny text-text-secondary mt-0.5">
                         {totalHabits - completedToday > 0 ? `${totalHabits - completedToday} remaining` : "Great work today"}
                       </p>
                     </div>
@@ -1030,7 +1030,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-xl font-bold text-text tabular-nums leading-none">{longestStreakValue} <span className="text-sm font-medium text-text-secondary ml-0.5">days</span></p>
-                        <p className="text-[11px] text-text-secondary mt-0.5 truncate">{longestStreakHabit.name}</p>
+                        <p className="text-tiny text-text-secondary mt-0.5 truncate">{longestStreakHabit.name}</p>
                       </div>
                     </div>
                   ) : (
@@ -1054,7 +1054,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                     </div>
                     <div>
                       <p className="text-2xl font-bold text-text tabular-nums leading-none">{totalXp} <span className="text-sm font-medium text-text-secondary">XP</span></p>
-                      <p className="text-[11px] text-text-secondary mt-0.5">Level {levelInfo.level} &middot; {levelInfo.current}/{levelInfo.next} to next level</p>
+                      <p className="text-tiny text-text-secondary mt-0.5">Level {levelInfo.level} &middot; {levelInfo.current}/{levelInfo.next} to next level</p>
                     </div>
                   </div>
                 </div>

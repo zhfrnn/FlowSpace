@@ -21,10 +21,10 @@ function TaskRow({ task }: { task: TaskData }) {
   const checked = task.status === "done"
   return (
     <div
-      className={cn(
-        "flex items-center gap-3 px-6 py-4 hover:bg-white/[0.02] transition-colors group border-b border-border/40 last:border-0",
-        checked && "opacity-40"
-      )}
+        className={cn(
+          "flex items-center gap-2 px-5 py-2 hover:bg-white/[0.02] transition-colors group",
+          checked && "opacity-40"
+        )}
     >
       <button onClick={() => toggleTask.mutate({ taskId: task.id, currentStatus: task.status })} className="cursor-pointer shrink-0">
         {checked ? (
@@ -43,7 +43,7 @@ function TaskRow({ task }: { task: TaskData }) {
       </span>
       <div className="flex items-center gap-2 shrink-0">
         {task.due_date && (
-          <span className="text-[11px] text-text-tertiary flex items-center gap-1">
+          <span className="text-tiny text-text-tertiary flex items-center gap-1">
             <Clock className="w-3 h-3" />
             {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
           </span>
@@ -68,13 +68,13 @@ function TaskSection({
   tasks: TaskData[]
 }) {
   return (
-    <Card className="p-0">
-      <div className="flex items-center gap-2 px-6 py-4 border-b border-border/40">
+    <Card className="overflow-hidden p-0">
+      <div className="flex items-center gap-2 px-5 py-4 border-b border-border/40">
         <h3 className="text-sm font-medium text-text">{title}</h3>
         <span className="text-xs text-text-tertiary tabular-nums">{count}</span>
       </div>
       {tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 text-text-tertiary px-5">
+          <div className="flex flex-col items-center justify-center py-10 text-text-tertiary px-5">
           <ListTodo className="w-6 h-6 mb-2 opacity-20" />
           <p className="text-sm font-medium text-text-secondary">No {title.toLowerCase()} tasks</p>
           <p className="text-xs text-text-tertiary mt-0.5">
@@ -83,7 +83,9 @@ function TaskSection({
         </div>
       ) : (
         <div className="overflow-hidden rounded-xl">
-          {tasks.map((task) => <TaskRow key={task.id} task={task} />)}
+          <div className="space-y-1 divide-y divide-border/40">
+            {tasks.map((task) => <TaskRow key={task.id} task={task} />)}
+          </div>
         </div>
       )}
     </Card>
@@ -112,7 +114,7 @@ export function TaskOverview({ todayTasks, upcomingTasks, completedTasks }: Task
 
   return (
     <section className="flex flex-col">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex items-center justify-between mb-1">
         <h2 className="text-section-title text-text">Today&apos;s Tasks</h2>
         <Link
           href="/tasks"
@@ -124,7 +126,7 @@ export function TaskOverview({ todayTasks, upcomingTasks, completedTasks }: Task
       </div>
 
       {/* Quick add */}
-      <Card className="flex items-center gap-3 p-4 mb-4 shadow-sm">
+      <Card className="flex items-center gap-2 p-2 mb-3 shadow-sm">
         {createTask.isPending ? (
           <Loader2 className="w-4 h-4 text-primary-light animate-spin shrink-0" />
         ) : (
@@ -147,7 +149,7 @@ export function TaskOverview({ todayTasks, upcomingTasks, completedTasks }: Task
         </kbd>
       </Card>
 
-      <div className="space-y-4">
+      <div className="space-y-2">
         <TaskSection title="Today" count={todayTasks.length} tasks={todayTasks} />
         <TaskSection title="Upcoming" count={upcomingTasks.length} tasks={upcomingTasks.slice(0, 5)} />
         {completedTasks.length > 0 && (

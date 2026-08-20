@@ -279,15 +279,15 @@ export function PlannerList({ tasks }: PlannerListProps) {
                         </div>
                         <div>
                           <h3 className="text-sm font-semibold text-text">{block.block}</h3>
-                          <p className="text-[11px] text-text-secondary">{blockMeta.get(block.block) ?? ""}</p>
+                          <p className="text-tiny text-text-secondary">{blockMeta.get(block.block) ?? ""}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <Badge variant="neutral" className="text-[11px] tabular-nums">
+                        <Badge variant="neutral" className="text-tiny tabular-nums">
                           {block.items.length} task{block.items.length !== 1 ? "s" : ""}
                         </Badge>
                         {totalMinutes > 0 && (
-                          <span className="inline-flex items-center gap-1.5 text-[11px] text-text-tertiary tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 text-tiny text-text-tertiary tabular-nums">
                             <Clock className="w-3.5 h-3.5" />
                             {totalMinutes}m
                           </span>
@@ -298,7 +298,7 @@ export function PlannerList({ tasks }: PlannerListProps) {
                     {/* Task Cards */}
                     <div className="space-y-3">
                       {block.items.length === 0 ? (
-                        <p className="text-sm text-text-secondary/40 italic py-4 text-center">Free time — take a break</p>
+                        <p className="text-sm text-text-secondary/40 italic py-4 text-center">Free time, take a break</p>
                       ) : (
                         block.items.map((item, ti) => {
                           const task = pendingTasks.find((t) => t.id === item.taskId)
@@ -337,7 +337,7 @@ export function PlannerList({ tasks }: PlannerListProps) {
                                       </p>
                                     )}
                                   </div>
-                                  <Badge variant="neutral" className="shrink-0 text-[11px] gap-1.5 tabular-nums">
+                                  <Badge variant="neutral" className="shrink-0 text-tiny gap-1.5 tabular-nums">
                                     <Clock className="w-3.5 h-3.5" />
                                     {item.estimatedMinutes}m
                                   </Badge>
@@ -345,22 +345,22 @@ export function PlannerList({ tasks }: PlannerListProps) {
 
                                 {/* Row 2: Priority + Tags + Due Date */}
                                 <div className="flex items-center gap-2.5 flex-wrap mt-3 pl-[34px]">
-                                  <Badge className={cn("text-[11px] capitalize", priorityColors[task.priority])}>
+                                  <Badge className={cn("text-tiny capitalize", priorityColors[task.priority])}>
                                     {task.priority}
                                   </Badge>
                                   {task.tags && task.tags.length > 0 && task.tags.slice(0, 3).map((tag) => (
-                                    <Badge key={tag} variant="neutral" className="text-[11px]">
+                                    <Badge key={tag} variant="neutral" className="text-tiny">
                                       {tag}
                                     </Badge>
                                   ))}
                                   {task.due_date && (
-                                    <span className="inline-flex items-center gap-1.5 text-[11px] text-text-secondary">
+                                    <span className="inline-flex items-center gap-1.5 text-tiny text-text-secondary">
                                       <CalendarDays className="w-3.5 h-3.5" />
                                       {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
                                     </span>
                                   )}
                                   {item.note && (
-                                    <span className="text-[11px] text-text-tertiary italic ml-auto hidden sm:inline">
+                                    <span className="text-tiny text-text-tertiary italic ml-auto hidden sm:inline">
                                       {item.note}
                                     </span>
                                   )}
@@ -375,7 +375,7 @@ export function PlannerList({ tasks }: PlannerListProps) {
                     {/* AI Reasoning */}
                     {block.reasoning && (
                       <div className="mt-5 pt-5 border-t border-border/10">
-                        <p className="text-[11px] text-text-tertiary italic leading-relaxed flex items-start gap-2">
+                        <p className="text-tiny text-text-tertiary italic leading-relaxed flex items-start gap-2">
                           <Sparkles className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary-light" />
                           {block.reasoning}
                         </p>

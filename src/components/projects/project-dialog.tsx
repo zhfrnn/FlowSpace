@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
 import { useCreateProject, useUpdateProject } from "@/lib/query/hooks"
 
 const colorOptions = [
@@ -36,6 +37,7 @@ interface ProjectDialogProps {
 export function ProjectDialog({ open, onOpenChange, project }: ProjectDialogProps) {
   const [error, setError] = useState<string | null>(null)
   const [selectedColor, setSelectedColor] = useState(project?.color || "#22C55E")
+  const [status, setStatus] = useState(project?.status || "active")
   const createMutation = useCreateProject()
   const updateMutation = useUpdateProject()
   const isEditing = !!project?.id
@@ -119,16 +121,17 @@ export function ProjectDialog({ open, onOpenChange, project }: ProjectDialogProp
           {isEditing && (
             <div className="space-y-1.5">
               <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
+              <Select
+                value={status}
+                onChange={setStatus}
                 name="status"
-                defaultValue={project?.status || "active"}
+                options={[
+                  { value: "active", label: "Active" },
+                  { value: "completed", label: "Completed" },
+                  { value: "archived", label: "Archived" },
+                ]}
                 className="flex h-11 w-full rounded-xl bg-card border border-border px-4 text-sm text-text focus:outline-none focus:border-primary-light/30 focus:ring-1 focus:ring-primary-light/20 transition-all duration-200"
-              >
-                <option value="active">Active</option>
-                <option value="completed">Completed</option>
-                <option value="archived">Archived</option>
-              </select>
+              />
             </div>
           )}
 

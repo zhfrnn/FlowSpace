@@ -4,9 +4,9 @@ import { forwardRef } from "react"
 import { cn } from "@/lib/utils"
 
 const spacingMap = {
-  sm: "p-4",
-  md: "p-5",
-  lg: "p-6",
+  sm: "p-1",
+  md: "p-1",
+  lg: "p-2",
 } as const
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -18,7 +18,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
     <div
       ref={ref}
       className={cn(
-        "rounded-xl bg-card border border-border overflow-hidden",
+        "rounded-xl bg-card border border-border",
         spacingMap[spacing],
         className
       )}
@@ -32,7 +32,7 @@ const CardHeader = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex flex-col gap-1.5 px-5 pt-5 pb-4", className)}
+      className={cn("flex flex-col gap-1 px-1 pt-1 pb-0.5", className)}
       {...props}
     />
   )
@@ -43,7 +43,7 @@ const CardBody = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex flex-col gap-4 px-5 py-4", className)}
+      className={cn("flex flex-col gap-1 px-1 py-0.5", className)}
       {...props}
     />
   )
@@ -76,7 +76,7 @@ const CardContent = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivEleme
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("px-5 py-4", className)}
+      className={cn("px-1 py-0.5", className)}
       {...props}
     />
   )
@@ -87,7 +87,7 @@ const CardFooter = forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("flex items-center gap-3 px-5 pt-4 pb-5", className)}
+      className={cn("flex items-center gap-2 px-1 pt-0.5 pb-1", className)}
       {...props}
     />
   )

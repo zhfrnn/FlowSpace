@@ -18,6 +18,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SearchBar } from "@/components/ui/search-bar"
+import { Select } from "@/components/ui/select"
 import { PageHeader } from "@/components/ui/page-header"
 import { StatsCard } from "@/components/ui/stats-card"
 import { cn } from "@/lib/utils"
@@ -356,41 +357,40 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
               containerClassName="w-full"
             />
           </div>
-          <div className="flex items-center gap-2 max-md:[&>select]:min-w-0 max-md:[&>select]:flex-1 flex-wrap">
-            <select
+          <div className="flex items-center gap-2 flex-wrap">
+            <Select
               value={priorityFilter}
-              onChange={(e) => setPriorityFilter(e.target.value as FilterPriority)}
-              className="max-md:h-9 h-10 rounded-xl bg-card border border-border max-md:px-3 px-3.5 text-sm text-text focus:outline-none focus:border-border-light cursor-pointer transition-colors"
-            >
-              <option value="all">Priority</option>
-              <option value="urgent">Urgent</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
-            </select>
+              onChange={(v) => setPriorityFilter(v as FilterPriority)}
+              options={[
+                { value: "all", label: "Priority" },
+                { value: "urgent", label: "Urgent" },
+                { value: "high", label: "High" },
+                { value: "medium", label: "Medium" },
+                { value: "low", label: "Low" },
+              ]}
+              className="max-md:h-9 max-md:px-3 max-md:min-w-0 max-md:flex-1 h-10 rounded-xl bg-card border border-border px-3.5 text-sm text-text hover:border-border-light transition-colors"
+            />
 
-            <select
+            <Select
               value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
-              className="max-md:h-9 h-10 rounded-xl bg-card border border-border max-md:px-3 px-3.5 text-sm text-text focus:outline-none focus:border-border-light cursor-pointer transition-colors"
-            >
-              <option value="all">Project</option>
-              {projects?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+              onChange={setProjectFilter}
+              options={[
+                { value: "all", label: "Project" },
+                ...(projects?.map((p) => ({ value: p.id, label: p.name })) ?? []),
+              ]}
+              className="max-md:h-9 max-md:px-3 max-md:min-w-0 max-md:flex-1 h-10 rounded-xl bg-card border border-border px-3.5 text-sm text-text hover:border-border-light transition-colors"
+            />
 
-            <select
+            <Select
               value={dueDateFilter}
-              onChange={(e) => setDueDateFilter(e.target.value as FilterDueDate)}
-              className="max-md:h-9 h-10 rounded-xl bg-card border border-border max-md:px-3 px-3.5 text-sm text-text focus:outline-none focus:border-border-light cursor-pointer transition-colors"
-            >
-              <option value="all">Due Date</option>
-              <option value="today">Today</option>
-              <option value="overdue">Overdue</option>
-            </select>
+              onChange={(v) => setDueDateFilter(v as FilterDueDate)}
+              options={[
+                { value: "all", label: "Due Date" },
+                { value: "today", label: "Today" },
+                { value: "overdue", label: "Overdue" },
+              ]}
+              className="max-md:h-9 max-md:px-3 max-md:min-w-0 max-md:flex-1 h-10 rounded-xl bg-card border border-border px-3.5 text-sm text-text hover:border-border-light transition-colors"
+            />
           </div>
         </div>
 

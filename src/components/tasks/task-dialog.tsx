@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select } from "@/components/ui/select"
 import { useCreateTask, useUpdateTask } from "@/lib/query/hooks"
 
 interface TaskFormData {
@@ -35,6 +36,8 @@ interface TaskDialogProps {
 export function TaskDialog({ open, onOpenChange, task, projects, defaultProjectId }: TaskDialogProps) {
   const [error, setError] = useState<string | null>(null)
   const [selectedProject, setSelectedProject] = useState(task?.project_id || defaultProjectId || "")
+  const [priority, setPriority] = useState(task?.priority || "medium")
+  const [status, setStatus] = useState(task?.status || "todo")
   const createMutation = useCreateTask()
   const updateMutation = useUpdateTask()
   const isEditing = !!task?.id
@@ -95,19 +98,12 @@ export function TaskDialog({ open, onOpenChange, task, projects, defaultProjectI
           {projects && projects.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="project_id">Project</Label>
-              <select
-                id="project_id"
+              <Select
                 value={selectedProject}
-                onChange={(e) => setSelectedProject(e.target.value)}
+                onChange={setSelectedProject}
+                options={[{ value: "", label: "No project" }, ...(projects?.map((p) => ({ value: p.id, label: p.name })) ?? [])]}
                 className="flex h-11 w-full rounded-xl bg-card border border-border px-4 text-sm text-text focus:outline-none focus:border-primary-light/30 focus:ring-1 focus:ring-primary-light/20 transition-all duration-200"
-              >
-                <option value="">No project</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           )}
 
@@ -115,31 +111,33 @@ export function TaskDialog({ open, onOpenChange, task, projects, defaultProjectI
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="priority">Priority</Label>
-              <select
-                id="priority"
+              <Select
+                value={priority}
+                onChange={setPriority}
                 name="priority"
-                defaultValue={task?.priority || "medium"}
+                options={[
+                  { value: "low", label: "Low" },
+                  { value: "medium", label: "Medium" },
+                  { value: "high", label: "High" },
+                  { value: "urgent", label: "Urgent" },
+                ]}
                 className="flex h-11 w-full rounded-xl bg-card border border-border px-4 text-sm text-text focus:outline-none focus:border-primary-light/30 focus:ring-1 focus:ring-primary-light/20 transition-all duration-200"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-                <option value="urgent">Urgent</option>
-              </select>
+              />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
+              <Select
+                value={status}
+                onChange={setStatus}
                 name="status"
-                defaultValue={task?.status || "todo"}
+                options={[
+                  { value: "todo", label: "Todo" },
+                  { value: "in_progress", label: "In Progress" },
+                  { value: "done", label: "Done" },
+                ]}
                 className="flex h-11 w-full rounded-xl bg-card border border-border px-4 text-sm text-text focus:outline-none focus:border-primary-light/30 focus:ring-1 focus:ring-primary-light/20 transition-all duration-200"
-              >
-                <option value="todo">Todo</option>
-                <option value="in_progress">In Progress</option>
-                <option value="done">Done</option>
-              </select>
+              />
             </div>
           </div>
 
