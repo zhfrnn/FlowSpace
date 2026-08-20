@@ -63,6 +63,11 @@ export interface Database {
         Insert: Omit<ReminderLog, "id" | "created_at">
         Update: Partial<Omit<ReminderLog, "id">>
       }
+      email_logs: {
+        Row: EmailLog
+        Insert: Omit<EmailLog, "id" | "sent_at">
+        Update: Partial<Omit<EmailLog, "id">>
+      }
       notification_preferences: {
         Row: NotificationPreference
         Insert: Omit<NotificationPreference, "id" | "created_at" | "updated_at">
@@ -273,6 +278,17 @@ export interface ReminderLog {
   reference_id: string | null
   reminder_date: string
   created_at: string
+}
+
+/**
+ * Tabel: email_logs
+ * Mencegah duplikasi email transaksional (mis. welcome hanya sekali per user).
+ */
+export interface EmailLog {
+  id: string
+  user_id: string
+  email_type: string
+  sent_at: string
 }
 
 /**

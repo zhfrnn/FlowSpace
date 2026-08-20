@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createActionClient } from "@/lib/supabase/server"
+import { sendWelcomeOnce } from "@/lib/email/send"
 
 /**
  * Auth Callback — Dipanggil Google setelah user login.
@@ -24,6 +25,16 @@ export async function GET(request: Request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser()
+      if (user?.email) {
+        const name =
+          (user.user_metadata?.full_name as string | undefined) ||
+          (user.user_metadata?.name as string | undefined) ||
+          user.email
+        await sendWelcomeOnce(user.id, user.email, name)
+      }
       return NextResponse.redirect(`${origin}${next}`)
     }
   }

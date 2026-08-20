@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { createActionClient } from "@/lib/supabase/server"
+import { sendWelcomeOnce } from "@/lib/email/send"
 
 /**
  * signInWithGoogle — Redirect user ke Google OAuth consent screen.
@@ -66,7 +67,7 @@ export async function signUp(formData: FormData) {
   const email = formData.get("email") as string
   const password = formData.get("password") as string
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -76,6 +77,11 @@ export async function signUp(formData: FormData) {
 
   if (error) {
     return { error: error.message }
+  }
+
+  if (data.user) {
+    const name = data.user.user_metadata?.full_name || email
+    await sendWelcomeOnce(data.user.id, email, name)
   }
 
   redirect("/login?message=Check your email to confirm your account")
