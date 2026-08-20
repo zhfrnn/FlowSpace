@@ -41,7 +41,7 @@ export function DesktopNotifier({ userId, enabled }: DesktopNotifierProps) {
           if (Notification.permission === "granted") {
             new Notification(notif.title, {
               body: notif.message,
-              icon: "/favicon.ico",
+              icon: "/icon.png",
               tag: `flowspace-${notif.type}`,
             })
           }

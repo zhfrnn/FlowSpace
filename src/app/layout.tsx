@@ -6,9 +6,6 @@ export const metadata: Metadata = {
   title: "FlowSpace · Personal Productivity Workspace",
   description:
     "A modern productivity workspace combining tasks, projects, notes, habits, focus sessions, and AI planning.",
-  icons: {
-    icon: [{ url: "/favicon.png", type: "image/png" }],
-  },
 }
 
 export default function RootLayout({
