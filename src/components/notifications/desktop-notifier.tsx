@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { createClient } from "@/lib/supabase/client"
+import logo from "@/assets/flowspace-logo.png"
 
 interface DesktopNotifierProps {
   userId: string
@@ -41,7 +42,7 @@ export function DesktopNotifier({ userId, enabled }: DesktopNotifierProps) {
           if (Notification.permission === "granted") {
             new Notification(notif.title, {
               body: notif.message,
-              icon: "/icon.png",
+              icon: logo.src,
               tag: `flowspace-${notif.type}`,
             })
           }

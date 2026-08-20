@@ -1,11 +1,15 @@
 import type { Metadata } from "next"
 import { QueryProvider } from "@/lib/query/provider"
+import logo from "@/assets/flowspace-logo.png"
 import "./globals.css"
 
 export const metadata: Metadata = {
   title: "FlowSpace · Personal Productivity Workspace",
   description:
     "A modern productivity workspace combining tasks, projects, notes, habits, focus sessions, and AI planning.",
+  icons: {
+    icon: logo.src,
+  },
 }
 
 export default function RootLayout({
