@@ -85,7 +85,7 @@ export async function generatePlan(tasks: TaskForAI[]) {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "llama-3.3-70b-versatile",
+        model: "openai/gpt-oss-120b",
         messages: [
           { role: "system", content: buildSystemPrompt(tasks.length) },
           { role: "user", content: `Create a daily plan for these tasks:\n${taskList}` },
