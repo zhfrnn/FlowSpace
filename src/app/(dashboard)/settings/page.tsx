@@ -31,12 +31,18 @@ export default async function SettingsPage() {
     created_at: user.created_at,
   }
 
+  // Pastikan email selalu ada (fallback ke auth user email)
+  const finalProfile = {
+    ...profileData,
+    email: profileData.email || user.email || null,
+  }
+
   const notifPrefs = await getNotificationPreferences(user.id)
 
   return (
     <div className="max-w-lg mx-auto page-section">
       <section className="page-section-compact">
-        <SettingsForm profile={profileData} />
+        <SettingsForm profile={finalProfile} />
       </section>
       <section className="page-section-compact">
         <PasswordChange />

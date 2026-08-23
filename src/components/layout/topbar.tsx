@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useTransition } from "react"
 import { ChevronDown, Menu } from "lucide-react"
 import { Avatar } from "@/components/ui/avatar"
 import { GlobalSearch } from "@/components/ui/global-search"
@@ -40,6 +41,13 @@ export function TopBar({ user, isMobile, onMenuClick, initialNotifications, init
     .slice(0, 2)
 
   const { data: gamification } = useGamification(user.id ?? "")
+  const [isPending, startTransition] = useTransition()
+
+  const handleSignOut = () => {
+    startTransition(async () => {
+      await signOut()
+    })
+  }
 
   return (
     <header className="sticky top-0 z-20 h-16 flex items-center justify-between border-b border-border/60 bg-background/85 backdrop-blur-xl px-8 shrink-0 gap-6">
@@ -119,12 +127,12 @@ export function TopBar({ user, isMobile, onMenuClick, initialNotifications, init
               <Link href="/settings" className="w-full text-sm">Settings</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <form action={signOut} className="w-full">
-                <button type="submit" className="w-full text-left text-sm text-danger">
-                  Sign out
-                </button>
-              </form>
+            <DropdownMenuItem
+              onClick={handleSignOut}
+              disabled={isPending}
+              className="w-full text-sm text-danger cursor-pointer"
+            >
+              {isPending ? "Signing out..." : "Sign out"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

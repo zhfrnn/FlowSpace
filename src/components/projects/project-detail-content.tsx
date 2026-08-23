@@ -249,7 +249,7 @@ export function ProjectDetailContent({ projectId, initialData, projects }: Proje
                   </Badge>
                 </div>
 
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
                   <button
                     onClick={() => handleEdit(task)}
                     className="p-1.5 rounded-lg hover:bg-border/30 text-text-tertiary hover:text-text transition-colors cursor-pointer"

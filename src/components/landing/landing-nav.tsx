@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { Logo } from "@/components/ui/logo"
 import { Button } from "@/components/ui/button"
+import { InstallButton } from "@/components/pwa/install-button"
 
 export function LandingNav() {
   return (
@@ -13,6 +14,7 @@ export function LandingNav() {
           <span className="text-sm font-semibold text-text">FlowSpace</span>
         </Link>
         <div className="flex items-center gap-3">
+          <InstallButton variant="ghost" size="sm" className="hidden sm:flex" />
           <Link href="/login">
             <Button variant="ghost" size="sm">Login</Button>
           </Link>

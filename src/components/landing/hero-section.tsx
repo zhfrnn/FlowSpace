@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
+import { InstallButton } from "@/components/pwa/install-button"
 
 const container = {
   hidden: { opacity: 0 },
@@ -58,6 +59,11 @@ export function HeroSection() {
               Sign In
             </Button>
           </Link>
+        </motion.div>
+
+        {/* Mobile install button */}
+        <motion.div variants={itemAnim} className="mt-6 lg:hidden">
+          <InstallButton variant="secondary" size="lg" className="w-full sm:w-auto" />
         </motion.div>
 
         {/* Dashboard Preview — uncomment when ready to add image:

@@ -553,7 +553,7 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
                             </div>
 
                             {/* Actions */}
-                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
                               <button
                                 onClick={(e) => { e.stopPropagation(); handleEdit(task) }}
                                 className="p-1.5 rounded-md hover:bg-border/50 text-text-secondary hover:text-text transition-colors cursor-pointer"

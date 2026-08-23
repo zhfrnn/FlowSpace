@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/layout/sidebar"
 import { TopBar } from "@/components/layout/topbar"
 import { ReminderChecker } from "@/components/notifications/reminder-checker"
 import { DesktopNotifier } from "@/components/notifications/desktop-notifier"
+import { MobileNotificationBanner } from "@/components/notifications/mobile-notification-banner"
 import { PageContainer } from "@/components/ui/page-container"
 
 import type { NotificationRow } from "@/lib/notifications/queries"
@@ -47,6 +48,7 @@ export function MainLayout({ children, user, initialNotifications, initialUnread
         <>
           <ReminderChecker userId={user.id} />
           <DesktopNotifier userId={user.id} enabled={!!desktopNotificationsEnabled} />
+          <MobileNotificationBanner />
         </>
       )}
       <Sidebar
