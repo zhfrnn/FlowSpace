@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Redirect user yang sudah login dari halaman auth
-  if (session && (pathname === "/login" || pathname === "/")) {
+  if (session && pathname === "/login") {
     const url = request.nextUrl.clone()
     url.pathname = "/dashboard"
     return NextResponse.redirect(url)
@@ -43,10 +43,4 @@ export async function proxy(request: NextRequest) {
   const response = NextResponse.next()
   response.headers.set("X-DNS-Prefetch-Control", "off")
   return response
-}
-
-export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
 }

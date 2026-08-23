@@ -1,15 +1,12 @@
-import { redirect } from "next/navigation"
+import { LandingPage } from "@/components/landing/landing-page"
 
 /**
- * Root Page (/) — Redirect ke dashboard.
- * 
- * KENAPA REDIRECT?
- * Karena middleware akan mengecek:
- * - Jika sudah login → redirect ke /dashboard
- * - Jika belum login → redirect ke /login
- * 
- * Halaman ini hanya sebagai fallback.
+ * Root Page (/) — Landing Page.
+ *
+ * Halaman publik yang menjelaskan FlowSpace.
+ * User bisa login atau sign up dari sini.
+ * Jika sudah login, proxy akan redirect ke /dashboard.
  */
 export default function Home() {
-  redirect("/dashboard")
+  return <LandingPage />
 }

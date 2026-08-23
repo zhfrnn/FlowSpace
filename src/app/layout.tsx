@@ -1,21 +1,24 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 import { QueryProvider } from "@/lib/query/provider"
 import logo from "@/assets/flowspace-logo.png"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "FlowSpace · Personal Productivity Workspace",
+  title: "FlowSpace, Personal Productivity Workspace",
   description:
     "A modern productivity workspace combining tasks, projects, notes, habits, focus sessions, and AI planning.",
   icons: {
     icon: logo.src,
   },
-  themeColor: "#0A0A0A",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "FlowSpace",
   },
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0A0A0A",
 }
 
 export default function RootLayout({
