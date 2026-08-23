@@ -27,7 +27,7 @@ export function SettingsForm({ profile }: SettingsFormProps) {
   const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const memberSince = new Date(profile.created_at).toLocaleDateString("id-ID", {
+  const memberSince = new Date(profile.created_at).toLocaleDateString("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -77,7 +77,7 @@ export function SettingsForm({ profile }: SettingsFormProps) {
             <Mail className="w-4 h-4 text-text-secondary shrink-0" />
             <div>
               <p className="text-xs text-text-secondary">Email</p>
-              <p className="text-sm text-text">{profile.email || "Belum ada email"}</p>
+              <p className="text-sm text-text">{profile.email || "No email"}</p>
             </div>
           </div>
 

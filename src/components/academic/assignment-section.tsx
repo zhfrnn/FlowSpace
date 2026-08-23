@@ -62,6 +62,7 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   const handleEdit = (item: Assignment) => { setEditing(item); setDialogOpen(true) }
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this assignment?")) return
     const { deleteAssignment } = await import("@/lib/academic/actions")
     const res = await deleteAssignment(id)
     if (res.success) invalidate()
@@ -194,7 +195,7 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
             <p className="text-sm font-medium text-text truncate">{item.title}</p>
             {item.description && <p className="text-xs text-text-tertiary truncate mt-0.5">{item.description}</p>}
           </div>
-          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
             <button onClick={() => onEdit(item)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
             <button onClick={() => onDelete(item.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>
           </div>
@@ -244,7 +245,7 @@ function ListView({ items, subjectMap, onEdit, onDelete, onStatusChange, now }: 
             {item.weight > 1 && <span className="text-tiny text-text-tertiary hidden lg:inline">w{item.weight}</span>}
             {overdue && <span className="text-tiny text-danger hidden sm:inline">Overdue</span>}
             {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{parseDateOnly(item.due_date).toLocaleDateString()}</span>}
-            <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
               <button onClick={() => onEdit(item)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
               <button onClick={() => onDelete(item.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>
             </div>

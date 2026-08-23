@@ -30,6 +30,7 @@ export function NoteList({
   })
 
   const handleDelete = (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this note?")) return
     deleteMutation.mutate(id)
   }
 

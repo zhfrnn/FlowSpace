@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
+import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { queryKeys } from "./keys"
 import { parseDateOnly, todayDateStr } from "@/lib/utils"
@@ -129,6 +130,7 @@ export function useDeleteTask() {
       if (ctx?.prev) qc.setQueryData(queryKeys.tasks, ctx.prev)
     },
     onSuccess: () => {
+      toast.success("Task deleted")
       qc.invalidateQueries({ queryKey: queryKeys.tasks })
       qc.invalidateQueries({ queryKey: queryKeys.projects })
       qc.invalidateQueries({ queryKey: queryKeys.dashboard })
@@ -253,6 +255,7 @@ export function useDeleteProject() {
       if (ctx?.prev) qc.setQueryData(queryKeys.projects, ctx.prev)
     },
     onSuccess: () => {
+      toast.success("Project deleted")
       qc.invalidateQueries({ queryKey: queryKeys.projects })
       qc.invalidateQueries({ queryKey: queryKeys.dashboard })
     },
@@ -387,6 +390,7 @@ export function useDeleteNote() {
       if (ctx?.prev) qc.setQueryData(queryKeys.notes, ctx.prev)
     },
     onSuccess: () => {
+      toast.success("Note deleted")
       qc.invalidateQueries({ queryKey: queryKeys.notifications })
     },
   })
@@ -584,7 +588,8 @@ export function useUpdateHabit() {
       return result
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: queryKeys.habits })
+      toast.success("Notification deleted")
+      qc.invalidateQueries({ queryKey: queryKeys.notifications })
     },
   })
 }
@@ -608,6 +613,7 @@ export function useDeleteHabit() {
       if (ctx?.prev) qc.setQueryData(queryKeys.habits, ctx.prev)
     },
     onSuccess: () => {
+      toast.success("Habit deleted")
       qc.invalidateQueries({ queryKey: queryKeys.habits })
       qc.invalidateQueries({ queryKey: queryKeys.dashboard })
     },

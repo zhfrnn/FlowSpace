@@ -73,6 +73,7 @@ export function NoteEditor({ note }: NoteEditorProps) {
   }, [title, note.id, note.title])
 
   const handleDelete = async () => {
+    if (!window.confirm("Are you sure you want to delete this note?")) return
     try {
       await deleteMutation.mutateAsync(note.id)
     } catch {

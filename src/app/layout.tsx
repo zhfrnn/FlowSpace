@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { QueryProvider } from "@/lib/query/provider"
+import { ToastProvider } from "@/components/ui/toast-provider"
 import logo from "@/assets/flowspace-logo.png"
 import "./globals.css"
 
@@ -41,6 +42,7 @@ export default function RootLayout({
         <QueryProvider>
           {children}
         </QueryProvider>
+        <ToastProvider />
       </body>
     </html>
   )

@@ -43,6 +43,7 @@ export function GoalSection({ goals, subjects, assignments, loading }: GoalSecti
 
   const handleEdit = (g: StudyGoal) => { setEditing(g); setDialogOpen(true) }
   const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this goal?")) return
     const { deleteStudyGoal } = await import("@/lib/academic/actions")
     const res = await deleteStudyGoal(id)
     if (res.success) invalidate()
@@ -125,7 +126,7 @@ function GoalCard({ goal, stats, now, onEdit, onDelete, onCommit }: {
               {goal.description && <p className="text-xs text-text-tertiary truncate mt-0.5">{goal.description}</p>}
             </div>
           </div>
-          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+          <div className="flex gap-1 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
             <button onClick={() => onEdit(goal)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
             <button onClick={() => onDelete(goal.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>
           </div>

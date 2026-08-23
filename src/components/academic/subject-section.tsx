@@ -27,9 +27,12 @@ export function SubjectSection({ subjects, loading }: SubjectSectionProps) {
   }
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this subject?")) return
     const { deleteSubject } = await import("@/lib/academic/actions")
     const res = await deleteSubject(id)
-    if (res.success) qc.invalidateQueries({ queryKey: queryKeys.academic })
+    if (res.success) {
+      qc.invalidateQueries({ queryKey: queryKeys.academic })
+    }
   }
 
   if (loading) return <LoadingGrid />
@@ -64,7 +67,7 @@ export function SubjectSection({ subjects, loading }: SubjectSectionProps) {
                       )}
                     </div>
                   </div>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity">
                     <button onClick={() => handleEdit(subject)}
                       className="p-1.5 rounded-lg hover:bg-border/30 text-text-tertiary hover:text-text transition-colors cursor-pointer">
                       <Pencil className="w-3.5 h-3.5" />

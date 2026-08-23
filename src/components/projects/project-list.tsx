@@ -173,6 +173,7 @@ export function ProjectList({ projects }: { projects: ProjectWithProgress[] }) {
   }, [localProjects, statusFilter])
 
   const handleDelete = (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this project?")) return
     deleteMutation.mutate(id)
   }
 

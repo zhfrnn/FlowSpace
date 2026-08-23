@@ -64,44 +64,44 @@ export function NotificationSettings({ initialPrefs }: NotificationSettingsProps
   }> = [
     {
       key: "deadline_today",
-      label: "Deadline Hari Ini",
-      description: "Notifikasi ketika task deadline hari ini",
+      label: "Today's Deadline",
+      description: "Notify when task deadline is today",
       icon: Bell,
     },
     {
       key: "deadline_tomorrow",
-      label: "Deadline Besok",
-      description: "Pengingat task yang deadline besok",
+      label: "Tomorrow's Deadline",
+      description: "Reminder for tasks due tomorrow",
       icon: Bell,
     },
     {
       key: "deadline_overdue",
       label: "Overdue Deadline",
-      description: "Notifikasi task yang sudah lewat deadline",
+      description: "Notify for overdue tasks",
       icon: Bell,
     },
     {
       key: "deadline_this_week",
-      label: "Deadline Minggu Ini",
-      description: "Pengingat task deadline minggu ini",
+      label: "This Week's Deadline",
+      description: "Reminder for tasks due this week",
       icon: Bell,
     },
     {
       key: "habit_reminders",
-      label: "Pengingat Habit",
-      description: "Notifikasi untuk mengingatkan habit harian/mingguan",
+      label: "Habit Reminders",
+      description: "Reminders for daily/weekly habits",
       icon: Bell,
     },
     {
       key: "desktop_notifications",
-      label: "Notifikasi Desktop",
-      description: "Kirim notifikasi ke browser (push notification)",
+      label: "Desktop Notifications",
+      description: "Send notifications to browser (push notification)",
       icon: Monitor,
     },
     {
       key: "email_notifications",
-      label: "Notifikasi Email",
-      description: "Kirim notifikasi via email",
+      label: "Email Notifications",
+      description: "Send notifications via email",
       icon: Mail,
     },
   ]
@@ -114,7 +114,7 @@ export function NotificationSettings({ initialPrefs }: NotificationSettingsProps
         </div>
         <div>
           <h3 className="text-sm font-semibold text-text">Notification Preferences</h3>
-          <p className="text-xs text-text-tertiary">Atur notifikasi yang ingin kamu terima</p>
+          <p className="text-xs text-text-tertiary">Choose which notifications you want to receive</p>
         </div>
         {saving && <Loader2 className="w-4 h-4 animate-spin text-text-tertiary ml-auto" />}
       </div>
@@ -142,8 +142,8 @@ export function NotificationSettings({ initialPrefs }: NotificationSettingsProps
             <Clock className="w-4 h-4 text-primary-light" />
           </div>
           <div>
-            <p className="text-sm text-text">Waktu Pengingat Habit</p>
-            <p className="text-xs text-text-tertiary">Kirim pengingat habit setiap jam</p>
+            <p className="text-sm text-text">Habit Reminder Time</p>
+            <p className="text-xs text-text-tertiary">Send habit reminders at</p>
           </div>
         </div>
         <input
@@ -173,7 +173,7 @@ export function NotificationSettings({ initialPrefs }: NotificationSettingsProps
 
       <p className="text-tiny text-text-tertiary flex items-center gap-1">
         <Save className="w-3 h-3" />
-        Perubahan disimpan otomatis
+        Changes saved automatically
       </p>
     </div>
   )

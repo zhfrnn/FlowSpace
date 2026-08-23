@@ -65,6 +65,7 @@ export function ProjectDetailContent({ projectId, initialData, projects }: Proje
   }, [toggleMutation])
 
   const handleDelete = useCallback((taskId: string) => {
+    if (!window.confirm("Are you sure you want to delete this task?")) return
     deleteMutation.mutate(taskId)
   }, [deleteMutation])
 

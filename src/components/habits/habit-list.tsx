@@ -184,6 +184,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
   }, [handleToggle, todayStr])
 
   const handleDelete = useCallback((id: string) => {
+    if (!window.confirm("Are you sure you want to delete this habit?")) return
     deleteMutation.mutate(id)
   }, [deleteMutation])
 

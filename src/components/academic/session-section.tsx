@@ -115,6 +115,7 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
   }
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this session?")) return
     const { deleteStudySession } = await import("@/lib/academic/actions")
     const res = await deleteStudySession(id)
     if (res.success) invalidate()
@@ -208,7 +209,7 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
                 </div>
                 <span className="text-xs text-text-tertiary">{date.toLocaleDateString()} {date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 <button onClick={() => handleDelete(session.id)}
-                  className="p-1 rounded-sm opacity-0 group-hover:opacity-100 hover:bg-danger/10 text-text-tertiary hover:text-danger transition-all cursor-pointer"><Trash2 className="w-3 h-3" /></button>
+                  className="p-1 rounded-sm opacity-0 group-hover:opacity-100 max-md:opacity-100 hover:bg-danger/10 text-text-tertiary hover:text-danger transition-all cursor-pointer"><Trash2 className="w-3 h-3" /></button>
               </div>
             )
           })}

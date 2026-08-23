@@ -45,6 +45,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
 
   const handleEdit = (item: Exam) => { setEditing(item); setDialogOpen(true) }
   const handleDelete = async (id: string) => {
+    if (!window.confirm("Are you sure you want to delete this exam?")) return
     const { deleteExam } = await import("@/lib/academic/actions")
     const res = await deleteExam(id)
     if (res.success) invalidate()
@@ -79,7 +80,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
                       <p className="text-sm font-semibold text-text truncate">{exam.title}</p>
                       {subject && <p className="text-xs text-text-tertiary mt-0.5">{subject.name}</p>}
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
                       <button onClick={() => handleEdit(exam)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
                       <button onClick={() => handleDelete(exam.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>
                     </div>
