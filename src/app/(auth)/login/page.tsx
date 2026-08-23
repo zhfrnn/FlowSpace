@@ -1,7 +1,9 @@
 "use client"
 
+import { Suspense } from "react"
 import { BrandShowcase } from "@/components/auth/brand-showcase"
 import { AuthCard } from "@/components/auth/auth-card"
+import { SearchParamsMessage } from "@/components/auth/search-params-handler"
 
 export default function LoginPage() {
   return (
@@ -10,7 +12,10 @@ export default function LoginPage() {
         <div className="flex items-center justify-center lg:justify-start">
           <BrandShowcase />
         </div>
-        <div className="flex items-center justify-center">
+        <div className="flex items-center justify-center flex-col">
+          <Suspense>
+            <SearchParamsMessage />
+          </Suspense>
           <AuthCard />
         </div>
       </div>

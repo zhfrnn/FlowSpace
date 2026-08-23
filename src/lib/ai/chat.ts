@@ -50,6 +50,9 @@ export async function chatWithAI(
   if (!apiKey) return { error: "AI not configured." }
 
   try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 30000)
+
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -65,7 +68,10 @@ export async function chatWithAI(
         temperature: 0.5,
         max_tokens: 500,
       }),
+      signal: controller.signal,
     })
+
+    clearTimeout(timeout)
 
     if (!res.ok) {
       const errBody = await res.text()
@@ -79,7 +85,10 @@ export async function chatWithAI(
     if (!reply) return { error: "AI returned an empty response." }
 
     return { reply }
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      return { error: "AI request timed out. Try again." }
+    }
     return { error: "AI chat failed. Try again." }
   }
 }

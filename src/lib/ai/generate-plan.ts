@@ -78,6 +78,9 @@ export async function generatePlan(tasks: TaskForAI[]) {
     .join("\n")
 
   try {
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 30000)
+
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -94,13 +97,16 @@ export async function generatePlan(tasks: TaskForAI[]) {
         max_tokens: 2048,
         response_format: { type: "json_object" },
       }),
+      signal: controller.signal,
     })
+
+    clearTimeout(timeout)
 
     if (!res.ok) {
       const errBody = await res.text()
       if (res.status === 429) return { error: "Rate limit reached. Try again in a moment." }
       if (res.status === 401) return { error: "Invalid Groq API key." }
-      return { error: `Groq API error (${res.status}): ${errBody}` }
+      return { error: `AI error (${res.status})` }
     }
 
     const json = await res.json()
@@ -143,6 +149,9 @@ export async function generatePlan(tasks: TaskForAI[]) {
 
     return { schedule: result }
   } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      return { error: "AI request timed out. Try again." }
+    }
     const message = err instanceof Error ? err.message : "Unknown error"
     return { error: `AI planning failed: ${message}` }
   }

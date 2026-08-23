@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
+import { Loader2 } from "lucide-react"
 import { signInWithGoogle, signInWithEmail, signUp } from "@/lib/auth/actions"
 import { Logo } from "@/components/ui/logo"
 
@@ -21,14 +22,20 @@ const container = {
 export function AuthCard() {
   const [isSignUp, setIsSignUp] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
   async function handleEmailAction(formData: FormData) {
     setError(null)
-    const result = isSignUp
-      ? await signUp(formData)
-      : await signInWithEmail(formData)
-    if (result?.error) {
-      setError(result.error)
+    setSubmitting(true)
+    try {
+      const result = isSignUp
+        ? await signUp(formData)
+        : await signInWithEmail(formData)
+      if (result?.error) {
+        setError(result.error)
+      }
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -62,7 +69,8 @@ export function AuthCard() {
           <form action={signInWithGoogle}>
             <button
               type="submit"
-              className="group relative w-full flex items-center justify-center gap-3 px-4 h-11 rounded-xl border border-border bg-background text-text text-sm font-medium hover:bg-card hover:border-border-light transition-all duration-200 cursor-pointer overflow-hidden"
+              disabled={submitting}
+              className="group relative w-full flex items-center justify-center gap-3 px-4 h-11 rounded-xl border border-border bg-background text-text text-sm font-medium hover:bg-card hover:border-border-light transition-all duration-200 cursor-pointer overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" />
@@ -128,9 +136,17 @@ export function AuthCard() {
               {/* Section 7: Submit Button */}
               <button
                 type="submit"
-                className="w-full h-11 rounded-xl bg-primary-light text-white text-sm font-medium hover:bg-primary-light/90 transition-all duration-200 cursor-pointer active:scale-[0.98]"
+                disabled={submitting}
+                className="w-full h-11 rounded-xl bg-primary-light text-white text-sm font-medium hover:bg-primary-light/90 transition-all duration-200 cursor-pointer active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                {isSignUp ? "Create account" : "Sign in"}
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {isSignUp ? "Creating account..." : "Signing in..."}
+                  </>
+                ) : (
+                  isSignUp ? "Create account" : "Sign in"
+                )}
               </button>
             </div>
 
@@ -140,8 +156,9 @@ export function AuthCard() {
                 {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
                 <button
                   type="button"
+                  disabled={submitting}
                   onClick={() => { setIsSignUp(!isSignUp); setError(null) }}
-                  className="text-primary-light hover:text-primary-lighter transition-colors cursor-pointer font-medium"
+                  className="text-primary-light hover:text-primary-lighter transition-colors cursor-pointer font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {isSignUp ? "Sign in" : "Sign up"}
                 </button>
