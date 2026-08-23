@@ -16,13 +16,18 @@ import { updateSession } from "@/lib/supabase/middleware"
  * 4. Jika punya session & akses /login → redirect ke /dashboard
  */
 export async function proxy(request: NextRequest) {
+  const pathname = request.nextUrl.pathname
+
+  // Skip service worker
+  if (pathname === "/sw.js") {
+    return NextResponse.next()
+  }
+
   const { supabase } = await updateSession(request)
 
   const {
     data: { session },
   } = await supabase.auth.getSession()
-
-  const pathname = request.nextUrl.pathname
 
   // Proteksi: semua route yang butuh auth
   const protectedPaths = ["/dashboard", "/habits", "/tasks", "/focus", "/notes", "/projects", "/academic", "/calendar", "/ai-planner", "/settings", "/notifications"]
