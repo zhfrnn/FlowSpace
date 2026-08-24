@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect } from "react"
+import { useState, useMemo, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   CalendarDays,
@@ -24,6 +24,31 @@ import { cn } from "@/lib/utils"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { AIBlock } from "@/lib/ai/generate-plan"
 import type { ExamWithSubject } from "@/lib/academic/queries"
+
+// ponytail: Supabase persistence, keyed per day — resets at midnight automatically
+function todayKey() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+async function loadPlan(): Promise<{ selectedIds: string[]; aiSchedule: AIBlock[] | null; completedIds: string[] } | null> {
+  try {
+    const { getDailyPlan } = await import("@/lib/academic/actions")
+    const data = await getDailyPlan(todayKey())
+    if (!data) return null
+    return {
+      selectedIds: data.selectedIds,
+      aiSchedule: data.aiSchedule as AIBlock[] | null,
+      completedIds: data.completedIds,
+    }
+  } catch { return null }
+}
+
+async function savePlan(data: { selectedIds: string[]; aiSchedule: AIBlock[] | null; completedIds: string[] }) {
+  try {
+    const { saveDailyPlan } = await import("@/lib/academic/actions")
+    await saveDailyPlan(todayKey(), data)
+  } catch { /* silent */ }
+}
 
 const priorityOrder: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
 
@@ -60,6 +85,37 @@ export function PlannerList({ tasks, exams }: PlannerListProps) {
       weekday: "long", day: "numeric", month: "long",
     }))
   }, [])
+
+  // Load plan from Supabase on mount
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    loadPlan().then((saved) => {
+      if (saved) {
+        if (saved.selectedIds.length > 0) setSelectedIds(new Set(saved.selectedIds))
+        if (saved.aiSchedule) {
+          setAiSchedule(saved.aiSchedule as AIBlock[])
+          setIsPlanned(true)
+        }
+        if (saved.completedIds.length > 0) setCompletedIds(new Set(saved.completedIds))
+      }
+      setLoaded(true)
+    })
+  }, [])
+
+  // Save plan to Supabase on change (debounced 500ms)
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    if (!loaded) return
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(() => {
+      savePlan({
+        selectedIds: [...selectedIds],
+        aiSchedule,
+        completedIds: [...completedIds],
+      })
+    }, 500)
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
+  }, [selectedIds, aiSchedule, completedIds, loaded])
 
   const blockMeta = useMemo(() => new Map(timeBlocks.map((b) => [b.label, b.range])), [])
 

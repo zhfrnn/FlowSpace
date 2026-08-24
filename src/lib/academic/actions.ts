@@ -284,7 +284,53 @@ export async function startStudySession(formData: FormData) {
 
   if (error) return { error: error.message }
   revalidatePath("/academic")
-  return { success: true, sessionId: data?.id }
+  return { success: true }
+}
+
+// ─── DAILY PLANS ──────────────────────────────────────────────────────────
+
+export interface DailyPlanData {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  selectedIds: string[]
+  aiSchedule: any[] | null
+  completedIds: string[]
+}
+
+export async function saveDailyPlan(planDate: string, planData: DailyPlanData) {
+  const supabase = await createActionClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: "Not authenticated" }
+
+  const row: Record<string, unknown> = {
+    user_id: user.id,
+    plan_date: planDate,
+    plan_data: planData,
+    updated_at: new Date().toISOString(),
+  }
+
+  const { error } = await supabase
+    .from("daily_plans")
+    // @ts-expect-error Supabase type inference limited for upsert
+    .upsert(row, { onConflict: "user_id,plan_date" })
+
+  if (error) return { error: error.message }
+  return { success: true }
+}
+
+export async function getDailyPlan(planDate: string) {
+  const supabase = await createActionClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data } = await supabase
+    .from("daily_plans")
+    .select("plan_data")
+    .eq("user_id", user.id)
+    .eq("plan_date", planDate)
+    .maybeSingle()
+
+  const row = data as { plan_data?: DailyPlanData } | null
+  return row?.plan_data || null
 }
 
 export async function endStudySession(sessionId: string, formData: FormData) {

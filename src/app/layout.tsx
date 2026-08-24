@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next"
+import Script from "next/script"
 import { QueryProvider } from "@/lib/query/provider"
 import { ToastProvider } from "@/components/ui/toast-provider"
 import logo from "@/assets/flowspace-logo.png"
@@ -29,16 +30,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="h-full antialiased">
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: `
-          if ('serviceWorker' in navigator) {
+      <body className="min-h-full bg-background text-text font-sans overflow-x-hidden">
+        <Script id="sw-register" strategy="afterInteractive">
+          {`if ('serviceWorker' in navigator) {
             window.addEventListener('load', function() {
               navigator.serviceWorker.register('/sw.js');
             });
-          }
-        ` }} />
-      </head>
-      <body className="min-h-full bg-background text-text font-sans overflow-x-hidden">
+          }`}
+        </Script>
         <QueryProvider>
           {children}
         </QueryProvider>

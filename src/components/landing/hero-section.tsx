@@ -1,9 +1,11 @@
 "use client"
 
 import Link from "next/link"
+import dynamic from "next/dynamic"
 import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
-import { InstallButton } from "@/components/pwa/install-button"
+
+const InstallButton = dynamic(() => import("@/components/pwa/install-button").then(m => ({ default: m.InstallButton })), { ssr: false })
 
 const container = {
   hidden: { opacity: 0 },
@@ -61,9 +63,10 @@ export function HeroSection() {
           </Link>
         </motion.div>
 
-        {/* Mobile install button */}
-        <motion.div variants={itemAnim} className="mt-6 lg:hidden">
-          <InstallButton variant="secondary" size="lg" className="w-full sm:w-auto" />
+        {/* Mobile install hint — minimal */}
+        <motion.div variants={itemAnim} className="mt-4 lg:hidden flex items-center justify-center gap-2">
+          <InstallButton variant="ghost" size="sm" className="text-xs h-7 px-2" />
+          <span className="text-xs text-text-tertiary">Free · Install as app</span>
         </motion.div>
 
         {/* Dashboard Preview — uncomment when ready to add image:

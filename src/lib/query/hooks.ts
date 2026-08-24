@@ -38,12 +38,13 @@ export function useTasks(initialData: TaskRow[]) {
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) return initialData
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("tasks")
         .select("*")
         .eq("user_id", uid)
         .order("created_at", { ascending: false })
         .limit(100)
+      if (error) throw error
       return (data || []) as unknown as TaskRow[]
     },
     initialData,
@@ -180,17 +181,19 @@ export function useProjects(initialData: ProjectWithProgress[]) {
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) return initialData
-      const { data: projects } = await supabase
+      const { data: projects, error: projectsErr } = await supabase
         .from("projects")
         .select("*")
         .eq("user_id", uid)
         .order("updated_at", { ascending: false })
         .limit(50)
+      if (projectsErr) throw projectsErr
       if (!projects || projects.length === 0) return []
-      const { data: tasks } = await supabase
+      const { data: tasks, error: tasksErr } = await supabase
         .from("tasks")
         .select("project_id, status")
         .eq("user_id", uid)
+      if (tasksErr) throw tasksErr
       const taskList = (tasks || []) as Array<{ project_id: string; status: string }>
       return (projects as ProjectRow[]).map((p) => {
         const projectTasks = taskList.filter((t) => t.project_id === p.id)
@@ -315,12 +318,13 @@ export function useNotes(initialData: NoteRow[]) {
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) return initialData
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("notes")
         .select("*")
         .eq("user_id", uid)
         .order("updated_at", { ascending: false })
         .limit(50)
+      if (error) throw error
       return (data || []) as unknown as NoteRow[]
     },
     initialData,
@@ -427,6 +431,8 @@ export function useAcademicSummary(initialData: AcademicSummary) {
         supabase.from("daily_reviews").select("*").eq("user_id", uid).order("review_date", { ascending: false }).limit(30),
       ])
 
+      if (subjectsRes.error) throw subjectsRes.error
+
       const subjects = (subjectsRes.data || []) as unknown as AcademicSummary["subjects"]
       const assignments = (assignmentsRes.data || []) as unknown as AcademicSummary["assignments"]
       const exams = (examsRes.data || []) as unknown as AcademicSummary["exams"]
@@ -501,23 +507,25 @@ export function useHabits(initialData: HabitWithStreak[]) {
     refetchOnMount: false,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return []
-      const { data: habits } = await supabase
+      if (!uid) return initialData
+      const { data: habits, error: habitsErr } = await supabase
         .from("habits")
         .select("*")
         .eq("user_id", uid)
         .limit(50)
+      if (habitsErr) throw habitsErr
       if (!habits || habits.length === 0) return []
 
       const today = new Date()
       const thirtyDaysAgo = new Date(today)
       thirtyDaysAgo.setDate(today.getDate() - 30)
 
-      const { data: logs } = await supabase
+      const { data: logs, error: logsErr } = await supabase
         .from("habit_logs")
         .select("habit_id, completed_date")
         .eq("user_id", uid)
         .gte("completed_date", thirtyDaysAgo.toISOString().split("T")[0])
+      if (logsErr) throw logsErr
 
       const logList = (logs || []) as Array<{ habit_id: string; completed_date: string }>
 
@@ -596,8 +604,9 @@ export function useUpdateHabit() {
       return result
     },
     onSuccess: () => {
-      toast.success("Notification deleted")
-      qc.invalidateQueries({ queryKey: queryKeys.notifications })
+      toast.success("Habit updated")
+      qc.invalidateQueries({ queryKey: queryKeys.habits })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
     },
   })
 }
@@ -680,12 +689,13 @@ export function useFocusHistory(initialData: FocusSession[]) {
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) return initialData
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("focus_sessions")
         .select("*")
         .eq("user_id", uid)
         .order("started_at", { ascending: false })
         .limit(50)
+      if (error) throw error
       return (data || []) as unknown as FocusSession[]
     },
     initialData,
