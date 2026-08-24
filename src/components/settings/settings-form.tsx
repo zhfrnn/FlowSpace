@@ -2,12 +2,14 @@
 
 import { useState, useRef } from "react"
 import { motion } from "framer-motion"
-import { Mail, Calendar, Save, Upload } from "lucide-react"
+import { Mail, Calendar, Save, Upload, Download } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { updateProfile } from "@/components/settings/settings-actions"
 import { uploadAvatar } from "@/lib/storage/actions"
+import { exportToJSON, exportToCSV } from "@/lib/export"
+import { createClient } from "@/lib/supabase/client"
 
 interface SettingsFormProps {
   profile: {
@@ -167,6 +169,52 @@ export function SettingsForm({ profile }: SettingsFormProps) {
           </Button>
         </div>
       </form>
+
+      {/* Export Data */}
+      <div className="rounded-lg bg-card border border-border px-5 py-5 mt-6">
+        <h2 className="text-section-title uppercase tracking-wider text-text-secondary font-semibold mb-4">
+          Export Data
+        </h2>
+        <p className="text-xs text-text-secondary mb-4">Download your data as JSON or CSV files.</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
+            const supabase = createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+            const { data } = await supabase.from("tasks").select("*").eq("user_id", user.id)
+            if (data) exportToJSON(data, "flowspace-tasks")
+          }}>
+            <Download className="w-4 h-4" /> Tasks
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
+            const supabase = createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+            const { data } = await supabase.from("tasks").select("*").eq("user_id", user.id)
+            if (data) exportToCSV(data, "flowspace-tasks")
+          }}>
+            <Download className="w-4 h-4" /> Tasks (CSV)
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
+            const supabase = createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+            const { data } = await supabase.from("notes").select("*").eq("user_id", user.id)
+            if (data) exportToJSON(data, "flowspace-notes")
+          }}>
+            <Download className="w-4 h-4" /> Notes
+          </Button>
+          <Button variant="outline" size="sm" className="gap-2" onClick={async () => {
+            const supabase = createClient()
+            const { data: { user } } = await supabase.auth.getUser()
+            if (!user) return
+            const { data } = await supabase.from("habits").select("*").eq("user_id", user.id)
+            if (data) exportToJSON(data, "flowspace-habits")
+          }}>
+            <Download className="w-4 h-4" /> Habits
+          </Button>
+        </div>
+      </div>
     </motion.div>
   )
 }

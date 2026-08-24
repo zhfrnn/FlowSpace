@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { motion } from "framer-motion"
-import { Loader2 } from "lucide-react"
+import { Loader2, Mail } from "lucide-react"
 import { signInWithGoogle, signInWithEmail, signUp } from "@/lib/auth/actions"
 import { Logo } from "@/components/ui/logo"
 
@@ -23,6 +23,7 @@ export function AuthCard() {
   const [isSignUp, setIsSignUp] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [resent, setResent] = useState(false)
 
   async function handleEmailAction(formData: FormData) {
     setError(null)
@@ -33,6 +34,29 @@ export function AuthCard() {
         : await signInWithEmail(formData)
       if (result?.error) {
         setError(result.error)
+      }
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleResendConfirmation() {
+    const emailInput = document.getElementById("email") as HTMLInputElement
+    const email = emailInput?.value
+    if (!email) {
+      setError("Enter your email above, then click Resend confirmation.")
+      return
+    }
+    setSubmitting(true)
+    try {
+      const { createClient } = await import("@/lib/supabase/client")
+      const supabase = createClient()
+      const { error } = await supabase.auth.resend({ type: "signup", email })
+      if (error) {
+        setError(error.message)
+      } else {
+        setResent(true)
+        setError(null)
       }
     } finally {
       setSubmitting(false)
@@ -128,9 +152,26 @@ export function AuthCard() {
               </div>
 
               {error && (
-                <p className="text-xs text-danger bg-danger/10 px-3 py-2 rounded-lg leading-relaxed">
-                  {error}
-                </p>
+                <div className="space-y-2">
+                  <p className="text-xs text-danger bg-danger/10 px-3 py-2 rounded-lg leading-relaxed">
+                    {error}
+                  </p>
+                  {error.includes("Email not confirmed") && !resent && (
+                    <button
+                      type="button"
+                      onClick={handleResendConfirmation}
+                      disabled={submitting}
+                      className="text-xs text-primary-light hover:text-primary-lighter transition-colors cursor-pointer font-medium disabled:opacity-50"
+                    >
+                      Resend confirmation email
+                    </button>
+                  )}
+                  {resent && (
+                    <p className="text-xs text-green-400 bg-green-500/10 px-3 py-2 rounded-lg">
+                      Confirmation email sent! Check your inbox.
+                    </p>
+                  )}
+                </div>
               )}
 
               {/* Section 7: Submit Button */}
@@ -150,26 +191,31 @@ export function AuthCard() {
               </button>
             </div>
 
-            {/* Section 8 + 9: Sign Up Link + Terms */}
-            <div className="flex flex-col gap-4">
-              <p className="text-center text-sm text-text-secondary">
-                {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => { setIsSignUp(!isSignUp); setError(null) }}
-                  className="text-primary-light hover:text-primary-lighter transition-colors cursor-pointer font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSignUp ? "Sign in" : "Sign up"}
-                </button>
-              </p>
-              <p className="text-center text-xs text-text-secondary/40 leading-relaxed">
-                By continuing, you agree to our{" "}
-                <span className="underline underline-offset-2 cursor-default">Terms of Service</span>{" "}
-                and{" "}
-                <span className="underline underline-offset-2 cursor-default">Privacy Policy</span>.
-              </p>
-            </div>
+              {/* Section 8 + 9: Sign Up Link + Terms */}
+              <div className="flex flex-col gap-4">
+                <p className="text-center text-sm text-text-secondary">
+                  {isSignUp ? "Already have an account?" : "Don't have an account?"}{" "}
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => { setIsSignUp(!isSignUp); setError(null); setResent(false) }}
+                    className="text-primary-light hover:text-primary-lighter transition-colors cursor-pointer font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSignUp ? "Sign in" : "Sign up"}
+                  </button>
+                </p>
+                {isSignUp && (
+                  <p className="text-center text-xs text-text-secondary/40">
+                    Password must be at least 6 characters.
+                  </p>
+                )}
+                <p className="text-center text-xs text-text-secondary/40 leading-relaxed">
+                  By continuing, you agree to our{" "}
+                  <span className="underline underline-offset-2 cursor-default">Terms of Service</span>{" "}
+                  and{" "}
+                  <span className="underline underline-offset-2 cursor-default">Privacy Policy</span>.
+                </p>
+              </div>
           </form>
         </motion.div>
       </motion.div>

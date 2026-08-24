@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { parseDateOnly, todayDateStr } from "@/lib/utils"
 import { computeGoalProgress } from "@/lib/academic/types"
 import type { AcademicSummary } from "@/lib/academic/types"
-import type { Subject, Assignment, Exam, StudyGoal, StudySession } from "@/types/database"
+import type { Subject, Assignment, Exam, StudyGoal, StudySession, DailyReview } from "@/types/database"
 
 export type SubjectRow = Subject
 export type AssignmentRow = Assignment
@@ -77,13 +77,14 @@ export async function getAcademicSummary(userId: string): Promise<AcademicSummar
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
-  const [subjects, assignments, exams, goals, sessions, reviewRes] = await Promise.all([
+  const [subjects, assignments, exams, goals, sessions, reviewRes, reviewsRes] = await Promise.all([
     getSubjects(userId),
     getAssignments(userId),
     supabase.from("exams").select("*").eq("user_id", userId).order("exam_date", { ascending: true }).limit(100).then((r) => (r.data || []) as unknown as ExamRow[]),
     getStudyGoals(userId),
     getStudySessions(userId),
     supabase.from("daily_reviews").select("*").eq("user_id", userId).eq("review_date", todayDateStr()).maybeSingle(),
+    supabase.from("daily_reviews").select("*").eq("user_id", userId).order("review_date", { ascending: false }).limit(30),
   ])
 
   const activeAssignments = assignments.filter((a) => a.status !== "done").length
@@ -102,6 +103,7 @@ export async function getAcademicSummary(userId: string): Promise<AcademicSummar
     exams,
     goals: goalsWithProgress,
     sessions,
+    reviews: (reviewsRes.data || []) as unknown as DailyReview[],
     todayReview: (reviewRes.data as AcademicSummary["todayReview"]) || null,
     subjectCount: subjects.length,
     activeAssignments,

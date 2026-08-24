@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { getTasks } from "@/lib/tasks/queries"
+import { getExams } from "@/lib/academic/queries"
 import { PlannerList } from "@/components/ai-planner/planner-list"
 
 export default async function AiPlannerPage() {
@@ -9,9 +10,12 @@ export default async function AiPlannerPage() {
 
   if (!user) redirect("/login")
 
-  const tasks = await getTasks(user.id)
+  const [tasks, exams] = await Promise.all([
+    getTasks(user.id),
+    getExams(user.id),
+  ])
 
   return (
-    <PlannerList tasks={tasks} />
+    <PlannerList tasks={tasks} exams={exams} />
   )
 }

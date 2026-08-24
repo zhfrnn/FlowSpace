@@ -117,7 +117,7 @@ export function ReviewSection({ review, assignments, sessions }: ReviewSectionPr
             </div>
             <div className="flex items-center justify-between">
               <span className="text-text-tertiary">Mood</span>
-              <span className="font-semibold text-text">{mood ? `${mood}/5` : "Belum diisi"}</span>
+              <span className="font-semibold text-text">{mood ? `${mood}/5` : "Not set"}</span>
             </div>
             {review && (
               <p className="text-xs text-text-tertiary border-t border-border pt-3">Last saved {review.review_date}</p>

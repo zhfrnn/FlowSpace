@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress"
 import { cn, parseDateOnly } from "@/lib/utils"
 import { computeRiskScore, riskLevel } from "@/lib/academic/risk"
 import { Heatmap } from "@/components/academic/heatmap"
-import type { Subject, Assignment, Exam, StudyGoal, StudySession } from "@/types/database"
+import type { Subject, Assignment, Exam, StudyGoal, StudySession, DailyReview } from "@/types/database"
 
 interface AnalyticsSectionProps {
   subjects: Subject[]
@@ -15,10 +15,11 @@ interface AnalyticsSectionProps {
   exams: Exam[]
   goals: StudyGoal[]
   sessions: StudySession[]
+  reviews: DailyReview[]
   loading?: boolean
 }
 
-export function AnalyticsSection({ subjects, assignments, exams, goals, sessions, loading }: AnalyticsSectionProps) {
+export function AnalyticsSection({ subjects, assignments, exams, goals, sessions, reviews, loading }: AnalyticsSectionProps) {
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => { setNow(new Date()) }, [])
 
@@ -132,6 +133,38 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
         </CardBody>
       </Card>
 
+      {/* Exam Performance */}
+      {exams.some((e) => e.score !== null && e.score !== undefined) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Exam Performance</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-3">
+            {exams
+              .filter((e) => e.score !== null && e.score !== undefined)
+              .sort((a, b) => new Date(b.exam_date).getTime() - new Date(a.exam_date).getTime())
+              .slice(0, 5)
+              .map((exam) => {
+                const score = exam.score || 0
+                const target = exam.target_score || 100
+                const pct = Math.min(Math.round((score / target) * 100), 100)
+                const hitTarget = score >= target
+                return (
+                  <div key={exam.id} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-medium text-text">{exam.title}</span>
+                      <span className={cn("font-semibold", hitTarget ? "text-green-400" : "text-amber-400")}>
+                        {score}/{target}
+                      </span>
+                    </div>
+                    <Progress value={pct} />
+                  </div>
+                )
+              })}
+          </CardBody>
+        </Card>
+      )}
+
       {/* Study Heatmap */}
       <Card>
         <CardHeader>
@@ -187,6 +220,54 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
                 <p className="text-xs text-text-tertiary mt-1">{Math.round((thisWeekMinutes / Math.max(totalStudyMinutes, 1)) * 100)}% of total study time</p>
               </div>
             )}
+          </CardBody>
+        </Card>
+      )}
+
+      {/* Mood Trend */}
+      {reviews.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Mood Trend</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-3">
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <p className="text-xs text-text-tertiary mb-1">Average mood (last {reviews.length} days)</p>
+                <p className="text-2xl font-bold text-text">
+                  {(reviews.reduce((sum, r) => sum + (r.mood_score || 0), 0) / reviews.length).toFixed(1)}/5
+                </p>
+              </div>
+              <div className="flex gap-1 items-end h-12">
+                {reviews.slice(0, 14).reverse().map((r, i) => {
+                  const score = r.mood_score || 0
+                  const height = (score / 5) * 100
+                  const color = score >= 4 ? "bg-green-400" : score >= 3 ? "bg-amber-400" : "bg-red-400"
+                  return (
+                    <div
+                      key={r.review_date + i}
+                      className={cn("w-3 rounded-t-sm", color)}
+                      style={{ height: `${height}%`, opacity: 0.5 + (i / 14) * 0.5 }}
+                      title={`${r.review_date}: ${score}/5`}
+                    />
+                  )
+                })}
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-lg bg-border/20 p-2">
+                <p className="text-lg font-bold text-text">{reviews.filter((r) => (r.mood_score || 0) >= 4).length}</p>
+                <p className="text-xs text-text-tertiary">Good days</p>
+              </div>
+              <div className="rounded-lg bg-border/20 p-2">
+                <p className="text-lg font-bold text-text">{reviews.filter((r) => r.mood_score === 3).length}</p>
+                <p className="text-xs text-text-tertiary">Okay days</p>
+              </div>
+              <div className="rounded-lg bg-border/20 p-2">
+                <p className="text-lg font-bold text-text">{reviews.filter((r) => (r.mood_score || 0) <= 2).length}</p>
+                <p className="text-xs text-text-tertiary">Tough days</p>
+              </div>
+            </div>
           </CardBody>
         </Card>
       )}

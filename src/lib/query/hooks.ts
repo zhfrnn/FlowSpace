@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useQuery, useMutation, useQueryClient, keepPreviousData } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
@@ -37,7 +37,7 @@ export function useTasks(initialData: TaskRow[]) {
     queryKey: queryKeys.tasks,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return []
+      if (!uid) return initialData
       const { data } = await supabase
         .from("tasks")
         .select("*")
@@ -48,6 +48,7 @@ export function useTasks(initialData: TaskRow[]) {
     },
     initialData,
     refetchOnMount: false,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -178,7 +179,7 @@ export function useProjects(initialData: ProjectWithProgress[]) {
     queryKey: queryKeys.projects,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return []
+      if (!uid) return initialData
       const { data: projects } = await supabase
         .from("projects")
         .select("*")
@@ -200,6 +201,7 @@ export function useProjects(initialData: ProjectWithProgress[]) {
     },
     initialData,
     refetchOnMount: false,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -312,7 +314,7 @@ export function useNotes(initialData: NoteRow[]) {
     queryKey: queryKeys.notes,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return []
+      if (!uid) return initialData
       const { data } = await supabase
         .from("notes")
         .select("*")
@@ -323,6 +325,7 @@ export function useNotes(initialData: NoteRow[]) {
     },
     initialData,
     refetchOnMount: false,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -413,6 +416,7 @@ export function useAcademicSummary(initialData: AcademicSummary) {
         goalsRes,
         sessionsRes,
         reviewRes,
+        reviewsRes,
       ] = await Promise.all([
         supabase.from("subjects").select("*").eq("user_id", uid).order("name", { ascending: true }).limit(50),
         supabase.from("assignments").select("*, subject:subject_id(name, color)").eq("user_id", uid).order("created_at", { ascending: false }).limit(100),
@@ -420,6 +424,7 @@ export function useAcademicSummary(initialData: AcademicSummary) {
         supabase.from("study_goals").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(50),
         supabase.from("study_sessions").select("*, subject:subject_id(name, color), goal:goal_id(title)").eq("user_id", uid).order("started_at", { ascending: false }).limit(100),
         supabase.from("daily_reviews").select("*").eq("user_id", uid).eq("review_date", todayDateStr()).maybeSingle(),
+        supabase.from("daily_reviews").select("*").eq("user_id", uid).order("review_date", { ascending: false }).limit(30),
       ])
 
       const subjects = (subjectsRes.data || []) as unknown as AcademicSummary["subjects"]
@@ -446,6 +451,7 @@ export function useAcademicSummary(initialData: AcademicSummary) {
         exams,
         goals: goalsWithProgress,
         sessions,
+        reviews: (reviewsRes.data || []) as AcademicSummary["reviews"],
         todayReview: (reviewRes.data as AcademicSummary["todayReview"]) || null,
         subjectCount: subjects.length,
         activeAssignments,
@@ -456,6 +462,7 @@ export function useAcademicSummary(initialData: AcademicSummary) {
       } satisfies AcademicSummary
     },
     initialData,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -559,6 +566,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
       })
     },
     initialData,
+    placeholderData: keepPreviousData,
   })
 }
 
@@ -671,7 +679,7 @@ export function useFocusHistory(initialData: FocusSession[]) {
     queryKey: queryKeys.focus,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return []
+      if (!uid) return initialData
       const { data } = await supabase
         .from("focus_sessions")
         .select("*")
@@ -682,6 +690,7 @@ export function useFocusHistory(initialData: FocusSession[]) {
     },
     initialData,
     refetchOnMount: false,
+    placeholderData: keepPreviousData,
   })
 }
 

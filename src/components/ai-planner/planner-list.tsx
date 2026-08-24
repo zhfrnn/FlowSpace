@@ -23,6 +23,7 @@ import { generatePlan } from "@/lib/ai/generate-plan"
 import { cn } from "@/lib/utils"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { AIBlock } from "@/lib/ai/generate-plan"
+import type { ExamWithSubject } from "@/lib/academic/queries"
 
 const priorityOrder: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 }
 
@@ -41,9 +42,10 @@ const timeBlocks = [
 
 interface PlannerListProps {
   tasks: TaskRow[]
+  exams: ExamWithSubject[]
 }
 
-export function PlannerList({ tasks }: PlannerListProps) {
+export function PlannerList({ tasks, exams }: PlannerListProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [planned, setPlanned] = useState<TaskRow[]>([])
   const [isPlanned, setIsPlanned] = useState(false)
@@ -100,7 +102,8 @@ export function PlannerList({ tasks }: PlannerListProps) {
     setAiError(null)
     setAiSchedule(null)
     const result = await generatePlan(
-      selected.map((t) => ({ id: t.id, title: t.title, priority: t.priority, due_date: t.due_date, description: t.description }))
+      selected.map((t) => ({ id: t.id, title: t.title, priority: t.priority, due_date: t.due_date, description: t.description })),
+      exams.map((e) => ({ id: e.id, title: e.title, exam_date: e.exam_date, subject_name: e.subject?.name || null, readiness_level: e.readiness_level, target_score: e.target_score }))
     )
     setAiLoading(false)
     if (result.error) {
@@ -301,12 +304,15 @@ export function PlannerList({ tasks }: PlannerListProps) {
                         <p className="text-sm text-text-secondary/40 italic py-4 text-center">Free time, take a break</p>
                       ) : (
                         block.items.map((item, ti) => {
-                          const task = pendingTasks.find((t) => t.id === item.taskId)
-                          if (!task) return null
-                          const isCompleted = completedIds.has(task.id)
+                          const isExam = item.taskId.startsWith("exam:")
+                          const task = isExam ? null : pendingTasks.find((t) => t.id === item.taskId)
+                          const examId = isExam ? item.taskId.replace("exam:", "") : null
+                          const exam = examId ? exams.find((e) => e.id === examId) : null
+                          const isCompleted = !isExam && task ? completedIds.has(task.id) : false
+                          const title = isExam ? `Study: ${exam?.title || "Exam"}` : task?.title || "Unknown task"
                           return (
                             <motion.div
-                              key={task.id}
+                              key={item.taskId}
                               initial={{ opacity: 0, x: -8 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: ti * 0.05, duration: 0.2 }}
@@ -314,24 +320,37 @@ export function PlannerList({ tasks }: PlannerListProps) {
                                 "rounded-xl border transition-all",
                                 isCompleted
                                   ? "bg-success/5 border-success/20 opacity-60"
-                                  : "bg-card border-border hover:border-border-light hover:shadow-sm"
+                                  : isExam
+                                    ? "bg-amber-500/5 border-amber-500/20"
+                                    : "bg-card border-border hover:border-border-light hover:shadow-sm"
                               )}
                             >
                               <div className="p-4">
-                                {/* Row 1: Checkbox + Title + Estimated Time */}
                                 <div className="flex items-start gap-3">
-                                  <button onClick={() => handleToggleDone(task)} className="mt-0.5 shrink-0 cursor-pointer">
-                                    {isCompleted ? (
-                                      <CheckCircle2 className="w-[18px] h-[18px] text-success" />
-                                    ) : (
-                                      <Circle className="w-[18px] h-[18px] text-text-secondary/30 hover:text-primary-light transition-colors" />
-                                    )}
-                                  </button>
+                                  {!isExam && task && (
+                                    <button onClick={() => handleToggleDone(task)} className="mt-0.5 shrink-0 cursor-pointer">
+                                      {isCompleted ? (
+                                        <CheckCircle2 className="w-[18px] h-[18px] text-success" />
+                                      ) : (
+                                        <Circle className="w-[18px] h-[18px] text-text-secondary/30 hover:text-primary-light transition-colors" />
+                                      )}
+                                    </button>
+                                  )}
+                                  {isExam && (
+                                    <div className="mt-0.5 shrink-0 w-[18px] h-[18px] rounded-full bg-amber-500/20 flex items-center justify-center">
+                                      <CalendarDays className="w-3 h-3 text-amber-500" />
+                                    </div>
+                                  )}
                                   <div className="flex-1 min-w-0">
-                                    <h4 className={cn("text-sm font-semibold leading-snug", isCompleted ? "line-through text-text-secondary/50" : "text-text")}>
-                                      {task.title}
+                                    <h4 className={cn("text-sm font-semibold leading-snug", isCompleted ? "line-through text-text-secondary/50" : isExam ? "text-amber-400" : "text-text")}>
+                                      {title}
                                     </h4>
-                                    {task.description && (
+                                    {isExam && exam && (
+                                      <p className="text-xs text-amber-400/60 mt-1">
+                                        {exam.exam_date} · {exam.readiness_level} readiness{exam.target_score ? ` · target: ${exam.target_score}` : ""}
+                                      </p>
+                                    )}
+                                    {!isExam && task?.description && (
                                       <p className="text-xs text-text-secondary/70 mt-1.5 line-clamp-2 leading-relaxed">
                                         {task.description}
                                       </p>
@@ -343,28 +362,30 @@ export function PlannerList({ tasks }: PlannerListProps) {
                                   </Badge>
                                 </div>
 
-                                {/* Row 2: Priority + Tags + Due Date */}
-                                <div className="flex items-center gap-2.5 flex-wrap mt-3 pl-[34px]">
-                                  <Badge className={cn("text-tiny capitalize", priorityColors[task.priority])}>
-                                    {task.priority}
-                                  </Badge>
-                                  {task.tags && task.tags.length > 0 && task.tags.slice(0, 3).map((tag) => (
-                                    <Badge key={tag} variant="neutral" className="text-tiny">
-                                      {tag}
+                                {!isExam && task && (
+                                  <div className="flex items-center gap-2.5 flex-wrap mt-3 pl-[34px]">
+                                    <Badge className={cn("text-tiny capitalize", priorityColors[task.priority])}>
+                                      {task.priority}
                                     </Badge>
-                                  ))}
-                                  {task.due_date && (
-                                    <span className="inline-flex items-center gap-1.5 text-tiny text-text-secondary">
-                                      <CalendarDays className="w-3.5 h-3.5" />
-                                      {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                                    </span>
-                                  )}
-                                  {item.note && (
-                                    <span className="text-tiny text-text-tertiary italic ml-auto hidden sm:inline">
-                                      {item.note}
-                                    </span>
-                                  )}
-                                </div>
+                                    {task.tags && task.tags.length > 0 && task.tags.slice(0, 3).map((tag) => (
+                                      <Badge key={tag} variant="neutral" className="text-tiny">
+                                        {tag}
+                                      </Badge>
+                                    ))}
+                                    {task.due_date && (
+                                      <span className="inline-flex items-center gap-1.5 text-tiny text-text-secondary">
+                                        <CalendarDays className="w-3.5 h-3.5" />
+                                        {new Date(task.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+
+                                {item.note && (
+                                  <p className="text-xs text-text-tertiary italic mt-2 pl-[34px]">
+                                    {item.note}
+                                  </p>
+                                )}
                               </div>
                             </motion.div>
                           )

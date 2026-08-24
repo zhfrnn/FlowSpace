@@ -190,6 +190,17 @@ export async function deleteExam(examId: string) {
   return { success: true }
 }
 
+export async function completeExam(examId: string, score: number) {
+  const supabase = await createActionClient()
+  const { error } = await supabase
+    .from("exams")
+    .update({ score, updated_at: new Date().toISOString() } as never)
+    .eq("id", examId)
+  if (error) return { error: error.message }
+  revalidatePath("/academic")
+  return { success: true }
+}
+
 export async function createStudyGoal(formData: FormData) {
   const supabase = await createActionClient()
   const { data: { user } } = await supabase.auth.getUser()

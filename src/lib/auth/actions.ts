@@ -49,6 +49,12 @@ export async function signInWithEmail(formData: FormData) {
   })
 
   if (error) {
+    if (error.message.includes("Invalid login credentials")) {
+      return { error: "Invalid email or password. If you registered with Google, use the Google button above. If you don't have an account yet, sign up first." }
+    }
+    if (error.message.includes("Email not confirmed")) {
+      return { error: "Please check your email and confirm your account before signing in." }
+    }
     return { error: error.message }
   }
 
@@ -76,6 +82,12 @@ export async function signUp(formData: FormData) {
   })
 
   if (error) {
+    if (error.message.includes("already registered")) {
+      return { error: "This email is already registered. Please sign in instead." }
+    }
+    if (error.message.includes("Password")) {
+      return { error: "Password must be at least 6 characters." }
+    }
     return { error: error.message }
   }
 

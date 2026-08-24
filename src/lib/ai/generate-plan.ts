@@ -20,7 +20,16 @@ interface TaskForAI {
   description: string | null
 }
 
-function buildSystemPrompt(taskCount: number): string {
+interface ExamForAI {
+  id: string
+  title: string
+  exam_date: string
+  subject_name: string | null
+  readiness_level: string
+  target_score: number | null
+}
+
+function buildSystemPrompt(taskCount: number, examCount: number): string {
   return `You are a professional productivity planner. Create a detailed daily schedule.
 
 Time blocks:
@@ -33,6 +42,9 @@ Rules:
 2. Distribute tasks evenly across blocks
 3. Respect due dates — tasks due sooner get priority
 4. Estimate realistic duration in minutes for each task
+5. Schedule study/review sessions before upcoming exams
+6. Exams within 3 days get highest priority — add dedicated study blocks
+7. Consider readiness_level: "low" needs more study time, "high" needs less
 
 CRITICAL: Use exact 0-based indices (0, 1, 2, ...). Do NOT make up IDs.
 
@@ -61,21 +73,33 @@ Respond with this exact JSON structure:
   ]
 }
 
-There are ${taskCount} tasks total (indices 0 to ${taskCount - 1}).`
+There are ${taskCount} tasks total (indices 0 to ${taskCount - 1}).${examCount > 0 ? `\nThere are ${examCount} upcoming exams. Use indices starting from ${taskCount} for exam study sessions (e.g., index ${taskCount} = first exam study session).` : ""}`
 }
 
-export async function generatePlan(tasks: TaskForAI[]) {
+export async function generatePlan(tasks: TaskForAI[], exams: ExamForAI[] = []) {
   const apiKey = process.env.GROQ_API_KEY
   if (!apiKey) {
     return { error: "Groq API key not configured. Set GROQ_API_KEY in .env.local" }
   }
-  if (tasks.length === 0) {
-    return { error: "No tasks to schedule" }
+  if (tasks.length === 0 && exams.length === 0) {
+    return { error: "No tasks or exams to schedule" }
   }
 
   const taskList = tasks
-    .map((t, i) => `${i}. ${t.title} (priority: ${t.priority}${t.due_date ? `, due: ${t.due_date}` : ""}${t.description ? `, desc: ${t.description.slice(0, 80)}` : ""})`)
+    .map((t, i) => `${i}. [Task] ${t.title} (priority: ${t.priority}${t.due_date ? `, due: ${t.due_date}` : ""}${t.description ? `, desc: ${t.description.slice(0, 80)}` : ""})`)
     .join("\n")
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const examList = exams
+    .map((e, i) => {
+      const examDate = new Date(e.exam_date)
+      const daysUntil = Math.ceil((examDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
+      return `${tasks.length + i}. [Exam] ${e.title}${e.subject_name ? ` (${e.subject_name})` : ""} — date: ${e.exam_date} (${daysUntil} days away), readiness: ${e.readiness_level}${e.target_score ? `, target: ${e.target_score}` : ""}`
+    })
+    .join("\n")
+
+  const totalCount = tasks.length + exams.length
 
   try {
     const controller = new AbortController()
@@ -90,8 +114,8 @@ export async function generatePlan(tasks: TaskForAI[]) {
       body: JSON.stringify({
         model: "openai/gpt-oss-120b",
         messages: [
-          { role: "system", content: buildSystemPrompt(tasks.length) },
-          { role: "user", content: `Create a daily plan for these tasks:\n${taskList}` },
+          { role: "system", content: buildSystemPrompt(tasks.length, exams.length) },
+          { role: "user", content: `Create a daily plan for these tasks${exams.length > 0 ? " and exams" : ""}:\n${taskList}${examList ? `\n\nUpcoming exams:\n${examList}` : ""}` },
         ],
         temperature: 0.3,
         max_tokens: 2048,
@@ -131,13 +155,23 @@ export async function generatePlan(tasks: TaskForAI[]) {
     for (const block of rawSchedule) {
       const items: AIScheduleItem[] = []
       for (const item of block.items ?? []) {
-        const task = tasks[Number(item.index)]
+        const idx = Number(item.index)
+        const task = tasks[idx]
         if (task) {
           items.push({
             taskId: task.id,
             estimatedMinutes: Math.max(5, Math.min(180, Math.round(item.estimatedMinutes || 30))),
             note: item.note || "",
           })
+        } else if (idx >= tasks.length && idx < totalCount) {
+          const exam = exams[idx - tasks.length]
+          if (exam) {
+            items.push({
+              taskId: `exam:${exam.id}`,
+              estimatedMinutes: Math.max(15, Math.min(120, Math.round(item.estimatedMinutes || 45))),
+              note: item.note || `Study for ${exam.title}`,
+            })
+          }
         }
       }
       result.push({

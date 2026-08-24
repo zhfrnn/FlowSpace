@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
-import { Plus, Pencil, Trash2, Calendar, Timer, Target } from "lucide-react"
+import { Plus, Pencil, Trash2, Calendar, Timer, Target, Check } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
@@ -29,6 +29,8 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Exam | null>(null)
   const [now, setNow] = useState<number | null>(null)
+  const [completingId, setCompletingId] = useState<string | null>(null)
+  const [scoreInput, setScoreInput] = useState("")
   useEffect(() => { setNow(Date.now()) }, [])
 
   const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
@@ -49,6 +51,18 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
     const { deleteExam } = await import("@/lib/academic/actions")
     const res = await deleteExam(id)
     if (res.success) invalidate()
+  }
+
+  const handleComplete = async (id: string) => {
+    const score = parseFloat(scoreInput)
+    if (isNaN(score) || score < 0) return
+    const { completeExam } = await import("@/lib/academic/actions")
+    const res = await completeExam(id, score)
+    if (res.success) {
+      setCompletingId(null)
+      setScoreInput("")
+      invalidate()
+    }
   }
 
   if (loading) return <LoadingGrid />
@@ -105,9 +119,35 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
 
                   <div className="flex items-center justify-between pt-1">
                     <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md", config.class)}>{config.label}</span>
-                    {passed && exam.score !== null && (
+                    {passed && exam.score !== null ? (
                       <span className="text-xs font-semibold text-text">Score: {exam.score}</span>
-                    )}
+                    ) : !passed && daysLeft >= 0 ? (
+                      completingId === exam.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            value={scoreInput}
+                            onChange={(e) => setScoreInput(e.target.value)}
+                            placeholder="Score"
+                            className="w-16 h-6 px-2 rounded-md bg-background border border-border text-xs text-text"
+                            autoFocus
+                          />
+                          <Button size="sm" variant="primary" className="h-6 px-2 text-tiny" onClick={() => handleComplete(exam.id)}>
+                            <Check className="w-3 h-3" />
+                          </Button>
+                          <Button size="sm" variant="ghost" className="h-6 px-2 text-tiny" onClick={() => { setCompletingId(null); setScoreInput("") }}>
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => { setCompletingId(exam.id); setScoreInput("") }}
+                          className="text-tiny text-primary-light hover:text-primary-light/80 cursor-pointer"
+                        >
+                          Mark completed
+                        </button>
+                      )
+                    ) : null}
                   </div>
                 </CardBody>
               </Card>

@@ -92,7 +92,7 @@ export function AcademicPage({ initialData }: AcademicPageProps) {
       {activeTab === "goals" && <GoalSection goals={summary.goals} subjects={summary.subjects} assignments={summary.assignments} />}
       {activeTab === "sessions" && <SessionSection sessions={summary.sessions} subjects={summary.subjects} goals={summary.goals} />}
       {activeTab === "review" && <ReviewSection review={summary.todayReview} assignments={summary.assignments} sessions={summary.sessions} />}
-      {activeTab === "analytics" && <AnalyticsSection subjects={summary.subjects} assignments={summary.assignments} exams={summary.exams} goals={summary.goals} sessions={summary.sessions} />}
+      {activeTab === "analytics" && <AnalyticsSection subjects={summary.subjects} assignments={summary.assignments} exams={summary.exams} goals={summary.goals} sessions={summary.sessions} reviews={summary.reviews} />}
     </div>
   )
 }

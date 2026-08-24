@@ -6,6 +6,7 @@ export interface AcademicSummary {
   exams: { id: string; user_id: string; subject_id: string | null; title: string; exam_date: string; score: number | null; target_score: number | null; readiness_level: "low" | "medium" | "high"; notes: string | null; created_at: string; updated_at: string }[]
   goals: { id: string; user_id: string; title: string; description: string | null; target_date: string | null; progress: number; target_minutes: number | null; subject_id: string | null; category: "study" | "utbk"; created_at: string; updated_at: string }[]
   sessions: { id: string; user_id: string; subject_id: string | null; goal_id: string | null; goal: { title: string } | null; duration_minutes: number; started_at: string; notes: string | null; is_completed: boolean; created_at: string; subject: { name: string; color: string } | null }[]
+  reviews: DailyReview[]
   todayReview: DailyReview | null
   subjectCount: number
   activeAssignments: number
