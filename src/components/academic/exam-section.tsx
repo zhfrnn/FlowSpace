@@ -101,7 +101,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
                   </div>
 
                   <div className="flex items-center gap-3 text-xs text-text-tertiary">
-                    <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {parseDateOnly(exam.exam_date).toLocaleDateString()}</span>
+                    <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {exam.exam_date.includes("T") && exam.exam_date.length > 10 ? new Date(exam.exam_date).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : parseDateOnly(exam.exam_date).toLocaleDateString()}</span>
                     <span className={cn("flex items-center gap-1 font-medium", passed ? "text-red-400" : daysLeft <= 7 ? "text-amber-400" : "text-text-tertiary")}>
                       <Timer className="w-3.5 h-3.5" /> {passed ? "Passed" : `${daysLeft} days left`}
                     </span>

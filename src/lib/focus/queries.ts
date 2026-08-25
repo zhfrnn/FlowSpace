@@ -24,14 +24,14 @@ export async function getTodayFocusMinutes(userId: string): Promise<number> {
 
   const { data: sessions } = await supabase
     .from("focus_sessions")
-    .select("actual_minutes")
+    .select("duration_minutes")
     .eq("user_id", userId)
+    .eq("is_completed", true)
     .gte("started_at", today.toISOString())
-    .not("actual_minutes", "is", null)
 
-  const list = (sessions || []) as { actual_minutes: number }[]
+  const list = (sessions || []) as { duration_minutes: number }[]
 
-  return list.reduce((sum, s) => sum + (s.actual_minutes || 0), 0)
+  return list.reduce((sum, s) => sum + s.duration_minutes, 0)
 }
 
 /**

@@ -185,7 +185,7 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
 }) {
   const subject = item.subject_id ? subjectMap.get(item.subject_id) : null
   const cfg = priorityConfig[item.priority] || priorityConfig.medium
-  const overdue = !!(now && item.due_date && item.status !== "done" && parseDateOnly(item.due_date) < now)
+  const overdue = !!(now && item.due_date && item.status !== "done" && new Date(item.due_date) < now)
 
   return (
     <Card spacing="sm" className="group cursor-default">
@@ -204,7 +204,7 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
           <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md border", cfg.class)}>{cfg.label}</span>
           {subject && <span className="text-tiny text-text-tertiary px-1.5 py-0.5 rounded-md bg-border/30" style={{ color: subject.color }}>{subject.name}</span>}
           {overdue && <span className="text-tiny font-medium text-danger flex items-center gap-0.5"><AlertCircle className="w-3 h-3" /> Overdue</span>}
-          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{parseDateOnly(item.due_date).toLocaleDateString()}</span>}
+          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{item.due_date.includes("T") && item.due_date.length > 10 ? new Date(item.due_date).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : parseDateOnly(item.due_date).toLocaleDateString()}</span>}
         </div>
         <button onClick={() => onStatusChange(item.id)} className="text-tiny text-primary-light hover:text-primary-light/80 w-full text-left cursor-pointer">
           {item.status === "todo" ? "→ Start working" : item.status === "in_progress" ? "→ Mark done" : "→ Move back"}
@@ -230,7 +230,7 @@ function ListView({ items, subjectMap, onEdit, onDelete, onStatusChange, now }: 
       {items.map((item) => {
         const subject = item.subject_id ? subjectMap.get(item.subject_id) : null
         const config = priorityConfig[item.priority] || priorityConfig.medium
-        const overdue = !!(now && item.due_date && item.status !== "done" && parseDateOnly(item.due_date) < now)
+        const overdue = !!(now && item.due_date && item.status !== "done" && new Date(item.due_date) < now)
         const nextStatus = item.status === "todo" ? "in_progress" : item.status === "in_progress" ? "done" : "todo"
         return (
           <div key={item.id} className="flex items-center gap-3 px-4 py-2.5 rounded-xl hover:bg-border/10 transition-colors group">
@@ -244,7 +244,7 @@ function ListView({ items, subjectMap, onEdit, onDelete, onStatusChange, now }: 
             {subject && <span className="text-tiny px-1.5 py-0.5 rounded-md bg-border/30 hidden md:inline" style={{ color: subject.color }}>{subject.name}</span>}
             {item.weight > 1 && <span className="text-tiny text-text-tertiary hidden lg:inline">w{item.weight}</span>}
             {overdue && <span className="text-tiny text-danger hidden sm:inline">Overdue</span>}
-            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{parseDateOnly(item.due_date).toLocaleDateString()}</span>}
+            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{item.due_date.includes("T") && item.due_date.length > 10 ? new Date(item.due_date).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : parseDateOnly(item.due_date).toLocaleDateString()}</span>}
           <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
               <button onClick={() => onEdit(item)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
               <button onClick={() => onDelete(item.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>

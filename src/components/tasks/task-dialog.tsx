@@ -147,8 +147,8 @@ export function TaskDialog({ open, onOpenChange, task, projects, defaultProjectI
             <Input
               id="due_date"
               name="due_date"
-              type="date"
-              defaultValue={task?.due_date?.split("T")[0] || ""}
+              type="datetime-local"
+              defaultValue={task?.due_date ? task.due_date.slice(0, 16) : ""}
             />
           </div>
 

@@ -49,7 +49,8 @@ async function createReminderNotification(
 
 export async function checkTaskDeadlines(userId: string) {
   const supabase = createServiceClient()
-  const today = new Date()
+  const now = new Date()
+  const today = new Date(now)
   today.setHours(0, 0, 0, 0)
   const todayStr = today.toISOString().split("T")[0]
 
@@ -77,11 +78,11 @@ export async function checkTaskDeadlines(userId: string) {
     const taskDate = new Date(task.due_date)
     const taskDateStr = task.due_date.split("T")[0]
 
-    // Overdue
-    if (taskDate < today) {
+    // Overdue — compare against current time, not midnight
+    if (taskDate < now) {
       const type: ReminderType = "deadline_overdue"
       if (await claimLog(userId, type, task.id)) {
-        const daysOverdue = Math.floor((today.getTime() - taskDate.getTime()) / (1000 * 60 * 60 * 24))
+        const daysOverdue = Math.floor((now.getTime() - taskDate.getTime()) / (1000 * 60 * 60 * 24))
         notifications.push({
           title: "Overdue Task",
           message: `"${task.title}" is ${daysOverdue}d overdue`,

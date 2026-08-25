@@ -151,7 +151,7 @@ export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: A
       setSubjectId(assignment?.subject_id || "")
       setWeight(String(assignment?.weight || 1))
       setPriority(assignment?.priority || "medium")
-      setDueDate(assignment?.due_date?.split("T")[0] || "")
+      setDueDate(assignment?.due_date ? assignment.due_date.slice(0, 16) : "")
       setError(null)
     }
   }, [open, assignment])
@@ -226,7 +226,7 @@ export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: A
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="assign-due">Due Date</Label>
-              <Input id="assign-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <Input id="assign-due" type="datetime-local" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>
           {error && <p className="text-xs text-danger bg-danger/10 px-3 py-2 rounded-lg">{error}</p>}
@@ -265,7 +265,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
     if (open) {
       setTitle(exam?.title || "")
       setSubjectId(exam?.subject_id || "")
-      setExamDate(exam?.exam_date?.split("T")[0] || "")
+      setExamDate(exam?.exam_date ? exam.exam_date.slice(0, 16) : "")
       setTargetScore(exam?.target_score?.toString() || "")
       setScore(exam?.score?.toString() || "")
       setReadiness(exam?.readiness_level || "low")
@@ -324,7 +324,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exam-date">Exam Date</Label>
-              <Input id="exam-date" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} required />
+              <Input id="exam-date" type="datetime-local" value={examDate} onChange={(e) => setExamDate(e.target.value)} required />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -398,7 +398,7 @@ export function GoalDialog({ open, onOpenChange, goal, subjects }: GoalDialogPro
     if (open) {
       setTitle(goal?.title || "")
       setDescription(goal?.description || "")
-      setTargetDate(goal?.target_date?.split("T")[0] || "")
+      setTargetDate(goal?.target_date ? goal.target_date.slice(0, 16) : "")
       setCategory(goal?.category || "study")
       setProgressMode(goal?.subject_id ? "tasks" : goal?.target_minutes ? "time" : "manual")
       setTargetHours(goal?.target_minutes ? String(goal.target_minutes / 60) : "")
@@ -451,7 +451,7 @@ export function GoalDialog({ open, onOpenChange, goal, subjects }: GoalDialogPro
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="goal-date">Target Date</Label>
-              <Input id="goal-date" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+              <Input id="goal-date" type="datetime-local" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
             </div>
             <div className="space-y-1.5">
               <Label>Category</Label>

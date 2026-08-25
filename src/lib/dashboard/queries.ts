@@ -47,6 +47,7 @@ export async function getDashboardData(userId: string) {
   today.setHours(0, 0, 0, 0)
   const todayStr = today.toISOString()
   const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
   const [
     activeTasksResult,
@@ -57,6 +58,7 @@ export async function getDashboardData(userId: string) {
     focusResult,
     deadlinesResult,
     focusSessionsResult,
+    focusWeekResult,
   ] = await Promise.all([
     supabase
       .from("tasks")
@@ -114,10 +116,20 @@ export async function getDashboardData(userId: string) {
       .eq("is_completed", true)
       .order("started_at", { ascending: false })
       .limit(5),
+
+    supabase
+      .from("focus_sessions")
+      .select("duration_minutes")
+      .eq("user_id", userId)
+      .eq("is_completed", true)
+      .gte("started_at", weekAgo),
   ])
 
   const focusRows = (focusResult.data || []) as { duration_minutes: number }[]
   const focusMinutesToday = focusRows.reduce((sum, r) => sum + r.duration_minutes, 0)
+
+  const focusWeekRows = (focusWeekResult.data || []) as { duration_minutes: number }[]
+  const focusMinutesWeek = focusWeekRows.reduce((sum, r) => sum + r.duration_minutes, 0)
 
   const habitLogs = (habitLogsResult.data || []) as { habit_id: string; completed_date: string; created_at: string }[]
   const uniqueDates = new Set<string>()
@@ -242,6 +254,7 @@ export async function getDashboardData(userId: string) {
     userId,
     activeTasks: activeTasksResult.count ?? 0,
     focusMinutesToday,
+    focusMinutesWeek,
     habitStreak,
     upcomingDeadlines: deadlinesResult.count ?? 0,
     todayTasks,

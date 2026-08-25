@@ -741,6 +741,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
   today.setHours(0, 0, 0, 0)
   const todayStr = today.toISOString()
   const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+  const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
   const [
     { count: activeTasks },
@@ -751,6 +752,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
     { data: focusRaw },
     { count: deadlinesCount },
     { data: focusSessionsRaw },
+    { data: focusWeekRaw },
   ] = await Promise.all([
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done"),
     supabase.from("projects").select("id, name, color, status, deadline, created_at").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
@@ -760,10 +762,14 @@ async function fetchDashboardData(): Promise<DashboardData> {
     supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", todayStr),
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done").gte("due_date", todayStr).lte("due_date", weekLater),
     supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", true).order("started_at", { ascending: false }).limit(5),
+    supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", weekAgo),
   ] as const)
 
   const focusSessionsToday = (focusRaw || []) as Array<{ duration_minutes: number }>
   const focusMinutes = focusSessionsToday.reduce((sum, s) => sum + s.duration_minutes, 0)
+
+  const focusWeekSessions = (focusWeekRaw || []) as Array<{ duration_minutes: number }>
+  const focusMinutesWeek = focusWeekSessions.reduce((sum, s) => sum + s.duration_minutes, 0)
 
   const habitLogs = (habitLogsRaw || []) as Array<{ habit_id: string; completed_date: string; created_at: string }>
   const uniqueDates = new Set(habitLogs.map((l) => l.completed_date))
@@ -832,6 +838,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
   return {
     activeTasks: activeTasks ?? 0,
     focusMinutesToday: focusMinutes ?? 0,
+    focusMinutesWeek: focusMinutesWeek ?? 0,
     habitStreak,
     upcomingDeadlines: deadlinesCount ?? 0,
     todayTasks,

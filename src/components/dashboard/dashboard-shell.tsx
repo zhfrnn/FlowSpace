@@ -97,6 +97,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
           <PremiumStats
             activeTasks={dashboard.activeTasks}
             focusMinutesToday={dashboard.focusMinutesToday}
+            focusMinutesWeek={dashboard.focusMinutesWeek}
             habitStreak={dashboard.habitStreak}
             upcomingDeadlines={dashboard.upcomingDeadlines}
           />

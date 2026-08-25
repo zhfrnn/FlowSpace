@@ -39,8 +39,9 @@ export async function endFocusSession(sessionId: string, actualMinutes: number) 
   const { error } = await supabase
     .from("focus_sessions")
     .update({
-      ended_at: new Date().toISOString(),
+      completed_at: new Date().toISOString(),
       actual_minutes: actualMinutes,
+      is_completed: true,
     } as never)
     .eq("id", sessionId)
 
@@ -66,7 +67,7 @@ export async function getActiveSession() {
     .from("focus_sessions")
     .select("*")
     .eq("user_id", user.id)
-    .is("ended_at", null)
+    .eq("is_completed", false)
     .order("started_at", { ascending: false })
     .limit(1)
 

@@ -63,17 +63,23 @@ interface TaskListProps {
 function formatDueDate(dateStr: string | null, today: Date): { label: string; isOverdue: boolean } | null {
   if (!dateStr) return null
   const date = new Date(dateStr)
-  const tomorrow = new Date(today)
+  const hasTime = dateStr.includes("T") && dateStr.length > 10
+  const todayStart = new Date(today)
+  todayStart.setHours(0, 0, 0, 0)
+  const tomorrow = new Date(todayStart)
   tomorrow.setDate(tomorrow.getDate() + 1)
-  date.setHours(0, 0, 0, 0)
 
   const isOverdue = date < today
 
-  if (date.getTime() === today.getTime()) return { label: "Today", isOverdue }
-  if (date.getTime() === tomorrow.getTime()) return { label: "Tomorrow", isOverdue }
+  if (date.toDateString() === today.toDateString()) {
+    return { label: hasTime ? `Today ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "Today", isOverdue }
+  }
+  if (date.toDateString() === tomorrow.toDateString()) {
+    return { label: hasTime ? `Tomorrow ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : "Tomorrow", isOverdue }
+  }
 
   const formatted = date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  return { label: formatted, isOverdue }
+  return { label: hasTime ? `${formatted} ${date.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : formatted, isOverdue }
 }
 
 export function TaskList({ initialTasks, projects }: TaskListProps) {
@@ -229,12 +235,21 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
               </h4>
               <span className="inline-flex items-center gap-1.5 text-sm text-text-secondary">
                 <Calendar className="w-3.5 h-3.5" />
-                {new Date(task.due_date).toLocaleDateString("en-US", {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                  year: "numeric",
-                })}
+                {task.due_date.includes("T") && task.due_date.length > 10
+                  ? new Date(task.due_date).toLocaleString("en-US", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })
+                  : new Date(task.due_date).toLocaleDateString("en-US", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
               </span>
             </div>
           )}

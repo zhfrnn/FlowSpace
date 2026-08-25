@@ -1,10 +1,40 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { Play, Pause, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useStartFocus, useEndFocus } from "@/lib/query/hooks"
 import { cn } from "@/lib/utils"
+
+// ponytail: Web Audio API chime — no files, no deps
+let audioCtx: AudioContext | null = null
+let oscillators: OscillatorNode[] = []
+
+function playCompletionSound() {
+  audioCtx = new AudioContext()
+  oscillators = []
+  const notes = [523.25, 659.25, 783.99] // C5 → E5 → G5
+  notes.forEach((freq, i) => {
+    const osc = audioCtx!.createOscillator()
+    const gain = audioCtx!.createGain()
+    osc.connect(gain)
+    gain.connect(audioCtx!.destination)
+    osc.frequency.value = freq
+    osc.type = "sine"
+    gain.gain.setValueAtTime(0.3, audioCtx!.currentTime + i * 0.2)
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx!.currentTime + i * 0.2 + 0.5)
+    osc.start(audioCtx!.currentTime + i * 0.2)
+    osc.stop(audioCtx!.currentTime + i * 0.2 + 0.5)
+    oscillators.push(osc)
+  })
+}
+
+function stopSound() {
+  oscillators.forEach((osc) => { try { osc.stop() } catch {} })
+  oscillators = []
+  if (audioCtx) { audioCtx.close(); audioCtx = null }
+}
 
 const DURATIONS = [15, 25, 30, 45, 60]
 
@@ -55,6 +85,7 @@ function getInitialState(activeSession: FocusTimerProps["activeSession"], now: n
 }
 
 export function FocusTimer({ activeSession }: FocusTimerProps) {
+  const router = useRouter()
   const [duration, setDuration] = useState(DEFAULT_STATE.duration)
   const [timeLeft, setTimeLeft] = useState(DEFAULT_STATE.timeLeft)
   const [isRunning, setIsRunning] = useState(DEFAULT_STATE.isRunning)
@@ -92,8 +123,11 @@ export function FocusTimer({ activeSession }: FocusTimerProps) {
           clearInterval(intervalRef.current!)
           setIsRunning(false)
           setPhase("completed")
+          playCompletionSound()
           if (sessionId) {
-            endMutation.mutate({ sessionId, actualMinutes: duration })
+            endMutation.mutate({ sessionId, actualMinutes: duration }, {
+              onSuccess: () => router.refresh(),
+            })
           }
           return 0
         }
@@ -237,7 +271,7 @@ export function FocusTimer({ activeSession }: FocusTimerProps) {
           </>
         )}
         {phase === "completed" && (
-          <Button onClick={() => setPhase("idle")} variant="primary" className="gap-2">
+          <Button onClick={() => { stopSound(); setPhase("idle") }} variant="primary" className="gap-2">
             <RotateCcw className="w-4 h-4" />
             New Session
           </Button>

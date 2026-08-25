@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { Timer, Clock, Calendar } from "lucide-react"
+import { useFocusHistory } from "@/lib/query/hooks"
 import type { FocusSession } from "@/lib/focus/queries"
 
 function formatDuration(minutes: number): string {
@@ -32,12 +33,23 @@ interface FocusHistoryProps {
 }
 
 export function FocusHistory({ sessions, todayMinutes }: FocusHistoryProps) {
+  const { data: liveSessions } = useFocusHistory(sessions)
   const [today, setToday] = useState<Date | null>(null)
   useEffect(() => { setToday(new Date()) }, [])
 
-  const completedSessions = sessions.filter((s) => s.actual_minutes !== null)
+  const allSessions = liveSessions || sessions
+
+  // Recompute todayMinutes from live data
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  const computedTodayMinutes = allSessions
+    .filter((s) => s.is_completed && new Date(s.started_at) >= todayStart)
+    .reduce((sum, s) => sum + s.duration_minutes, 0)
+  const displayTodayMinutes = computedTodayMinutes || todayMinutes
+
+  const completedSessions = allSessions.filter((s) => s.is_completed)
   const avgMinutes = completedSessions.length > 0
-    ? Math.round(completedSessions.reduce((sum, s) => sum + (s.actual_minutes || 0), 0) / completedSessions.length)
+    ? Math.round(completedSessions.reduce((sum, s) => sum + s.duration_minutes, 0) / completedSessions.length)
     : 0
 
   return (
@@ -49,7 +61,7 @@ export function FocusHistory({ sessions, todayMinutes }: FocusHistoryProps) {
             <Timer className="w-4 h-4 text-primary-light" />
             <span className="text-xs text-text-secondary">Today</span>
           </div>
-          <p className="text-lg font-semibold text-text tabular-nums">{formatDuration(todayMinutes)}</p>
+          <p className="text-lg font-semibold text-text tabular-nums">{formatDuration(displayTodayMinutes)}</p>
         </div>
         <div className="rounded-lg bg-card border border-border px-5 py-4">
           <div className="flex items-center gap-2 mb-1">
@@ -90,7 +102,7 @@ export function FocusHistory({ sessions, todayMinutes }: FocusHistoryProps) {
 
             <div className="flex-1 min-w-0">
               <p className="text-sm text-text">
-                {formatDuration(session.actual_minutes || session.duration_minutes)} focus session
+                {formatDuration(session.duration_minutes)} focus session
               </p>
               <p className="text-xs text-text-secondary/60 mt-0.5">
                 {today ? formatDate(session.started_at, today) : ""} at {formatTime(session.started_at)}
