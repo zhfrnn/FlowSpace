@@ -7,6 +7,8 @@ export type FocusSession = {
   user_id: string
   started_at: string
   ended_at: string | null
+  completed_at: string | null
+  is_completed: boolean
   duration_minutes: number
   actual_minutes: number | null
   notes: string | null
