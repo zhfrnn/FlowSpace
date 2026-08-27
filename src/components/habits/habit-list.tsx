@@ -27,7 +27,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { StatsCard } from "@/components/ui/stats-card"
 import { HabitDialog } from "@/components/habits/habit-dialog"
 import { useHabits, useToggleHabit, useDeleteHabit } from "@/lib/query/hooks"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import { ProgressRing } from "@/components/habits/progress-ring"
 import type { HabitWithStreak } from "@/lib/habits/queries"
 import { getLevelInfo, LEVEL_THRESHOLDS, ACHIEVEMENTS } from "@/features/gamification/constants"
@@ -43,7 +43,7 @@ function getWeekDates(from: Date): { date: Date; str: string }[] {
   return Array.from({ length: 7 }, (_, i) => {
     const d = new Date(monday)
     d.setDate(monday.getDate() + i)
-    return { date: d, str: d.toISOString().split("T")[0] }
+    return { date: d, str: formatDateKey(d) }
   })
 }
 
@@ -52,7 +52,7 @@ function getLastNDays(n: number, from: Date): string[] {
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(from)
     d.setDate(d.getDate() - i)
-    days.push(d.toISOString().split("T")[0])
+    days.push(formatDateKey(d))
   }
   return days
 }
@@ -71,7 +71,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
   useEffect(() => { setToday(new Date()) }, [])
 
   const weekDates = today ? getWeekDates(today) : []
-  const todayStr = today ? today.toISOString().split("T")[0] : ""
+  const todayStr = today ? formatDateKey(today) : ""
   const last30Days = useMemo(() => today ? getLastNDays(30, today) : [], [today])
 
   // ── Computed Data ───────────────────────────────────────────────────
@@ -241,7 +241,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
       d.setDate(d.getDate() - (29 - i))
       const dayIdx = d.getDay()
       const adjIdx = dayIdx === 0 ? 6 : dayIdx - 1
-      const dateStr = d.toISOString().split("T")[0]
+      const dateStr = formatDateKey(d)
       const count = dailyCounts[i]
       if (i === 0 && adjIdx !== 0) {
         for (let j = 0; j < adjIdx; j++) {

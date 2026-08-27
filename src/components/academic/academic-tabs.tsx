@@ -34,7 +34,7 @@ export function AcademicTabs({ tabs, activeTab, onTabChange }: AcademicTabsProps
             {isActive && (
               <motion.div
                 layoutId="academic-tab-indicator"
-                className="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-light rounded-full"
+                className="absolute bottom-0 left-0 right-0 h-[3px] bg-primary-light rounded-full"
                 transition={{ type: "spring", stiffness: 500, damping: 35 }}
               />
             )}

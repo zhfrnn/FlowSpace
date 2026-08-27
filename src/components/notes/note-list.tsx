@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { NoteDialog } from "@/components/notes/note-dialog"
 import { useNotes, useDeleteNote } from "@/lib/query/hooks"
 import type { NoteRow } from "@/lib/notes/queries"
-import { cn } from "@/lib/utils"
+import { cn, formatDateShort } from "@/lib/utils"
 
 export function NoteList({
   notes,
@@ -100,10 +100,7 @@ export function NoteList({
 
               <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
                 <span className="text-xs text-text-secondary/60">
-                  {new Date(note.updated_at).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                  })}
+                  {formatDateShort(note.updated_at)}
                 </span>
                 <button
                   onClick={() => handleDelete(note.id)}

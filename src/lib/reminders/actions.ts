@@ -1,6 +1,7 @@
 "use server"
 
 import { createServiceClient } from "@/lib/supabase/service"
+import { formatDateKey } from "@/lib/utils"
 
 type ReminderType = "deadline_overdue" | "deadline_today" | "deadline_tomorrow" | "deadline_this_week" | "habit_daily" | "habit_weekly"
 
@@ -8,7 +9,7 @@ type ReminderType = "deadline_overdue" | "deadline_today" | "deadline_tomorrow" 
 // memastikan hanya satu pemenang race (cron + checker + multi-tab) yang dapat membuat notif.
 async function claimLog(userId: string, type: ReminderType, referenceId: string | null): Promise<boolean> {
   const supabase = createServiceClient()
-  const today = new Date().toISOString().split("T")[0]
+  const today = formatDateKey()
 
   const { data } = await supabase
     .from("reminder_logs")
@@ -52,15 +53,15 @@ export async function checkTaskDeadlines(userId: string) {
   const now = new Date()
   const today = new Date(now)
   today.setHours(0, 0, 0, 0)
-  const todayStr = today.toISOString().split("T")[0]
+  const todayStr = formatDateKey(today)
 
   const tomorrow = new Date(today)
   tomorrow.setDate(today.getDate() + 1)
-  const tomorrowStr = tomorrow.toISOString().split("T")[0]
+  const tomorrowStr = formatDateKey(tomorrow)
 
   const nextWeek = new Date(today)
   nextWeek.setDate(today.getDate() + 7)
-  const nextWeekStr = nextWeek.toISOString()
+  const nextWeekStr = formatDateKey(nextWeek)
 
   const { data: tasks } = await supabase
     .from("tasks")
@@ -153,7 +154,7 @@ export async function checkTaskDeadlines(userId: string) {
 export async function checkHabitReminders(userId: string) {
   const supabase = createServiceClient()
   const today = new Date()
-  const todayStr = today.toISOString().split("T")[0]
+  const todayStr = formatDateKey(today)
 
   const { data: habits } = await supabase
     .from("habits")
@@ -199,7 +200,7 @@ export async function checkHabitReminders(userId: string) {
   if (weeklyHabits.length > 0) {
     const weekAgo = new Date(today)
     weekAgo.setDate(today.getDate() - 7)
-    const weekAgoStr = weekAgo.toISOString().split("T")[0]
+    const weekAgoStr = formatDateKey(weekAgo)
 
     const habitIds = weeklyHabits.map((h) => h.id)
 

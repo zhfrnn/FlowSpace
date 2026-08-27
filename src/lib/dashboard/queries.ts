@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createClient } from "@/lib/supabase/server"
+import { formatDateKey } from "@/lib/utils"
 
 export type TaskData = {
   id: string
@@ -45,7 +46,7 @@ export async function getDashboardData(userId: string) {
   const supabase = await createClient()
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const todayStr = today.toISOString()
+  const todayStr = formatDateKey(today)
   const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
   const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
@@ -90,7 +91,7 @@ export async function getDashboardData(userId: string) {
       .from("habit_logs")
       .select("habit_id, completed_date, created_at")
       .eq("user_id", userId)
-      .gte("completed_date", new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0])
+      .gte("completed_date", formatDateKey(new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)))
       .order("completed_date", { ascending: false })
       .limit(2000),
 
@@ -138,7 +139,7 @@ export async function getDashboardData(userId: string) {
   let habitStreak = 0
   const checkDate = new Date(today)
   for (let i = 0; i < 30; i++) {
-    const dateStr = checkDate.toISOString().split("T")[0]
+    const dateStr = formatDateKey(checkDate)
     if (uniqueDates.has(dateStr)) {
       habitStreak++
     } else if (i > 0) {

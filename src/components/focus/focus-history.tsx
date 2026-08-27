@@ -15,7 +15,7 @@ function formatDuration(minutes: number): string {
 }
 
 function formatTime(dateStr: string): string {
-  return new Date(dateStr).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })
+  return new Date(dateStr).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
 }
 
 function formatDate(dateStr: string, today: Date): string {
@@ -24,7 +24,7 @@ function formatDate(dateStr: string, today: Date): string {
   const yesterday = new Date(today)
   yesterday.setDate(yesterday.getDate() - 1)
   if (date.toDateString() === yesterday.toDateString()) return "Yesterday"
-  return date.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" })
+  return date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
 }
 
 interface FocusHistoryProps {

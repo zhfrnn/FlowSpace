@@ -20,14 +20,14 @@ import { Badge } from "@/components/ui/badge"
 import { PageHeader } from "@/components/ui/page-header"
 import { toggleTaskDone } from "@/components/ai-planner/planner-actions"
 import { generatePlan } from "@/lib/ai/generate-plan"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { AIBlock } from "@/lib/ai/generate-plan"
 import type { ExamWithSubject } from "@/lib/academic/queries"
 
 // ponytail: Supabase persistence, keyed per day — resets at midnight automatically
 function todayKey() {
-  return new Date().toISOString().slice(0, 10)
+  return formatDateKey()
 }
 
 async function loadPlan(): Promise<{ selectedIds: string[]; aiSchedule: AIBlock[] | null; completedIds: string[] } | null> {

@@ -21,7 +21,7 @@ import { SearchBar } from "@/components/ui/search-bar"
 import { Select } from "@/components/ui/select"
 import { PageHeader } from "@/components/ui/page-header"
 import { StatsCard } from "@/components/ui/stats-card"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import { useTasks, useToggleTask, useDeleteTask } from "@/lib/query/hooks"
 import { TaskDialog } from "@/components/tasks/task-dialog"
 import type { TaskRow } from "@/lib/tasks/queries"
@@ -108,7 +108,7 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
     setToday(d)
   }, [])
 
-  const todayStr = today ? today.toISOString().split("T")[0] : ""
+  const todayStr = today ? formatDateKey(today) : ""
 
   const filtered = useMemo(() => tasks.filter((t) => {
     if (statusFilter !== "all" && t.status !== statusFilter) return false

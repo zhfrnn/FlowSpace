@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createClient } from "@/lib/supabase/server"
+import { formatDateKey } from "@/lib/utils"
 
 export type HabitRow = {
   id: string
@@ -53,7 +54,7 @@ export async function getHabits(userId: string) {
     .from("habit_logs")
     .select("habit_id, completed_date")
     .eq("user_id", userId)
-    .gte("completed_date", thirtyDaysAgo.toISOString().split("T")[0])
+    .gte("completed_date", formatDateKey(thirtyDaysAgo))
     .limit(2000)
 
   const logList = (logs || []) as { habit_id: string; completed_date: string }[]
@@ -67,7 +68,7 @@ export async function getHabits(userId: string) {
     logMap.get(log.habit_id)!.add(log.completed_date)
   })
 
-  const todayStr = today.toISOString().split("T")[0]
+  const todayStr = formatDateKey(today)
 
   // Hitung streak dan weekly untuk setiap habit
   return habitList.map((habit) => {
@@ -77,7 +78,7 @@ export async function getHabits(userId: string) {
     let streak = 0
     const checkDate = new Date(today)
     for (let i = 0; i < 365; i++) {
-      const dateStr = checkDate.toISOString().split("T")[0]
+      const dateStr = formatDateKey(checkDate)
       if (habitDates.has(dateStr)) {
         streak++
       } else if (i > 0) {
@@ -95,7 +96,7 @@ export async function getHabits(userId: string) {
     for (let i = 0; i < 7; i++) {
       const d = new Date(monday)
       d.setDate(monday.getDate() + i)
-      weeklyLogs.push(habitDates.has(d.toISOString().split("T")[0]))
+      weeklyLogs.push(habitDates.has(formatDateKey(d)))
     }
 
     // Last 30 days view (oldest to newest)
@@ -103,7 +104,7 @@ export async function getHabits(userId: string) {
     for (let i = 29; i >= 0; i--) {
       const d = new Date(today)
       d.setDate(d.getDate() - i)
-      last30Days.push(habitDates.has(d.toISOString().split("T")[0]))
+      last30Days.push(habitDates.has(formatDateKey(d)))
     }
 
     return {

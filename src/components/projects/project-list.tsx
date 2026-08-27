@@ -22,7 +22,7 @@ import { StatsCard } from "@/components/ui/stats-card"
 import { ProjectDialog } from "@/components/projects/project-dialog"
 import { useProjects, useDeleteProject } from "@/lib/query/hooks"
 import type { ProjectWithProgress } from "@/lib/projects/queries"
-import { cn } from "@/lib/utils"
+import { cn, formatDateShort } from "@/lib/utils"
 
 const statusMeta = {
   active: { label: "Active", variant: "success" as const },
@@ -117,10 +117,7 @@ function ProjectCard({
               <span className="text-border/30">|</span>
               <span className="flex items-center gap-1">
                 <CalendarDays className="w-3 h-3" />
-                {new Date(project.deadline).toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}
+                {project.deadline ? formatDateShort(project.deadline) : ""}
               </span>
             </>
           )}

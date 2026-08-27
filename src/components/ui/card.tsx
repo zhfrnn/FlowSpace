@@ -7,10 +7,11 @@ const spacingMap = {
   sm: "p-1",
   md: "p-1",
   lg: "p-2",
+  xl: "p-3",
 } as const
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  spacing?: "sm" | "md" | "lg"
+  spacing?: "sm" | "md" | "lg" | "xl"
 }
 
 const Card = forwardRef<HTMLDivElement, CardProps>(

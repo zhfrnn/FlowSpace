@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Select } from "@/components/ui/select"
 import { AssignmentDialog } from "@/components/academic/academic-dialogs"
 import { queryKeys } from "@/lib/query/keys"
-import { cn, parseDateOnly } from "@/lib/utils"
+import { cn, parseDateOnly, formatDateTime, formatDateShort } from "@/lib/utils"
 import type { Assignment, Subject } from "@/types/database"
 
 type ViewMode = "kanban" | "list"
@@ -40,6 +40,7 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   const [editing, setEditing] = useState<Assignment | null>(null)
   const [filterStatus, setFilterStatus] = useState<string>("all")
   const [filterSubject, setFilterSubject] = useState<string>("all")
+  const [sortBy, setSortBy] = useState<string>("due_date")
   const [now, setNow] = useState<Date | null>(null)
   useEffect(() => { setNow(new Date()) }, [])
 
@@ -52,12 +53,32 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   }, [subjects])
 
   const filtered = useMemo(() => {
-    return assignments.filter((a) => {
+    const result = assignments.filter((a) => {
       if (filterStatus !== "all" && a.status !== filterStatus) return false
       if (filterSubject !== "all" && a.subject_id !== filterSubject) return false
       return true
     })
-  }, [assignments, filterStatus, filterSubject])
+
+    const priorityOrder = { urgent: 0, high: 1, medium: 2, low: 3 }
+
+    result.sort((a, b) => {
+      switch (sortBy) {
+        case "due_date": {
+          const aDate = a.due_date ? new Date(a.due_date).getTime() : Infinity
+          const bDate = b.due_date ? new Date(b.due_date).getTime() : Infinity
+          return aDate - bDate
+        }
+        case "priority":
+          return (priorityOrder[a.priority] ?? 4) - (priorityOrder[b.priority] ?? 4)
+        case "name":
+          return a.title.localeCompare(b.title)
+        default:
+          return 0
+      }
+    })
+
+    return result
+  }, [assignments, filterStatus, filterSubject, sortBy])
 
   const handleEdit = (item: Assignment) => { setEditing(item); setDialogOpen(true) }
 
@@ -115,6 +136,13 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
               { value: "todo", label: "To Do" },
               { value: "in_progress", label: "In Progress" },
               { value: "done", label: "Done" },
+            ]}
+            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
+          <Select value={sortBy} onChange={setSortBy}
+            options={[
+              { value: "due_date", label: "Due Date" },
+              { value: "priority", label: "Priority" },
+              { value: "name", label: "Name" },
             ]}
             className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
           <Button variant="primary" size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
@@ -204,7 +232,7 @@ function AssignmentCard({ item, subjectMap, onEdit, onDelete, onStatusChange, no
           <span className={cn("text-tiny font-medium px-1.5 py-0.5 rounded-md border", cfg.class)}>{cfg.label}</span>
           {subject && <span className="text-tiny text-text-tertiary px-1.5 py-0.5 rounded-md bg-border/30" style={{ color: subject.color }}>{subject.name}</span>}
           {overdue && <span className="text-tiny font-medium text-danger flex items-center gap-0.5"><AlertCircle className="w-3 h-3" /> Overdue</span>}
-          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{item.due_date.includes("T") && item.due_date.length > 10 ? new Date(item.due_date).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : parseDateOnly(item.due_date).toLocaleDateString()}</span>}
+          {item.due_date && !overdue && <span className="text-tiny text-text-tertiary flex items-center gap-0.5"><CalendarIcon className="w-3 h-3" />{item.due_date.includes("T") && item.due_date.length > 10 ? formatDateTime(item.due_date) : formatDateShort(parseDateOnly(item.due_date).toISOString())}</span>}
         </div>
         <button onClick={() => onStatusChange(item.id)} className="text-tiny text-primary-light hover:text-primary-light/80 w-full text-left cursor-pointer">
           {item.status === "todo" ? "→ Start working" : item.status === "in_progress" ? "→ Mark done" : "→ Move back"}
@@ -244,7 +272,7 @@ function ListView({ items, subjectMap, onEdit, onDelete, onStatusChange, now }: 
             {subject && <span className="text-tiny px-1.5 py-0.5 rounded-md bg-border/30 hidden md:inline" style={{ color: subject.color }}>{subject.name}</span>}
             {item.weight > 1 && <span className="text-tiny text-text-tertiary hidden lg:inline">w{item.weight}</span>}
             {overdue && <span className="text-tiny text-danger hidden sm:inline">Overdue</span>}
-            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{item.due_date.includes("T") && item.due_date.length > 10 ? new Date(item.due_date).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : parseDateOnly(item.due_date).toLocaleDateString()}</span>}
+            {item.due_date && <span className="text-tiny text-text-tertiary hidden lg:inline">{item.due_date.includes("T") && item.due_date.length > 10 ? formatDateTime(item.due_date) : formatDateShort(parseDateOnly(item.due_date).toISOString())}</span>}
           <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 max-md:opacity-100 transition-opacity shrink-0">
               <button onClick={() => onEdit(item)} className="p-1 rounded-sm hover:bg-border/20 text-text-tertiary hover:text-text cursor-pointer"><Pencil className="w-3 h-3" /></button>
               <button onClick={() => onDelete(item.id)} className="p-1 rounded-sm hover:bg-danger/10 text-text-tertiary hover:text-danger cursor-pointer"><Trash2 className="w-3 h-3" /></button>

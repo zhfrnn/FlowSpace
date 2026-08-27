@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react"
 import { toast } from "sonner"
 import { createClient } from "@/lib/supabase/client"
 import { queryKeys } from "./keys"
-import { parseDateOnly, todayDateStr } from "@/lib/utils"
+import { parseDateOnly, todayDateStr, formatDateKey } from "@/lib/utils"
 import { computeGoalProgress } from "@/lib/academic/types"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { ProjectRow, ProjectWithProgress } from "@/lib/projects/queries"
@@ -524,7 +524,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
         .from("habit_logs")
         .select("habit_id, completed_date")
         .eq("user_id", uid)
-        .gte("completed_date", thirtyDaysAgo.toISOString().split("T")[0])
+        .gte("completed_date", formatDateKey(thirtyDaysAgo))
       if (logsErr) throw logsErr
 
       const logList = (logs || []) as Array<{ habit_id: string; completed_date: string }>
@@ -538,7 +538,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
       const dayOfWeek = today.getDay()
       const monday = new Date(today)
       monday.setDate(today.getDate() - ((dayOfWeek + 6) % 7))
-      const todayStr = today.toISOString().split("T")[0]
+      const todayStr = formatDateKey(today)
 
       return (habits as HabitRow[]).map((h) => {
         const habitDates = logMap.get(h.id) || new Set()
@@ -547,7 +547,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
         let streak = 0
         const checkDate = new Date(today)
         for (let i = 0; i < 365; i++) {
-          const dateStr = checkDate.toISOString().split("T")[0]
+          const dateStr = formatDateKey(checkDate)
           if (habitDates.has(dateStr)) {
             streak++
           } else if (i > 0) break
@@ -559,7 +559,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
         for (let i = 0; i < 7; i++) {
           const d = new Date(monday)
           d.setDate(monday.getDate() + i)
-          weeklyLogs.push(habitDates.has(d.toISOString().split("T")[0]))
+          weeklyLogs.push(habitDates.has(formatDateKey(d)))
         }
 
         // Last 30 days
@@ -567,7 +567,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
         for (let i = 29; i >= 0; i--) {
           const d = new Date(today)
           d.setDate(d.getDate() - i)
-          last30Days.push(habitDates.has(d.toISOString().split("T")[0]))
+          last30Days.push(habitDates.has(formatDateKey(d)))
         }
 
         return { ...h, weeklyLogs, streak, completedToday: habitDates.has(todayStr), last30Days } as HabitWithStreak
@@ -739,7 +739,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
   if (!uid) throw new Error("Not authenticated")
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const todayStr = today.toISOString()
+  const todayStr = formatDateKey(today)
   const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
   const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
@@ -758,7 +758,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
     supabase.from("projects").select("id, name, color, status, deadline, created_at").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
     supabase.from("tasks").select("id, title, priority, status, due_date, end_time, color, tags, project_id, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
     supabase.from("habits").select("id, name, color, frequency").eq("user_id", uid),
-    supabase.from("habit_logs").select("habit_id, completed_date, created_at").eq("user_id", uid).gte("completed_date", new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]).order("completed_date", { ascending: false }).limit(2000),
+    supabase.from("habit_logs").select("habit_id, completed_date, created_at").eq("user_id", uid).gte("completed_date", formatDateKey(new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000))).order("completed_date", { ascending: false }).limit(2000),
     supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", todayStr),
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done").gte("due_date", todayStr).lte("due_date", weekLater),
     supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", true).order("started_at", { ascending: false }).limit(5),
@@ -776,7 +776,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
   let habitStreak = 0
   const checkDate = new Date(today)
   for (let i = 0; i < 30; i++) {
-    const dateStr = checkDate.toISOString().split("T")[0]
+    const dateStr = formatDateKey(checkDate)
     if (uniqueDates.has(dateStr)) habitStreak++
     else if (i > 0) break
     checkDate.setDate(checkDate.getDate() - 1)

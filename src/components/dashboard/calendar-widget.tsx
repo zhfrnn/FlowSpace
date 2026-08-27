@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react"
 import { ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react"
 import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import type { TaskData } from "@/lib/dashboard/queries"
 
 const dayLabels = ["M", "T", "W", "T", "F", "S", "S"]
@@ -40,7 +40,7 @@ export function CalendarWidget({ todayTasks, upcomingTasks, projects }: Calendar
   const deadlineMap = useMemo(() => {
     if (!today) return new Map<string, number>()
     const map = new Map<string, number>()
-    const todayStr = today.toISOString().split("T")[0]
+    const todayStr = formatDateKey(today)
     for (const t of todayTasks) {
       if (!t.due_date) continue
       const d = t.due_date.split("T")[0]

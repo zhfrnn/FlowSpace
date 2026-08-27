@@ -1,6 +1,7 @@
 import "server-only"
 
 import { createClient } from "@/lib/supabase/server"
+import { formatDateKey } from "@/lib/utils"
 
 export type FocusSession = {
   id: string
@@ -29,7 +30,7 @@ export async function getTodayFocusMinutes(userId: string): Promise<number> {
     .select("duration_minutes")
     .eq("user_id", userId)
     .eq("is_completed", true)
-    .gte("started_at", today.toISOString())
+    .gte("started_at", formatDateKey(today))
 
   const list = (sessions || []) as { duration_minutes: number }[]
 

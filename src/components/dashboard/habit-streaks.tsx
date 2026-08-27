@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import Link from "next/link"
 import { Target, Flame, ArrowRight } from "lucide-react"
 import { Card } from "@/components/ui/card"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import type { DashboardData } from "@/lib/dashboard/queries"
 
 interface HabitStreaksProps {
@@ -18,7 +18,7 @@ function getLastNDays(n: number, from: Date) {
   for (let i = n - 1; i >= 0; i--) {
     const d = new Date(from)
     d.setDate(d.getDate() - i)
-    days.push(d.toISOString().split("T")[0])
+    days.push(formatDateKey(d))
   }
   return days
 }
@@ -94,7 +94,7 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
             <div className="flex flex-wrap gap-[3px]">
               {last30Days.map((date) => {
                 const isCompleted = completedDates.has(date)
-                const isToday = today !== null && date === today.toISOString().split("T")[0]
+                const isToday = today !== null && date === formatDateKey(today)
                 return (
                   <div
                     key={date}

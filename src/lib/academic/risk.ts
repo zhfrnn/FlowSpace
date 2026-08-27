@@ -34,7 +34,7 @@ function daysUntil(dateStr: string, now: number): number {
   return (d.getTime() - now) / DAY
 }
 
-function assignmentPressure(assignments: RiskAssignment[], now: number): number {
+export function assignmentPressure(assignments: RiskAssignment[], now: number): number {
   const total = assignments.reduce((sum, a) => {
     if (a.status === "done" || !a.due_date) return sum
     const days = daysUntil(a.due_date, now)
@@ -45,7 +45,7 @@ function assignmentPressure(assignments: RiskAssignment[], now: number): number 
   return Math.min(1, total / DIV_TASKS)
 }
 
-function examPressure(exams: RiskExam[], now: number): number {
+export function examPressure(exams: RiskExam[], now: number): number {
   const total = exams.reduce((sum, e) => {
     const days = daysUntil(e.exam_date, now)
     const urgency = days <= 3 ? 1 : days <= 7 ? 0.7 : days <= 14 ? 0.4 : 0
@@ -55,7 +55,7 @@ function examPressure(exams: RiskExam[], now: number): number {
   return Math.min(1, total / DIV_EXAMS)
 }
 
-function momentumGap(sessions: RiskSession[], now: number): number {
+export function momentumGap(sessions: RiskSession[], now: number): number {
   const weekStart = now - 7 * DAY
   const studied = sessions
     .filter((s) => s.is_completed && s.duration_minutes > 0 && new Date(s.started_at).getTime() >= weekStart)

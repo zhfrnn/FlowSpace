@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from "react"
 import { Timer } from "lucide-react"
 import { Card } from "@/components/ui/card"
+import { formatDateKey } from "@/lib/utils"
 
 interface WeeklyChartProps {
   focusSessions: Array<{ id: string; duration_minutes: number; started_at: string }>
@@ -16,7 +17,7 @@ function getLast7Days(today: Date): DayData[] {
   for (let i = 6; i >= 0; i--) {
     const d = new Date(today)
     d.setDate(d.getDate() - i)
-    const dateStr = d.toISOString().split("T")[0]
+    const dateStr = formatDateKey(d)
     days.push({
       label: i === 0 ? "Today" : dayNames[d.getDay()],
       minutes: 0,

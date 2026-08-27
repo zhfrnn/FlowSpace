@@ -1,36 +1,23 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { BookOpen, ListTodo, Calendar, Target, Clock, BarChart3, NotebookPen, ArrowRight } from "lucide-react"
+import { useState, useMemo, useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
+import { Plus, BookOpen, Clock, BarChart3, Eye, EyeOff } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
+import { Button } from "@/components/ui/button"
 import { AcademicTabs } from "@/components/academic/academic-tabs"
-import { SubjectSection } from "@/components/academic/subject-section"
-import { AssignmentSection } from "@/components/academic/assignment-section"
-import { ExamSection } from "@/components/academic/exam-section"
-import { GoalSection } from "@/components/academic/goal-section"
+import { SubjectCard } from "@/components/academic/subject-card"
+import { SubjectDialog } from "@/components/academic/academic-dialogs"
 import { SessionSection } from "@/components/academic/session-section"
-import { ReviewSection } from "@/components/academic/review-section"
 import { AnalyticsSection } from "@/components/academic/analytics-section"
+import { EmptySubjects } from "@/components/academic/empty-subjects"
 import { useAcademicSummary } from "@/lib/query/hooks"
 import type { AcademicSummary } from "@/lib/academic/types"
 
 const tabs = [
-  { id: "subjects", label: "Subjects", icon: BookOpen, description: "Your courses. Add subjects first, assignments, exams, and sessions attach to them." },
-  { id: "assignments", label: "Assignments", icon: ListTodo, description: "Homework, projects, and coursework. Move items to Done to build your completion rate." },
-  { id: "exams", label: "Exams", icon: Calendar, description: "Upcoming exams with countdown and target score. Enter your result after it's over." },
-  { id: "goals", label: "Goals", icon: Target, description: "Big milestones, e.g. \"Lulus UTBK\". Drag the slider as you make progress, this is your roadmap." },
-  { id: "sessions", label: "Study Sessions", icon: Clock, description: "Focus timer. Every completed session feeds your study time stats." },
-  { id: "review", label: "Daily Review", icon: NotebookPen, description: "A 2-minute reflection at the end of the day. One journal entry per day." },
+  { id: "subjects", label: "Subjects", icon: BookOpen, description: "Your courses. Add subjects first, then attach assignments, exams, and sessions." },
+  { id: "sessions", label: "Study Sessions", icon: Clock, description: "Focus timer for your study sessions. Attach to any subject." },
   { id: "analytics", label: "Analytics", icon: BarChart3, description: "The big picture: completion rate, study time, and per-subject breakdown." },
-]
-
-const howItWorks = [
-  { icon: BookOpen, label: "Subjects", text: "structure" },
-  { icon: ListTodo, label: "Assignments & Exams", text: "deadlines" },
-  { icon: Clock, label: "Sessions", text: "effort" },
-  { icon: Target, label: "Goals", text: "direction" },
-  { icon: NotebookPen, label: "Review", text: "reflection" },
-  { icon: BarChart3, label: "Analytics", text: "insight" },
 ]
 
 interface AcademicPageProps {
@@ -38,43 +25,130 @@ interface AcademicPageProps {
 }
 
 export function AcademicPage({ initialData }: AcademicPageProps) {
+  const router = useRouter()
   const { data: summary } = useAcademicSummary(initialData)
   const [activeTab, setActiveTab] = useState("subjects")
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  const [showDescription, setShowDescription] = useState(true)
+  const prevDialogOpen = useRef(false)
 
-  const tabCounts = useMemo(() => ({
-    subjects: summary.subjectCount,
-    assignments: summary.activeAssignments,
-    exams: summary.upcomingExams,
-    goals: summary.activeGoals,
-    sessions: undefined,
-    review: undefined,
-    analytics: undefined,
-  }), [summary])
+  useEffect(() => {
+    const saved = localStorage.getItem("academic-hide-description")
+    if (saved !== null) setShowDescription(saved !== "true")
+    setMounted(true)
+  }, [])
+
+  // Refresh server data when dialog closes (subject created/edited)
+  useEffect(() => {
+    if (prevDialogOpen.current && !dialogOpen) {
+      router.refresh()
+    }
+    prevDialogOpen.current = dialogOpen
+  }, [dialogOpen, router])
+
+  const toggleDescription = () => {
+    const next = !showDescription
+    setShowDescription(next)
+    localStorage.setItem("academic-hide-description", String(!next))
+  }
+
+  const effectiveShowDescription = mounted ? showDescription : true
+
+  // Compute per-subject stats
+  const subjectStats = useMemo(() => {
+    const now = new Date()
+    const stats = new Map<string, {
+      assignmentCount: number; doneAssignments: number; examCount: number;
+      goalCount: number; goalProgress: number; studyMinutes: number;
+      overdueCount: number; nextItem: { type: "assignment" | "exam"; title: string; date: string } | null
+    }>()
+
+    for (const subject of summary.subjects) {
+      const subAssignments = summary.assignments.filter((a) => a.subject_id === subject.id)
+      const subExams = summary.exams.filter((e) => e.subject_id === subject.id)
+      const subjectGoals = summary.goals.filter((g) => g.subject_id === subject.id)
+      const subSessions = summary.sessions.filter((s) => s.subject_id === subject.id && s.is_completed)
+
+      const goalCount = subjectGoals.length
+      const goalProgress = goalCount > 0
+        ? Math.round(subjectGoals.reduce((sum, g) => sum + g.progress, 0) / goalCount)
+        : 0
+
+      const doneAssignments = subAssignments.filter((a) => a.status === "done").length
+      const studyMinutes = subSessions.reduce((sum, s) => sum + s.duration_minutes, 0)
+      const overdueCount = subAssignments.filter(
+        (a) => a.status !== "done" && a.due_date && new Date(a.due_date) < now
+      ).length
+
+      // Find next item: overdue first, then upcoming assignment, then upcoming exam
+      const overdueAssignments = subAssignments
+        .filter((a) => a.status !== "done" && a.due_date && new Date(a.due_date) < now)
+        .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())
+
+      const upcomingAssignments = subAssignments
+        .filter((a) => a.status !== "done" && a.due_date && new Date(a.due_date) >= now)
+        .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())
+
+      const upcomingExams = subExams
+        .filter((e) => new Date(e.exam_date) >= now)
+        .sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime())
+
+      let nextItem: { type: "assignment" | "exam"; title: string; date: string } | null = null
+      if (overdueAssignments.length > 0) {
+        const a = overdueAssignments[0]
+        nextItem = { type: "assignment", title: a.title, date: a.due_date! }
+      } else if (upcomingAssignments.length > 0) {
+        const a = upcomingAssignments[0]
+        nextItem = { type: "assignment", title: a.title, date: a.due_date! }
+      } else if (upcomingExams.length > 0) {
+        const e = upcomingExams[0]
+        nextItem = { type: "exam", title: e.title, date: e.exam_date }
+      }
+
+      stats.set(subject.id, {
+        assignmentCount: subAssignments.length,
+        doneAssignments,
+        examCount: subExams.length,
+        goalCount,
+        goalProgress,
+        studyMinutes,
+        overdueCount,
+        nextItem,
+      })
+    }
+    return stats
+  }, [summary])
 
   const activeTabConfig = tabs.find((t) => t.id === activeTab)
   const tabsWithCounts = tabs.map((t) => ({
     ...t,
-    count: tabCounts[t.id as keyof typeof tabCounts],
+    count: t.id === "subjects" ? summary.subjectCount : undefined,
   }))
 
   return (
     <div className="page-section space-y-6">
       <PageHeader
         title="Academic"
-        subtitle="Manage subjects, assignments, exams, study goals and sessions"
+        subtitle={effectiveShowDescription ? "Manage subjects, assignments, exams, study goals and sessions" : undefined}
+        action={
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleDescription}
+              className="p-2 rounded-lg hover:bg-border/30 text-text-tertiary hover:text-text transition-colors cursor-pointer"
+              title={effectiveShowDescription ? "Hide description" : "Show description"}
+            >
+              {effectiveShowDescription ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+            <Button onClick={() => setDialogOpen(true)} variant="primary" className="gap-2">
+              <Plus className="w-4 h-4" />
+              New Subject
+            </Button>
+          </div>
+        }
       />
 
-      <div className="flex items-center flex-wrap gap-x-2 gap-y-1.5 bg-border/10 rounded-lg px-3 py-2 text-xs">
-        {howItWorks.map((step, i) => (
-          <div key={step.label} className="flex items-center gap-1">
-            {i > 0 && <ArrowRight className="w-3 h-3 text-text-tertiary mx-1" />}
-            <step.icon className="w-3 h-3 text-primary-light" />
-            <span className="font-medium text-text-secondary">{step.label}</span>
-            <span className="text-text-tertiary">({step.text})</span>
-          </div>
-        ))}
-      </div>
-
+      {/* Tabs */}
       <div className="space-y-2">
         <AcademicTabs
           tabs={tabsWithCounts}
@@ -86,13 +160,49 @@ export function AcademicPage({ initialData }: AcademicPageProps) {
         )}
       </div>
 
-      {activeTab === "subjects" && <SubjectSection subjects={summary.subjects} loading={false} />}
-      {activeTab === "assignments" && <AssignmentSection assignments={summary.assignments} subjects={summary.subjects} />}
-      {activeTab === "exams" && <ExamSection exams={summary.exams} subjects={summary.subjects} />}
-      {activeTab === "goals" && <GoalSection goals={summary.goals} subjects={summary.subjects} assignments={summary.assignments} />}
-      {activeTab === "sessions" && <SessionSection sessions={summary.sessions} subjects={summary.subjects} goals={summary.goals} />}
-      {activeTab === "review" && <ReviewSection review={summary.todayReview} assignments={summary.assignments} sessions={summary.sessions} />}
-      {activeTab === "analytics" && <AnalyticsSection subjects={summary.subjects} assignments={summary.assignments} exams={summary.exams} goals={summary.goals} sessions={summary.sessions} reviews={summary.reviews} />}
+      {/* Tab content */}
+      {activeTab === "subjects" && (
+        summary.subjects.length === 0 ? (
+          <EmptySubjects onAdd={() => setDialogOpen(true)} />
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {summary.subjects.map((subject) => {
+              const stats = subjectStats.get(subject.id)
+              return (
+                <SubjectCard
+                  key={subject.id}
+                  subject={subject}
+                  assignmentCount={stats?.assignmentCount ?? 0}
+                  doneAssignments={stats?.doneAssignments ?? 0}
+                  examCount={stats?.examCount ?? 0}
+                  goalCount={stats?.goalCount ?? 0}
+                  goalProgress={stats?.goalProgress ?? 0}
+                  studyMinutes={stats?.studyMinutes ?? 0}
+                  overdueCount={stats?.overdueCount ?? 0}
+                  nextItem={stats?.nextItem ?? null}
+                />
+              )
+            })}
+          </div>
+        )
+      )}
+
+      {activeTab === "sessions" && (
+        <SessionSection sessions={summary.sessions} subjects={summary.subjects} goals={summary.goals} />
+      )}
+
+      {activeTab === "analytics" && (
+        <AnalyticsSection
+          subjects={summary.subjects}
+          assignments={summary.assignments}
+          exams={summary.exams}
+          goals={summary.goals}
+          sessions={summary.sessions}
+          reviews={summary.reviews}
+        />
+      )}
+
+      <SubjectDialog open={dialogOpen} onOpenChange={setDialogOpen} />
     </div>
   )
 }

@@ -10,6 +10,7 @@ import { updateProfile } from "@/components/settings/settings-actions"
 import { uploadAvatar } from "@/lib/storage/actions"
 import { exportToJSON, exportToCSV } from "@/lib/export"
 import { createClient } from "@/lib/supabase/client"
+import { formatDateFull } from "@/lib/utils"
 
 interface SettingsFormProps {
   profile: {
@@ -29,11 +30,7 @@ export function SettingsForm({ profile }: SettingsFormProps) {
   const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const memberSince = new Date(profile.created_at).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  })
+  const memberSince = formatDateFull(profile.created_at)
 
   async function handleAvatarUpload(file: File) {
     setUploading(true)
