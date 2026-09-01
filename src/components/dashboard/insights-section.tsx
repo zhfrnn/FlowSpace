@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
-import { Sparkles, TrendingUp, Clock, Target } from "lucide-react"
+import { Sparkles, TrendingUp, Clock, Target, BookOpen, GraduationCap } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface InsightsSectionProps {
@@ -10,6 +10,8 @@ interface InsightsSectionProps {
   focusSessions: Array<{ id: string; duration_minutes: number; started_at: string }>
   upcomingDeadlines: number
   habitStreak: number
+  activeAssignments: number
+  upcomingExams: number
 }
 
 export function InsightsSection({
@@ -17,6 +19,8 @@ export function InsightsSection({
   focusSessions,
   upcomingDeadlines,
   habitStreak,
+  activeAssignments,
+  upcomingExams,
 }: InsightsSectionProps) {
   const [today, setToday] = useState("")
 
@@ -68,8 +72,26 @@ export function InsightsSection({
       })
     }
 
+    if (activeAssignments > 0) {
+      items.push({
+        icon: BookOpen,
+        label: "assignments due soon",
+        value: String(activeAssignments),
+        color: "var(--color-success)",
+      })
+    }
+
+    if (upcomingExams > 0) {
+      items.push({
+        icon: GraduationCap,
+        label: "exams ahead",
+        value: String(upcomingExams),
+        color: "var(--color-warning)",
+      })
+    }
+
     return items
-  }, [completedTasks, focusSessions, upcomingDeadlines, habitStreak, today])
+  }, [completedTasks, focusSessions, upcomingDeadlines, habitStreak, activeAssignments, upcomingExams, today])
 
   const empty = insights.length === 0 || (!insights[0]?.value && insights.length === 1)
 
@@ -86,7 +108,7 @@ export function InsightsSection({
             <p className="text-tiny text-text-tertiary mt-0.5">Complete tasks or start a focus session to see insights.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1">
             {insights.map((insight, i) => (
               <div key={i} className={cn(
                 "flex items-center gap-1 p-1 rounded-lg bg-white/[0.02]"

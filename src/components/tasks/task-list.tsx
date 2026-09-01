@@ -14,7 +14,10 @@ import {
   Trash2,
   Edit3,
   AlertCircle,
+  SlidersHorizontal,
+  ChevronDown,
 } from "lucide-react"
+import { motion, AnimatePresence } from "framer-motion"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SearchBar } from "@/components/ui/search-bar"
@@ -96,6 +99,7 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
   const [editingTask, setEditingTask] = useState<TaskRow | null>(null)
   const [selectedTask, setSelectedTask] = useState<TaskRow | null>(null)
   const [today, setToday] = useState<Date | null>(null)
+  const [filterOpen, setFilterOpen] = useState(false)
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput), 300)
@@ -362,8 +366,8 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col max-md:gap-2 max-md:mb-6 gap-4 mb-8">
-        <div className="flex flex-col sm:flex-row max-md:gap-2 gap-3">
+      <div className="mb-4">
+        <div className="flex items-center gap-3">
           <div className="flex-1">
             <SearchBar
               value={searchInput}
@@ -373,61 +377,90 @@ export function TaskList({ initialTasks, projects }: TaskListProps) {
               containerClassName="w-full"
             />
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <Select
-              value={priorityFilter}
-              onChange={(v) => setPriorityFilter(v as FilterPriority)}
-              options={[
-                { value: "all", label: "Priority" },
-                { value: "urgent", label: "Urgent" },
-                { value: "high", label: "High" },
-                { value: "medium", label: "Medium" },
-                { value: "low", label: "Low" },
-              ]}
-              className="max-md:h-9 max-md:px-3 max-md:min-w-0 max-md:flex-1 h-10 rounded-xl bg-card border border-border px-3.5 text-sm text-text hover:border-border-light transition-colors"
-            />
-
-            <Select
-              value={projectFilter}
-              onChange={setProjectFilter}
-              options={[
-                { value: "all", label: "Project" },
-                ...(projects?.map((p) => ({ value: p.id, label: p.name })) ?? []),
-              ]}
-              className="max-md:h-9 max-md:px-3 max-md:min-w-0 max-md:flex-1 h-10 rounded-xl bg-card border border-border px-3.5 text-sm text-text hover:border-border-light transition-colors"
-            />
-
-            <Select
-              value={dueDateFilter}
-              onChange={(v) => setDueDateFilter(v as FilterDueDate)}
-              options={[
-                { value: "all", label: "Due Date" },
-                { value: "today", label: "Today" },
-                { value: "overdue", label: "Overdue" },
-              ]}
-              className="max-md:h-9 max-md:px-3 max-md:min-w-0 max-md:flex-1 h-10 rounded-xl bg-card border border-border px-3.5 text-sm text-text hover:border-border-light transition-colors"
-            />
-          </div>
+          <button
+            onClick={() => setFilterOpen(!filterOpen)}
+            className={cn(
+              "flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all cursor-pointer shrink-0",
+              filterOpen
+                ? "bg-primary-light/15 text-primary-light border border-primary-light/30"
+                : "bg-card text-text-secondary border border-border hover:border-border-light"
+            )}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+            <span className="hidden sm:inline">Filters</span>
+            {(statusFilter !== "all" || priorityFilter !== "all" || projectFilter !== "all" || dueDateFilter !== "all") && (
+              <span className="w-4 h-4 rounded-full bg-primary-light text-white text-[10px] flex items-center justify-center font-bold">
+                {[statusFilter, priorityFilter, projectFilter, dueDateFilter].filter((f) => f !== "all").length}
+              </span>
+            )}
+            <ChevronDown className={cn("w-3 h-3 transition-transform", filterOpen && "rotate-180")} />
+          </button>
         </div>
 
-        {/* Status pill filters */}
-        <div className="flex items-center gap-2 flex-wrap">
-          {(["all", "todo", "in_progress", "done"] as FilterStatus[]).map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={cn(
-                "max-md:px-3 max-md:py-1.5 px-4 py-2 rounded-full text-sm font-medium transition-all duration-150 cursor-pointer select-none",
-                statusFilter === status
-                  ? "bg-primary-light/15 text-primary-light border border-primary-light/30 shadow-sm"
-                  : "bg-card text-text-secondary border border-border hover:border-border-light hover:text-text"
-              )}
+        <AnimatePresence>
+          {filterOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="overflow-hidden"
             >
-              {status === "all" ? "All" : statusLabels[status]}
-              <span className="ml-1.5 text-xs opacity-60">({taskCounts[status]})</span>
-            </button>
-          ))}
-        </div>
+              <div className="pt-3 flex flex-col gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select
+                    value={priorityFilter}
+                    onChange={(v) => setPriorityFilter(v as FilterPriority)}
+                    options={[
+                      { value: "all", label: "Priority" },
+                      { value: "urgent", label: "Urgent" },
+                      { value: "high", label: "High" },
+                      { value: "medium", label: "Medium" },
+                      { value: "low", label: "Low" },
+                    ]}
+                    className="h-9 px-3 min-w-0 rounded-xl bg-card border border-border text-sm text-text hover:border-border-light transition-colors"
+                  />
+                  <Select
+                    value={projectFilter}
+                    onChange={setProjectFilter}
+                    options={[
+                      { value: "all", label: "Project" },
+                      ...(projects?.map((p) => ({ value: p.id, label: p.name })) ?? []),
+                    ]}
+                    className="h-9 px-3 min-w-0 rounded-xl bg-card border border-border text-sm text-text hover:border-border-light transition-colors"
+                  />
+                  <Select
+                    value={dueDateFilter}
+                    onChange={(v) => setDueDateFilter(v as FilterDueDate)}
+                    options={[
+                      { value: "all", label: "Due Date" },
+                      { value: "today", label: "Today" },
+                      { value: "overdue", label: "Overdue" },
+                    ]}
+                    className="h-9 px-3 min-w-0 rounded-xl bg-card border border-border text-sm text-text hover:border-border-light transition-colors"
+                  />
+                </div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {(["all", "todo", "in_progress", "done"] as FilterStatus[]).map((status) => (
+                    <button
+                      key={status}
+                      onClick={() => setStatusFilter(status)}
+                      className={cn(
+                        "px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-150 cursor-pointer select-none",
+                        statusFilter === status
+                          ? "bg-primary-light/15 text-primary-light border border-primary-light/30 shadow-sm"
+                          : "bg-card text-text-secondary border border-border hover:border-border-light hover:text-text"
+                      )}
+                    >
+                      {status === "all" ? "All" : statusLabels[status]}
+                      <span className="ml-1.5 text-xs opacity-60">({taskCounts[status]})</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* Main layout: 70/30 on desktop */}

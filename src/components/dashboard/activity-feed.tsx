@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { CheckCircle2, FolderKanban, Timer, Target, Circle, Activity } from "lucide-react"
+import { CheckCircle2, FolderKanban, Timer, Target, Circle, Activity, BookOpen } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import type { ActivityItem } from "@/lib/dashboard/queries"
 
@@ -11,6 +11,7 @@ const activityIcons: Record<string, React.ElementType> = {
   project_created: FolderKanban,
   focus_completed: Timer,
   habit_logged: Target,
+  assignment_completed: BookOpen,
 }
 
 const activityColors: Record<string, string> = {
@@ -19,6 +20,7 @@ const activityColors: Record<string, string> = {
   project_created: "text-primary-light",
   focus_completed: "text-info",
   habit_logged: "text-warning",
+  assignment_completed: "text-success",
 }
 
 const activityDotColors: Record<string, string> = {
@@ -27,6 +29,7 @@ const activityDotColors: Record<string, string> = {
   project_created: "bg-primary-light",
   focus_completed: "bg-info",
   habit_logged: "bg-warning",
+  assignment_completed: "bg-success",
 }
 
 function formatTimeAgo(timestamp: string, now: number): string {

@@ -289,10 +289,23 @@ export async function startStudySession(formData: FormData) {
 
 // ─── DAILY PLANS ──────────────────────────────────────────────────────────
 
+export interface DailyPlanItem {
+  id: string
+  title: string
+  type: "task" | "exam" | "assignment" | "goal"
+  estimatedMinutes?: number
+}
+
+export interface ManualScheduleBlock {
+  block: "Morning" | "Afternoon" | "Evening"
+  items: DailyPlanItem[]
+}
+
 export interface DailyPlanData {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   selectedIds: string[]
   aiSchedule: any[] | null
+  manualSchedule: ManualScheduleBlock[] | null
   completedIds: string[]
 }
 

@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect } from "react"
 import { ChevronLeft, ChevronRight, AlertTriangle } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { cn, formatDateKey } from "@/lib/utils"
-import type { TaskData } from "@/lib/dashboard/queries"
+import type { TaskData, ExamData } from "@/lib/dashboard/queries"
 
 const dayLabels = ["M", "T", "W", "T", "F", "S", "S"]
 
@@ -20,9 +20,10 @@ interface CalendarWidgetProps {
   todayTasks: TaskData[]
   upcomingTasks: TaskData[]
   projects: { id: string; color: string }[]
+  exams: ExamData[]
 }
 
-export function CalendarWidget({ todayTasks, upcomingTasks, projects }: CalendarWidgetProps) {
+export function CalendarWidget({ todayTasks, upcomingTasks, projects, exams }: CalendarWidgetProps) {
   const [today, setToday] = useState<Date | null>(null)
   const [viewDate, setViewDate] = useState<Date | null>(null)
 
@@ -55,6 +56,19 @@ export function CalendarWidget({ todayTasks, upcomingTasks, projects }: Calendar
     }
     return map
   }, [todayTasks, upcomingTasks, today])
+
+  const examMap = useMemo(() => {
+    if (!today) return new Map<string, number>()
+    const map = new Map<string, number>()
+    const todayStr = formatDateKey(today)
+    for (const e of exams) {
+      if (!e.exam_date) continue
+      const d = e.exam_date.split("T")[0]
+      if (d < todayStr) continue
+      map.set(d, (map.get(d) ?? 0) + 1)
+    }
+    return map
+  }, [exams, today])
 
   if (!viewDate || !today) return <CalendarSkeleton />
 
@@ -127,6 +141,7 @@ export function CalendarWidget({ todayTasks, upcomingTasks, projects }: Calendar
               const isToday = isCurrentMonth && day === todayDate
               const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
               const count = deadlineMap.get(dateStr) ?? 0
+              const examCount = examMap.get(dateStr) ?? 0
               return (
                 <div
                   key={day}
@@ -140,6 +155,9 @@ export function CalendarWidget({ todayTasks, upcomingTasks, projects }: Calendar
                   {day}
                   {count > 0 && (
                     <span className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-danger" />
+                  )}
+                  {examCount > 0 && (
+                    <span className="absolute -top-0.5 left-0.5 w-1.5 h-1.5 rounded-full bg-success" />
                   )}
                 </div>
               )
@@ -196,7 +214,34 @@ export function CalendarWidget({ todayTasks, upcomingTasks, projects }: Calendar
           )}
         </div>
 
-        {/* Section 3: Upcoming */}
+        {/* Section 3: Upcoming Exams */}
+        {exams.filter((e) => new Date(e.exam_date) >= today).length > 0 && (
+          <div className="border-t border-border/50 pt-3">
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-xs font-semibold text-text">Upcoming Exams</h3>
+              <span className="text-tiny text-text-tertiary">{exams.filter((e) => new Date(e.exam_date) >= today).length} exam{exams.filter((e) => new Date(e.exam_date) >= today).length !== 1 ? "s" : ""}</span>
+            </div>
+            <div className="flex flex-col gap-1">
+              {exams.filter((e) => new Date(e.exam_date) >= today).slice(0, 3).map((exam) => {
+                const dateStr = new Date(exam.exam_date).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+                return (
+                  <div
+                    key={exam.id}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-border/10 transition-colors"
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0 bg-success"
+                    />
+                    <span className="flex-1 text-tiny text-text truncate">{exam.title}</span>
+                    <span className="text-tiny text-text-tertiary/60 shrink-0">{dateStr}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Section 4: Upcoming */}
         {upcomingTasks.length > 0 && (
           <div className="border-t border-border/50 pt-3">
             <div className="flex items-center justify-between mb-2">

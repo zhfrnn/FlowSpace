@@ -1,7 +1,8 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
-import { Plus, Pencil, Trash2, ListTodo, AlertCircle, Calendar as CalendarIcon } from "lucide-react"
+import { Plus, Pencil, Trash2, ListTodo, AlertCircle, Calendar as CalendarIcon, SlidersHorizontal, ChevronDown } from "lucide-react"
+import { motion, AnimatePresence } from "framer-motion"
 import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
@@ -42,6 +43,7 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   const [filterSubject, setFilterSubject] = useState<string>("all")
   const [sortBy, setSortBy] = useState<string>("due_date")
   const [now, setNow] = useState<Date | null>(null)
+  const [filterOpen, setFilterOpen] = useState(false)
   useEffect(() => { setNow(new Date()) }, [])
 
   const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
@@ -127,29 +129,62 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
           </button>
         </div>
         <div className="flex items-center gap-2">
-          <Select value={filterSubject} onChange={setFilterSubject}
-            options={[{ value: "all", label: "All Subjects" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
-            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
-          <Select value={filterStatus} onChange={setFilterStatus}
-            options={[
-              { value: "all", label: "All Status" },
-              { value: "todo", label: "To Do" },
-              { value: "in_progress", label: "In Progress" },
-              { value: "done", label: "Done" },
-            ]}
-            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
-          <Select value={sortBy} onChange={setSortBy}
-            options={[
-              { value: "due_date", label: "Due Date" },
-              { value: "priority", label: "Priority" },
-              { value: "name", label: "Name" },
-            ]}
-            className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
+          <button
+            onClick={() => setFilterOpen(!filterOpen)}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer",
+              filterOpen
+                ? "bg-primary-light/15 text-primary-light border border-primary-light/30"
+                : "text-text-tertiary hover:text-text-secondary bg-border/20"
+            )}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Filters</span>
+            {(filterStatus !== "all" || filterSubject !== "all" || sortBy !== "due_date") && (
+              <span className="w-4 h-4 rounded-full bg-primary-light text-white text-[10px] flex items-center justify-center font-bold">
+                {[filterStatus, filterSubject].filter((f) => f !== "all").length + (sortBy !== "due_date" ? 1 : 0)}
+              </span>
+            )}
+            <ChevronDown className={cn("w-3 h-3 transition-transform", filterOpen && "rotate-180")} />
+          </button>
           <Button variant="primary" size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
             <Plus className="w-4 h-4 mr-1" /> Add
           </Button>
         </div>
       </div>
+
+      <AnimatePresence>
+        {filterOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <Select value={filterSubject} onChange={setFilterSubject}
+                options={[{ value: "all", label: "All Subjects" }, ...subjects.map((s) => ({ value: s.id, label: s.name }))]}
+                className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
+              <Select value={filterStatus} onChange={setFilterStatus}
+                options={[
+                  { value: "all", label: "All Status" },
+                  { value: "todo", label: "To Do" },
+                  { value: "in_progress", label: "In Progress" },
+                  { value: "done", label: "Done" },
+                ]}
+                className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
+              <Select value={sortBy} onChange={setSortBy}
+                options={[
+                  { value: "due_date", label: "Due Date" },
+                  { value: "priority", label: "Priority" },
+                  { value: "name", label: "Name" },
+                ]}
+                className="h-8 text-xs rounded-lg bg-card border border-border px-2 text-text-secondary outline-none" />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {assignments.length === 0 ? (
         <EmptyAssignments />

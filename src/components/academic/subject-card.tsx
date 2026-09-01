@@ -74,18 +74,18 @@ export function SubjectCard({
 
         <CardBody className="space-y-4 pt-2">
           {/* Header: Avatar + Name + Menu */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-start justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <div
-                className="w-12 h-12 rounded-xl flex items-center justify-center text-lg font-bold shrink-0"
+                className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-base sm:text-lg font-bold shrink-0"
                 style={{ backgroundColor: `${subject.color}20`, color: subject.color }}
               >
                 {subject.name.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="text-base font-semibold text-text truncate">{subject.name}</p>
+                <p className="text-sm sm:text-base font-semibold text-text truncate">{subject.name}</p>
                 {subject.description && (
-                  <p className="text-xs text-text-tertiary truncate mt-0.5">{subject.description}</p>
+                  <p className="text-[11px] sm:text-xs text-text-tertiary truncate mt-0.5">{subject.description}</p>
                 )}
               </div>
             </div>
@@ -125,20 +125,20 @@ export function SubjectCard({
           <div className="h-px bg-border/50" />
 
           {/* Stats Row */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
             <div className="text-center">
-              <p className="text-lg font-bold text-text leading-none tabular-nums">
-                {doneAssignments}<span className="text-xs font-normal text-text-tertiary">/{assignmentCount}</span>
+              <p className="text-base sm:text-lg font-bold text-text leading-none tabular-nums">
+                {doneAssignments}<span className="text-[11px] sm:text-xs font-normal text-text-tertiary">/{assignmentCount}</span>
               </p>
-              <p className="text-[11px] text-text-tertiary mt-1">Assignments</p>
+              <p className="text-[10px] sm:text-[11px] text-text-tertiary mt-1">Assignments</p>
             </div>
             <div className="text-center">
-              <p className="text-lg font-bold text-text leading-none tabular-nums">{examCount}</p>
-              <p className="text-[11px] text-text-tertiary mt-1">Exams</p>
+              <p className="text-base sm:text-lg font-bold text-text leading-none tabular-nums">{examCount}</p>
+              <p className="text-[10px] sm:text-[11px] text-text-tertiary mt-1">Exams</p>
             </div>
             <div className="text-center">
-              <p className="text-lg font-bold text-text leading-none tabular-nums">{formatStudyTime(studyMinutes)}</p>
-              <p className="text-[11px] text-text-tertiary mt-1">Study</p>
+              <p className="text-base sm:text-lg font-bold text-text leading-none tabular-nums">{formatStudyTime(studyMinutes)}</p>
+              <p className="text-[10px] sm:text-[11px] text-text-tertiary mt-1">Study</p>
             </div>
           </div>
 
@@ -155,13 +155,13 @@ export function SubjectCard({
 
           {/* Next Item */}
           {nextItem && (
-            <div className="flex items-center justify-between text-xs group/next">
-              <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center justify-between text-[11px] sm:text-xs group/next gap-1">
+              <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
                 <span className="text-text-tertiary shrink-0">Next</span>
                 <span className="text-text-secondary truncate">
                   {nextItem.title}
                 </span>
-                <span className="text-text-tertiary shrink-0">· {formatDateShort(nextItem.date)}</span>
+                <span className="text-text-tertiary shrink-0 hidden sm:inline">· {formatDateShort(nextItem.date)}</span>
               </div>
               <ChevronRight className="w-3.5 h-3.5 text-text-tertiary group-hover/next:text-text-secondary transition-colors shrink-0" />
             </div>

@@ -276,34 +276,34 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
       {/* Stats Cards */}
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <Card spacing="xl">
-          <CardBody className="flex flex-col items-center py-4 text-center">
-            <div className="w-9 h-9 rounded-xl bg-blue-500/10 flex items-center justify-center mb-2">
-              <Clock className="w-4 h-4 text-blue-400" />
+          <CardBody className="flex flex-col items-center py-3 sm:py-4 text-center">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-blue-500/10 flex items-center justify-center mb-1.5 sm:mb-2">
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-400" />
             </div>
-            <p className="text-xl sm:text-2xl font-bold text-text leading-none tabular-nums">
+            <p className="text-lg sm:text-2xl font-bold text-text leading-none tabular-nums">
               {weekHours > 0 ? `${weekHours}h` : ""}{weekMins > 0 ? `${weekMins}m` : weekHours > 0 ? "" : "0m"}
             </p>
-            <p className="text-[11px] text-text-tertiary mt-1">This week</p>
+            <p className="text-[10px] sm:text-[11px] text-text-tertiary mt-1">This week</p>
           </CardBody>
         </Card>
 
         <Card spacing="xl">
-          <CardBody className="flex flex-col items-center py-4 text-center">
-            <div className="w-9 h-9 rounded-xl bg-green-500/10 flex items-center justify-center mb-2">
-              <Target className="w-4 h-4 text-green-400" />
+          <CardBody className="flex flex-col items-center py-3 sm:py-4 text-center">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-green-500/10 flex items-center justify-center mb-1.5 sm:mb-2">
+              <Target className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-green-400" />
             </div>
-            <p className="text-xl sm:text-2xl font-bold text-text leading-none tabular-nums">{avgMinutes}m</p>
-            <p className="text-[11px] text-text-tertiary mt-1">Daily avg</p>
+            <p className="text-lg sm:text-2xl font-bold text-text leading-none tabular-nums">{avgMinutes}m</p>
+            <p className="text-[10px] sm:text-[11px] text-text-tertiary mt-1">Daily avg</p>
           </CardBody>
         </Card>
 
         <Card spacing="xl">
-          <CardBody className="flex flex-col items-center py-4 text-center">
-            <div className="w-9 h-9 rounded-xl bg-orange-500/10 flex items-center justify-center mb-2">
-              <Flame className="w-4 h-4 text-orange-400" />
+          <CardBody className="flex flex-col items-center py-3 sm:py-4 text-center">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-orange-500/10 flex items-center justify-center mb-1.5 sm:mb-2">
+              <Flame className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-400" />
             </div>
-            <p className="text-xl sm:text-2xl font-bold text-text leading-none tabular-nums">{totalSessions}</p>
-            <p className="text-[11px] text-text-tertiary mt-1">Sessions</p>
+            <p className="text-lg sm:text-2xl font-bold text-text leading-none tabular-nums">{totalSessions}</p>
+            <p className="text-[10px] sm:text-[11px] text-text-tertiary mt-1">Sessions</p>
           </CardBody>
         </Card>
       </div>

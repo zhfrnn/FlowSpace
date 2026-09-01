@@ -16,6 +16,7 @@ export async function createNote(formData: FormData) {
   if (!user) return { error: "Not authenticated" }
 
   const title = (formData.get("title") as string)?.trim() || "Untitled"
+  const content = (formData.get("content") as string) || ""
   const projectId = (formData.get("project_id") as string) || null
 
   const { data, error } = await supabase
@@ -23,7 +24,7 @@ export async function createNote(formData: FormData) {
     .insert({
       user_id: user.id,
       title,
-      content: "",
+      content,
       project_id: projectId,
       is_archived: false,
     } as never)

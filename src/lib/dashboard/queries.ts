@@ -36,10 +36,25 @@ export type HabitData = {
 }
 
 export type ActivityItem = {
-  type: "task_created" | "task_completed" | "project_created" | "focus_completed" | "habit_logged"
+  type: "task_created" | "task_completed" | "project_created" | "focus_completed" | "habit_logged" | "assignment_completed"
   label: string
   description: string
   timestamp: string
+}
+
+export type ExamData = {
+  id: string
+  title: string
+  exam_date: string
+  subject: { name: string; color: string } | null
+}
+
+export type AssignmentData = {
+  id: string
+  title: string
+  due_date: string | null
+  status: string
+  subject: { name: string; color: string } | null
 }
 
 export async function getDashboardData(userId: string) {
@@ -48,7 +63,11 @@ export async function getDashboardData(userId: string) {
   today.setHours(0, 0, 0, 0)
   const todayStr = formatDateKey(today)
   const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
-  const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  // Calendar week: Monday = start of week
+  const weekStart = new Date(today)
+  weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7))
+  weekStart.setHours(0, 0, 0, 0)
+  const weekAgo = weekStart.toISOString()
 
   const [
     activeTasksResult,
@@ -60,6 +79,8 @@ export async function getDashboardData(userId: string) {
     deadlinesResult,
     focusSessionsResult,
     focusWeekResult,
+    assignmentsResult,
+    examsResult,
   ] = await Promise.all([
     supabase
       .from("tasks")
@@ -124,6 +145,21 @@ export async function getDashboardData(userId: string) {
       .eq("user_id", userId)
       .eq("is_completed", true)
       .gte("started_at", weekAgo),
+
+    supabase
+      .from("assignments")
+      .select("id, title, due_date, status, subject:subject_id(name, color)")
+      .eq("user_id", userId)
+      .neq("status", "done")
+      .order("due_date", { ascending: true })
+      .limit(20),
+
+    supabase
+      .from("exams")
+      .select("id, title, exam_date, subject:subject_id(name, color)")
+      .eq("user_id", userId)
+      .order("exam_date", { ascending: true })
+      .limit(20),
   ])
 
   const focusRows = (focusResult.data || []) as { duration_minutes: number }[]
@@ -202,6 +238,19 @@ export async function getDashboardData(userId: string) {
     id: string; duration_minutes: number; started_at: string
   }>
 
+  const assignments = (assignmentsResult.data || []) as unknown as AssignmentData[]
+  const upcomingAssignmentDeadlines = assignments.filter((a) => {
+    if (!a.due_date) return false
+    const d = new Date(a.due_date)
+    return d >= today && d <= new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
+  }).length
+
+  const exams = (examsResult.data || []) as unknown as ExamData[]
+  const upcomingExams = exams.filter((e) => {
+    const d = new Date(e.exam_date)
+    return d >= today
+  }).length
+
   const recentActivity: ActivityItem[] = []
 
   allTasks.slice(0, 5).forEach((t) => {
@@ -249,6 +298,15 @@ export async function getDashboardData(userId: string) {
     })
   })
 
+  assignments.filter((a) => a.status === "done").slice(0, 3).forEach((a) => {
+    recentActivity.push({
+      type: "assignment_completed",
+      label: `Completed "${a.title}"`,
+      description: a.subject ? `Assignment · ${a.subject.name}` : "Assignment",
+      timestamp: todayStr,
+    })
+  })
+
   recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 
   return {
@@ -267,6 +325,11 @@ export async function getDashboardData(userId: string) {
     habitLogs,
     recentActivity: recentActivity.slice(0, 10),
     focusSessions,
+    activeAssignments: assignments.length,
+    upcomingAssignments: upcomingAssignmentDeadlines,
+    upcomingExams,
+    exams,
+    assignments,
   }
 }
 

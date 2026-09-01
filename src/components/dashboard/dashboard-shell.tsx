@@ -10,6 +10,7 @@ import { ProjectShowcase } from "@/components/dashboard/project-showcase"
 import { HabitStreaks } from "@/components/dashboard/habit-streaks"
 import { WeeklyChart } from "@/components/dashboard/weekly-chart"
 import { InsightsSection } from "@/components/dashboard/insights-section"
+import { ExamPreview } from "@/components/dashboard/exam-preview"
 import type { DashboardData, TaskData } from "@/lib/dashboard/queries"
 import { parseDateOnly } from "@/lib/utils"
 
@@ -110,6 +111,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
             todayTasks={dashboard.todayTasks}
             upcomingTasks={dashboard.upcomingTasks}
             completedTasks={dashboard.completedTasks}
+            assignments={dashboard.assignments}
           />
         </div>
         <div className="lg:col-span-6 min-w-0">
@@ -117,6 +119,7 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
             todayTasks={dashboard.todayTasks}
             upcomingTasks={dashboard.upcomingTasks}
             projects={dashboard.projects}
+            exams={dashboard.exams}
           />
         </div>
       </div>
@@ -135,15 +138,20 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
       </div>
 
       <div className="panel-grid lg:grid-cols-12">
-        <div className="lg:col-span-6 min-w-0">
+        <div className="lg:col-span-4 min-w-0">
           <WeeklyChart focusSessions={dashboard.focusSessions} />
         </div>
-        <div className="lg:col-span-6 min-w-0">
+        <div className="lg:col-span-4 min-w-0">
+          <ExamPreview exams={dashboard.exams} />
+        </div>
+        <div className="lg:col-span-4 min-w-0">
           <InsightsSection
             completedTasks={dashboard.completedTasks}
             focusSessions={dashboard.focusSessions}
             upcomingDeadlines={dashboard.upcomingDeadlines}
             habitStreak={dashboard.habitStreak}
+            activeAssignments={dashboard.activeAssignments}
+            upcomingExams={dashboard.upcomingExams}
           />
         </div>
       </div>
