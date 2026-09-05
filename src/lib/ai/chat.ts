@@ -1,5 +1,7 @@
 "use server"
 
+import { groqChat } from "@/lib/ai/client"
+
 export interface ChatMessage {
   role: "user" | "assistant"
   content: string
@@ -46,49 +48,14 @@ export async function chatWithAI(
   messages: ChatMessage[],
   context: UserContext
 ): Promise<{ reply: string } | { error: string }> {
-  const apiKey = process.env.GROQ_API_KEY
-  if (!apiKey) return { error: "AI not configured." }
+  const result = await groqChat(
+    [
+      { role: "system", content: buildSystemPrompt(context) },
+      ...messages.map((m) => ({ role: m.role, content: m.content })),
+    ],
+    { temperature: 0.5, maxTokens: 500 }
+  )
 
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 30000)
-
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages: [
-          { role: "system", content: buildSystemPrompt(context) },
-          ...messages,
-        ],
-        temperature: 0.5,
-        max_tokens: 500,
-      }),
-      signal: controller.signal,
-    })
-
-    clearTimeout(timeout)
-
-    if (!res.ok) {
-      const errBody = await res.text()
-      if (res.status === 429) return { error: "Rate limit. Try again in a moment." }
-      if (res.status === 401) return { error: "Invalid API key." }
-      return { error: `AI error (${res.status})` }
-    }
-
-    const json = await res.json()
-    const reply: string = json.choices?.[0]?.message?.content?.trim()
-    if (!reply) return { error: "AI returned an empty response." }
-
-    return { reply }
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
-      return { error: "AI request timed out. Try again." }
-    }
-    return { error: "AI chat failed. Try again." }
-  }
+  if ("error" in result) return result
+  return { reply: result.content }
 }

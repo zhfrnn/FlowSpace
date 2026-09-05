@@ -108,6 +108,46 @@ export interface Database {
         Insert: Omit<UserAchievement, "id" | "unlocked_at">
         Update: Partial<Omit<UserAchievement, "id">>
       }
+      documents: {
+        Row: DocumentRow
+        Insert: Omit<DocumentRow, "id" | "created_at" | "updated_at">
+        Update: Partial<Omit<DocumentRow, "id">>
+      }
+      document_chunks: {
+        Row: DocumentChunkRow
+        Insert: Omit<DocumentChunkRow, "id" | "created_at">
+        Update: Partial<Omit<DocumentChunkRow, "id">>
+      }
+      daily_plans: {
+        Row: DailyPlan
+        Insert: Omit<DailyPlan, "id" | "created_at">
+        Update: Partial<Omit<DailyPlan, "id">>
+      }
+      quizzes: {
+        Row: QuizRow
+        Insert: Omit<QuizRow, "id" | "created_at">
+        Update: Partial<Omit<QuizRow, "id">>
+      }
+      quiz_questions: {
+        Row: QuizQuestionRow
+        Insert: Omit<QuizQuestionRow, "id">
+        Update: Partial<Omit<QuizQuestionRow, "id">>
+      }
+      quiz_attempts: {
+        Row: QuizAttemptRow
+        Insert: Omit<QuizAttemptRow, "id" | "completed_at">
+        Update: Partial<Omit<QuizAttemptRow, "id">>
+      }
+      flashcards: {
+        Row: FlashcardRow
+        Insert: Omit<FlashcardRow, "id" | "created_at">
+        Update: Partial<Omit<FlashcardRow, "id">>
+      }
+      flashcard_reviews: {
+        Row: FlashcardReviewRow
+        Insert: Omit<FlashcardReviewRow, "id" | "reviewed_at">
+        Update: Partial<Omit<FlashcardReviewRow, "id">>
+      }
     }
     Views: Record<string, never>
     Functions: Record<string, never>
@@ -427,4 +467,108 @@ export interface UserAchievement {
   user_id: string
   achievement_id: string
   unlocked_at: string
+}
+
+/**
+ * Tabel: documents
+ * Relasi: Dokumen PDF yang di-upload user per subject.
+ */
+export interface DocumentRow {
+  id: string
+  user_id: string
+  subject_id: string
+  file_name: string
+  file_type: string
+  file_size: number | null
+  status: "uploaded" | "processing" | "ready" | "failed"
+  page_count: number | null
+  error_message: string | null
+  source_url: string | null
+  created_at: string
+  updated_at: string
+}
+
+/**
+ * Tabel: document_chunks
+ * Relasi: Chunks dari dokumen untuk RAG search.
+ */
+export interface DocumentChunkRow {
+  id: string
+  document_id: string
+  chunk_index: number
+  content: string
+  page_number: number | null
+  section: string | null
+  heading: string | null
+  token_count: number | null
+  embedding: number[] | null
+  created_at: string
+}
+
+/**
+ * Tabel: daily_plans
+ * Relasi: Rencana harian AI per user per tanggal.
+ */
+export interface DailyPlan {
+  id: string
+  user_id: string
+  plan_date: string
+  plan_data: Json
+  created_at: string
+}
+
+export interface QuizRow {
+  id: string
+  user_id: string
+  subject_id: string
+  title: string
+  quiz_type: "multiple_choice" | "true_false" | "short_answer" | "fill_blank" | "matching"
+  mode: "practice" | "exam"
+  question_count: number
+  difficulty: string
+  created_at: string
+}
+
+export interface QuizQuestionRow {
+  id: string
+  quiz_id: string
+  question_index: number
+  question: string
+  options: Json
+  correct_answer: string
+  explanation: string | null
+  topic: string | null
+  difficulty: string
+}
+
+export interface QuizAttemptRow {
+  id: string
+  user_id: string
+  quiz_id: string
+  score: number
+  total_questions: number
+  answers: Json
+  completed_at: string
+}
+
+export interface FlashcardRow {
+  id: string
+  user_id: string
+  subject_id: string
+  front: string
+  back: string
+  topic: string | null
+  difficulty: string
+  next_review: string
+  interval_days: number
+  ease_factor: number
+  review_count: number
+  created_at: string
+}
+
+export interface FlashcardReviewRow {
+  id: string
+  flashcard_id: string
+  quality: number
+  reviewed_at: string
 }

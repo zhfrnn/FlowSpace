@@ -1,0 +1,99 @@
+"use client"
+
+import { useState } from "react"
+import { FileText, Trash2, Calendar, Hash } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { DocumentStatus } from "./document-status"
+import { deleteDocument } from "@/lib/documents/actions"
+import { toast } from "sonner"
+import type { Document } from "@/lib/documents/types"
+
+interface Props {
+  documents: Document[]
+  onRefresh: () => void
+}
+
+export function DocumentList({ documents, onRefresh }: Props) {
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+
+  const handleDelete = async (doc: Document) => {
+    if (!confirm(`Delete "${doc.file_name}"? This cannot be undone.`)) return
+    setDeletingId(doc.id)
+
+    const result = await deleteDocument(doc.id)
+    setDeletingId(null)
+
+    if (result.success) {
+      toast.success("Document deleted")
+      onRefresh()
+    } else {
+      toast.error(result.error || "Failed to delete")
+    }
+  }
+
+  const formatDate = (date: string) =>
+    new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+
+  const formatSize = (bytes: number | null) => {
+    if (!bytes) return ""
+    if (bytes < 1024) return `${bytes}B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)}KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
+  }
+
+  if (documents.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <FileText className="w-10 h-10 text-text-tertiary mx-auto mb-3" />
+        <p className="text-sm text-text-secondary">No materials uploaded yet</p>
+        <p className="text-xs text-text-tertiary mt-1">Upload PDFs to get started</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-2">
+      {documents.map((doc) => (
+        <div
+          key={doc.id}
+          className="flex items-center gap-3 px-4 py-3 rounded-xl bg-card border border-border hover:border-border/80 transition-colors"
+        >
+          <div className="w-9 h-9 rounded-lg bg-primary-light/10 flex items-center justify-center shrink-0">
+            <FileText className="w-4.5 h-4.5 text-primary-light" />
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-text truncate">{doc.file_name}</p>
+            <div className="flex items-center gap-3 mt-0.5">
+              <span className="text-xs text-text-tertiary flex items-center gap-1">
+                <Calendar className="w-3 h-3" />
+                {formatDate(doc.created_at)}
+              </span>
+              {doc.file_size && (
+                <span className="text-xs text-text-tertiary">{formatSize(doc.file_size)}</span>
+              )}
+              {doc.page_count && (
+                <span className="text-xs text-text-tertiary flex items-center gap-1">
+                  <Hash className="w-3 h-3" />
+                  {doc.page_count} pages
+                </span>
+              )}
+            </div>
+          </div>
+
+          <DocumentStatus status={doc.status} />
+
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => handleDelete(doc)}
+            disabled={deletingId === doc.id}
+            className="text-text-tertiary hover:text-danger shrink-0"
+          >
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
+}

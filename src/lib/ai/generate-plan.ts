@@ -1,5 +1,7 @@
 "use server"
 
+import { groqChatJSON } from "@/lib/ai/client"
+
 export interface AIScheduleItem {
   taskId: string
   estimatedMinutes: number
@@ -46,7 +48,6 @@ interface GoalForAI {
 
 function buildSystemPrompt(counts: { tasks: number; exams: number; assignments: number; goals: number }): string {
   const { tasks: taskCount, exams: examCount, assignments: assignmentCount, goals: goalCount } = counts
-  const totalItems = taskCount + examCount + assignmentCount + goalCount
 
   let indexGuide = `There are ${taskCount} tasks (indices 0 to ${taskCount - 1}).`
   let offset = taskCount
@@ -111,20 +112,12 @@ Respond with this exact JSON structure:
 ${indexGuide}`
 }
 
-export async function generatePlan(
+function buildUserContent(
   tasks: TaskForAI[],
-  exams: ExamForAI[] = [],
-  assignments: AssignmentForAI[] = [],
-  goals: GoalForAI[] = []
-) {
-  const apiKey = process.env.GROQ_API_KEY
-  if (!apiKey) {
-    return { error: "Groq API key not configured. Set GROQ_API_KEY in .env.local" }
-  }
-  if (tasks.length === 0 && exams.length === 0 && assignments.length === 0 && goals.length === 0) {
-    return { error: "No items to schedule" }
-  }
-
+  exams: ExamForAI[],
+  assignments: AssignmentForAI[],
+  goals: GoalForAI[]
+): string {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
@@ -159,138 +152,123 @@ export async function generatePlan(
     })
     .join("\n")
 
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 30000)
+  const sections: string[] = []
+  if (taskList) sections.push(`Tasks:\n${taskList}`)
+  if (examList) sections.push(`Upcoming exams:\n${examList}`)
+  if (assignmentList) sections.push(`Assignments to complete:\n${assignmentList}`)
+  if (goalList) sections.push(`Study goals:\n${goalList}`)
 
-    const sections: string[] = []
-    if (taskList) sections.push(`Tasks:\n${taskList}`)
-    if (examList) sections.push(`Upcoming exams:\n${examList}`)
-    if (assignmentList) sections.push(`Assignments to complete:\n${assignmentList}`)
-    if (goalList) sections.push(`Study goals:\n${goalList}`)
+  return `Create a daily plan for these items:\n\n${sections.join("\n\n")}`
+}
 
-    const userContent = `Create a daily plan for these items:\n\n${sections.join("\n\n")}`
+function resolveScheduleItems(
+  raw: Array<{ index: number; estimatedMinutes: number; note: string }>,
+  tasks: TaskForAI[],
+  exams: ExamForAI[],
+  assignments: AssignmentForAI[],
+  goals: GoalForAI[]
+): AIScheduleItem[] {
+  const items: AIScheduleItem[] = []
 
-    const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
-        messages: [
-          { role: "system", content: buildSystemPrompt({ tasks: tasks.length, exams: exams.length, assignments: assignments.length, goals: goals.length }) },
-          { role: "user", content: userContent },
-        ],
-        temperature: 0.3,
-        max_tokens: 2048,
-        response_format: { type: "json_object" },
-      }),
-      signal: controller.signal,
-    })
+  for (const item of raw) {
+    const idx = Number(item.index)
 
-    clearTimeout(timeout)
-
-    if (!res.ok) {
-      const errBody = await res.text()
-      if (res.status === 429) return { error: "Rate limit reached. Try again in a moment." }
-      if (res.status === 401) return { error: "Invalid Groq API key." }
-      return { error: `AI error (${res.status})` }
-    }
-
-    const json = await res.json()
-    const text: string = json.choices?.[0]?.message?.content?.trim()
-    if (!text) return { error: "AI returned an empty response. Try again." }
-
-    const cleaned = text.replace(/```json\s*/g, "").replace(/```\s*/g, "")
-    const parsed: {
-      schedule?: Array<{
-        block: string
-        items?: Array<{ index: number; estimatedMinutes: number; note: string }>
-        reasoning?: string
-      }>
-    } = JSON.parse(cleaned)
-    const rawSchedule = parsed.schedule
-
-    if (!Array.isArray(rawSchedule) || rawSchedule.length !== 3) {
-      return { error: "AI returned an invalid schedule. Try again." }
-    }
-
-    const totalCount = tasks.length + exams.length + assignments.length + goals.length
-
-    const result: AIBlock[] = []
-    for (const block of rawSchedule) {
-      const items: AIScheduleItem[] = []
-      for (const item of block.items ?? []) {
-        const idx = Number(item.index)
-
-        // Tasks
-        if (idx < tasks.length) {
-          const task = tasks[idx]
-          items.push({
-            taskId: task.id,
-            estimatedMinutes: Math.max(5, Math.min(180, Math.round(item.estimatedMinutes || 30))),
-            note: item.note || "",
-          })
-          continue
-        }
-
-        // Exams
-        const examOffset = tasks.length
-        if (idx >= examOffset && idx < examOffset + exams.length) {
-          const exam = exams[idx - examOffset]
-          if (exam) {
-            items.push({
-              taskId: `exam:${exam.id}`,
-              estimatedMinutes: Math.max(15, Math.min(120, Math.round(item.estimatedMinutes || 45))),
-              note: item.note || `Study for ${exam.title}`,
-            })
-          }
-          continue
-        }
-
-        // Assignments
-        const assignmentOffset = examOffset + exams.length
-        if (idx >= assignmentOffset && idx < assignmentOffset + assignments.length) {
-          const assignment = assignments[idx - assignmentOffset]
-          if (assignment) {
-            items.push({
-              taskId: `assignment:${assignment.id}`,
-              estimatedMinutes: Math.max(10, Math.min(120, Math.round(item.estimatedMinutes || 30))),
-              note: item.note || `Work on ${assignment.title}`,
-            })
-          }
-          continue
-        }
-
-        // Goals
-        const goalOffset = assignmentOffset + assignments.length
-        if (idx >= goalOffset && idx < goalOffset + goals.length) {
-          const goal = goals[idx - goalOffset]
-          if (goal) {
-            items.push({
-              taskId: `goal:${goal.id}`,
-              estimatedMinutes: Math.max(15, Math.min(90, Math.round(item.estimatedMinutes || 30))),
-              note: item.note || `Work on ${goal.title}`,
-            })
-          }
-          continue
-        }
-      }
-      result.push({
-        block: block.block as AIBlock["block"],
-        items,
-        reasoning: block.reasoning || "",
+    // Tasks
+    if (idx < tasks.length) {
+      items.push({
+        taskId: tasks[idx].id,
+        estimatedMinutes: Math.max(5, Math.min(180, Math.round(item.estimatedMinutes || 30))),
+        note: item.note || "",
       })
+      continue
     }
 
-    return { schedule: result }
-  } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
-      return { error: "AI request timed out. Try again." }
+    // Exams
+    const examOffset = tasks.length
+    if (idx >= examOffset && idx < examOffset + exams.length) {
+      const exam = exams[idx - examOffset]
+      if (exam) {
+        items.push({
+          taskId: `exam:${exam.id}`,
+          estimatedMinutes: Math.max(15, Math.min(120, Math.round(item.estimatedMinutes || 45))),
+          note: item.note || `Study for ${exam.title}`,
+        })
+      }
+      continue
     }
-    const message = err instanceof Error ? err.message : "Unknown error"
-    return { error: `AI planning failed: ${message}` }
+
+    // Assignments
+    const assignmentOffset = examOffset + exams.length
+    if (idx >= assignmentOffset && idx < assignmentOffset + assignments.length) {
+      const assignment = assignments[idx - assignmentOffset]
+      if (assignment) {
+        items.push({
+          taskId: `assignment:${assignment.id}`,
+          estimatedMinutes: Math.max(10, Math.min(120, Math.round(item.estimatedMinutes || 30))),
+          note: item.note || `Work on ${assignment.title}`,
+        })
+      }
+      continue
+    }
+
+    // Goals
+    const goalOffset = assignmentOffset + assignments.length
+    if (idx >= goalOffset && idx < goalOffset + goals.length) {
+      const goal = goals[idx - goalOffset]
+      if (goal) {
+        items.push({
+          taskId: `goal:${goal.id}`,
+          estimatedMinutes: Math.max(15, Math.min(90, Math.round(item.estimatedMinutes || 30))),
+          note: item.note || `Work on ${goal.title}`,
+        })
+      }
+    }
   }
+
+  return items
+}
+
+interface RawScheduleResponse {
+  schedule?: Array<{
+    block: string
+    items?: Array<{ index: number; estimatedMinutes: number; note: string }>
+    reasoning?: string
+  }>
+}
+
+export async function generatePlan(
+  tasks: TaskForAI[],
+  exams: ExamForAI[] = [],
+  assignments: AssignmentForAI[] = [],
+  goals: GoalForAI[] = []
+): Promise<{ error?: string; schedule?: AIBlock[] }> {
+  if (tasks.length === 0 && exams.length === 0 && assignments.length === 0 && goals.length === 0) {
+    return { error: "No items to schedule" }
+  }
+
+  const parsed = await groqChatJSON<RawScheduleResponse>(
+    [
+      { role: "system", content: buildSystemPrompt({ tasks: tasks.length, exams: exams.length, assignments: assignments.length, goals: goals.length }) },
+      { role: "user", content: buildUserContent(tasks, exams, assignments, goals) },
+    ],
+    { temperature: 0.3, maxTokens: 2048 }
+  )
+
+  if ("error" in parsed) return parsed
+
+  const rawSchedule = parsed?.schedule
+  if (!Array.isArray(rawSchedule) || rawSchedule.length !== 3) {
+    return { error: "AI returned an invalid schedule. Try again." }
+  }
+
+  const result: AIBlock[] = []
+  for (const block of rawSchedule) {
+    result.push({
+      block: block.block as AIBlock["block"],
+      items: resolveScheduleItems(block.items ?? [], tasks, exams, assignments, goals),
+      reasoning: block.reasoning || "",
+    })
+  }
+
+  return { schedule: result }
 }

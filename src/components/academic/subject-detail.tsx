@@ -2,30 +2,50 @@
 
 import { useState, useMemo } from "react"
 import Link from "next/link"
-import { ArrowLeft, ListTodo, Calendar, Target, NotebookPen } from "lucide-react"
-import { PageHeader } from "@/components/ui/page-header"
+import { ArrowLeft, ListTodo, Calendar, Target, NotebookPen, FileUp, Trophy, Layers, Sparkles } from "lucide-react"
 import { AcademicTabs } from "@/components/academic/academic-tabs"
 import { AssignmentSection } from "@/components/academic/assignment-section"
 import { ExamSection } from "@/components/academic/exam-section"
 import { GoalSection } from "@/components/academic/goal-section"
 import { ReviewSection } from "@/components/academic/review-section"
+import { MaterialsSection } from "@/components/academic/materials-section"
+import { QuizSection } from "@/components/academic/quiz-section"
+import { FlashcardSection } from "@/components/academic/flashcard-section"
 import { useAcademicSummary } from "@/lib/query/hooks"
 import type { AcademicSummary } from "@/lib/academic/types"
 import type { Subject } from "@/types/database"
+import type { Document } from "@/lib/documents/types"
+import type { Quiz } from "@/lib/quiz/types"
+import type { Flashcard } from "@/lib/flashcards/types"
 
-const tabs = [
+const baseTabs = [
   { id: "assignments", label: "Assignments", icon: ListTodo, description: "Homework, projects, and coursework for this subject." },
   { id: "goals", label: "Goals", icon: Target, description: "Study goals and targets for this subject." },
   { id: "exams", label: "Exams", icon: Calendar, description: "Upcoming exams and test results." },
   { id: "review", label: "Daily Review", icon: NotebookPen, description: "Your daily reflection and progress." },
+  { id: "materials", label: "Materials", icon: FileUp, description: "Upload and manage study materials for this subject." },
+]
+
+const extraTabs = [
+  { id: "quiz", label: "Quiz", icon: Trophy, description: "Generate and take quizzes from your study materials." },
+  { id: "flashcards", label: "Flashcards", icon: Layers, description: "Study with spaced repetition flashcards." },
 ]
 
 interface SubjectDetailProps {
   subject: Subject
   summary: AcademicSummary
+  initialDocuments?: Document[]
+  initialQuizzes?: Quiz[]
+  initialFlashcards?: Flashcard[]
 }
 
-export function SubjectDetail({ subject, summary }: SubjectDetailProps) {
+export function SubjectDetail({
+  subject,
+  summary,
+  initialDocuments = [],
+  initialQuizzes = [],
+  initialFlashcards = [],
+}: SubjectDetailProps) {
   const { data: liveSummary } = useAcademicSummary(summary)
   const [activeTab, setActiveTab] = useState("assignments")
 
@@ -44,6 +64,15 @@ export function SubjectDetail({ subject, summary }: SubjectDetailProps) {
     [liveSummary.goals, subject.id]
   )
 
+  const hasDocuments = initialDocuments.length > 0
+
+  // If no documents and on quiz/flashcards tab, switch to materials
+  const effectiveTab = (!hasDocuments && (activeTab === "quiz" || activeTab === "flashcards"))
+    ? "materials"
+    : activeTab
+
+  const tabs = hasDocuments ? [...baseTabs, ...extraTabs] : baseTabs
+
   const tabCounts = useMemo(() => ({
     assignments: subjectAssignments.filter((a) => a.status !== "done").length,
     goals: subjectGoals.length,
@@ -51,7 +80,7 @@ export function SubjectDetail({ subject, summary }: SubjectDetailProps) {
     review: undefined,
   }), [subjectAssignments, subjectGoals, subjectExams])
 
-  const activeTabConfig = tabs.find((t) => t.id === activeTab)
+  const activeTabConfig = tabs.find((t) => t.id === effectiveTab)
   const tabsWithCounts = tabs.map((t) => ({
     ...t,
     count: tabCounts[t.id as keyof typeof tabCounts],
@@ -114,7 +143,7 @@ export function SubjectDetail({ subject, summary }: SubjectDetailProps) {
       <div className="space-y-2">
         <AcademicTabs
           tabs={tabsWithCounts}
-          activeTab={activeTab}
+          activeTab={effectiveTab}
           onTabChange={setActiveTab}
         />
         {activeTabConfig && (
@@ -123,17 +152,26 @@ export function SubjectDetail({ subject, summary }: SubjectDetailProps) {
       </div>
 
       {/* Tab content */}
-      {activeTab === "assignments" && (
+      {effectiveTab === "assignments" && (
         <AssignmentSection assignments={subjectAssignments} subjects={[subject]} />
       )}
-      {activeTab === "goals" && (
+      {effectiveTab === "goals" && (
         <GoalSection goals={subjectGoals} subjects={[subject]} assignments={subjectAssignments} />
       )}
-      {activeTab === "exams" && (
+      {effectiveTab === "exams" && (
         <ExamSection exams={subjectExams} subjects={[subject]} />
       )}
-      {activeTab === "review" && (
+      {effectiveTab === "review" && (
         <ReviewSection review={liveSummary.todayReview} assignments={subjectAssignments} sessions={liveSummary.sessions} />
+      )}
+      {effectiveTab === "materials" && (
+        <MaterialsSection subjectId={subject.id} initialDocuments={initialDocuments} />
+      )}
+      {effectiveTab === "quiz" && hasDocuments && (
+        <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} />
+      )}
+      {effectiveTab === "flashcards" && hasDocuments && (
+        <FlashcardSection subjectId={subject.id} initialFlashcards={initialFlashcards} />
       )}
     </div>
   )
