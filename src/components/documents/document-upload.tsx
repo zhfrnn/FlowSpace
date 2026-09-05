@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, useRef, useCallback } from "react"
-import { Upload, FileText, X, Loader2, Link, Video, CheckCircle } from "lucide-react"
+import { Upload, FileText, X, Loader2, Link, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { uploadDocuments } from "@/lib/documents/actions"
 import { toast } from "sonner"
 
 interface Props {
@@ -41,22 +40,42 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
     if (selectedFiles.length === 0) return
     setIsUploading(true)
 
-    const result = await uploadDocuments(subjectId, selectedFiles)
-
-    setIsUploading(false)
-    setSelectedFiles([])
-
-    if (result.documentIds.length > 0) {
-      toast.success(
-        `${result.documentIds.length} file(s) uploaded. Processing in background...`
-      )
-      onUploaded()
-    }
-
-    if (result.errors.length > 0) {
-      for (const err of result.errors) {
-        toast.error(`${err.file}: ${err.error}`)
+    try {
+      const formData = new FormData()
+      formData.append("subjectId", subjectId)
+      for (const file of selectedFiles) {
+        formData.append("files", file)
       }
+
+      const res = await fetch("/api/documents/upload", {
+        method: "POST",
+        body: formData,
+      })
+
+      const data = await res.json()
+
+      if (!res.ok) {
+        toast.error(data.error || "Upload failed")
+        return
+      }
+
+      if (data.documentIds?.length > 0) {
+        toast.success(
+          `${data.documentIds.length} file(s) uploaded. Processing in background...`
+        )
+        onUploaded()
+      }
+
+      if (data.errors?.length > 0) {
+        for (const err of data.errors) {
+          toast.error(`${err.file}: ${err.error}`)
+        }
+      }
+    } catch {
+      toast.error("Upload failed")
+    } finally {
+      setIsUploading(false)
+      setSelectedFiles([])
     }
   }
 
