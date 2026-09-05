@@ -40,16 +40,9 @@ export async function POST(request: NextRequest) {
       continue
     }
 
-    // Read buffer BEFORE anything else — File object becomes invalid after response
-    let buffer: Buffer
-    try {
-      buffer = Buffer.from(await file.arrayBuffer())
-    } catch {
-      errors.push({ file: file.name, error: "Failed to read file" })
-      continue
-    }
+    const buffer = Buffer.from(await file.arrayBuffer())
 
-    // Upload buffer to storage
+    // Upload to storage
     const filePath = `${user.id}/${Date.now()}_${file.name}`
     const { error: uploadError } = await supabase.storage
       .from("documents")
@@ -60,7 +53,7 @@ export async function POST(request: NextRequest) {
       continue
     }
 
-    // Insert document record
+    // Insert record
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: doc, error: insertError } = await (supabase as any)
       .from("documents")
@@ -70,7 +63,7 @@ export async function POST(request: NextRequest) {
         file_name: file.name,
         file_type: file.type,
         file_size: file.size,
-        status: "uploaded",
+        status: "processing",
       })
       .select("id")
       .single()
@@ -81,70 +74,56 @@ export async function POST(request: NextRequest) {
       continue
     }
 
-    documentIds.push(doc.id)
+    // Process synchronously within request lifecycle
+    try {
+      const extraction = await extractTextFromPDF(buffer)
+      const chunks = chunkText(extraction.pages)
 
-    // Process in background — pass BUFFER, not File object
-    processDocument(doc.id, buffer).catch((err) => {
-      console.error(`Background processing failed for ${file.name}:`, err)
-    })
-  }
+      if (chunks.length > 0) {
+        let embeddings: number[][] = []
+        try {
+          embeddings = await geminiEmbed(chunks.map((c) => c.content))
+        } catch {
+          // Embedding failure is non-fatal
+        }
 
-  return NextResponse.json({ documentIds, errors })
-}
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const { error: chunkError } = await (supabase as any)
+          .from("document_chunks")
+          .insert(
+            chunks.map((chunk, i) => ({
+              document_id: doc.id,
+              chunk_index: i,
+              content: chunk.content,
+              page_number: chunk.pageNumber ?? null,
+              heading: chunk.heading ?? null,
+              token_count: chunk.tokenCount,
+              embedding: embeddings[i] ? `[${embeddings[i].join(",")}]` : null,
+            }))
+          )
 
-async function processDocument(documentId: string, buffer: Buffer): Promise<void> {
-  const supabase = await createClient()
-
-  // Update status to processing
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  await (supabase as any)
-    .from("documents")
-    .update({ status: "processing" })
-    .eq("id", documentId)
-
-  try {
-    const extraction = await extractTextFromPDF(buffer)
-    const chunks = chunkText(extraction.pages)
-
-    if (chunks.length > 0) {
-      let embeddings: number[][] = []
-      try {
-        embeddings = await geminiEmbed(chunks.map((c) => c.content))
-      } catch {
-        // Embedding failure is non-fatal
+        if (chunkError) {
+          throw new Error(`Chunk insert failed: ${chunkError.message}`)
+        }
       }
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error: chunkError } = await (supabase as any)
-        .from("document_chunks")
-        .insert(
-          chunks.map((chunk, i) => ({
-            document_id: documentId,
-            chunk_index: i,
-            content: chunk.content,
-            page_number: chunk.pageNumber ?? null,
-            heading: chunk.heading ?? null,
-            token_count: chunk.tokenCount,
-            embedding: embeddings[i] ? `[${embeddings[i].join(",")}]` : null,
-          }))
-        )
+      await (supabase as any)
+        .from("documents")
+        .update({ status: "ready", page_count: extraction.pageCount })
+        .eq("id", doc.id)
 
-      if (chunkError) {
-        throw new Error(`Chunk insert failed: ${chunkError.message}`)
-      }
+      documentIds.push(doc.id)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Processing failed"
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (supabase as any)
+        .from("documents")
+        .update({ status: "failed", error_message: msg })
+        .eq("id", doc.id)
+      errors.push({ file: file.name, error: msg })
     }
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any)
-      .from("documents")
-      .update({ status: "ready", page_count: extraction.pageCount })
-      .eq("id", documentId)
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "Unknown processing error"
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await (supabase as any)
-      .from("documents")
-      .update({ status: "failed", error_message: msg })
-      .eq("id", documentId)
   }
+
+  return NextResponse.json({ documentIds, errors })
 }

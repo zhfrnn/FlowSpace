@@ -60,9 +60,7 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
       }
 
       if (data.documentIds?.length > 0) {
-        toast.success(
-          `${data.documentIds.length} file(s) uploaded. Processing in background...`
-        )
+        toast.success(`${data.documentIds.length} file(s) uploaded and processed successfully`)
         onUploaded()
       }
 
@@ -199,7 +197,7 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
                 {isUploading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Uploading...
+                    Uploading & processing...
                   </>
                 ) : (
                   <>
