@@ -1,4 +1,4 @@
-import { fetchTranscript } from "youtube-transcript"
+import { fetchTranscript } from "youtube-transcript-plus"
 
 export interface YouTubeTranscriptResult {
   title: string

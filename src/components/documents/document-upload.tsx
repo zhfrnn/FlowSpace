@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef, useCallback } from "react"
-import { Upload, FileText, X, Loader2, Link, Video } from "lucide-react"
+import { Upload, FileText, X, Loader2, Link, Video, CheckCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { uploadDocuments } from "@/lib/documents/actions"
 import { toast } from "sonner"
@@ -47,7 +47,9 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
     setSelectedFiles([])
 
     if (result.documentIds.length > 0) {
-      toast.success(`${result.documentIds.length} document(s) uploaded successfully`)
+      toast.success(
+        `${result.documentIds.length} file(s) uploaded. Processing in background...`
+      )
       onUploaded()
     }
 

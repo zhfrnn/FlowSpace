@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import { BookOpen, Video, Sparkles } from "lucide-react"
 import { DocumentUpload } from "@/components/documents/document-upload"
 import { DocumentList } from "@/components/documents/document-list"
@@ -13,6 +13,7 @@ interface Props {
 
 export function MaterialsSection({ subjectId, initialDocuments }: Props) {
   const [documents, setDocuments] = useState(initialDocuments)
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/documents?subjectId=${subjectId}`)
@@ -20,11 +21,34 @@ export function MaterialsSection({ subjectId, initialDocuments }: Props) {
     setDocuments(json.documents ?? [])
   }, [subjectId])
 
+  // Poll for documents that are still processing
+  useEffect(() => {
+    const hasProcessing = documents.some(
+      (d) => d.status === "uploaded" || d.status === "processing"
+    )
+
+    if (hasProcessing && !pollingRef.current) {
+      pollingRef.current = setInterval(() => {
+        refresh()
+      }, 2000)
+    } else if (!hasProcessing && pollingRef.current) {
+      clearInterval(pollingRef.current)
+      pollingRef.current = null
+    }
+
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current)
+        pollingRef.current = null
+      }
+    }
+  }, [documents, refresh])
+
   const hasDocuments = documents.length > 0
 
   return (
     <div className="space-y-4">
-      {/*引导 Message - hanya muncul jika belum ada documents */}
+      {/* Guide message - only shows when no documents */}
       {!hasDocuments && (
         <div className="rounded-xl border border-dashed border-border bg-surface p-6 text-center space-y-3">
           <div className="mx-auto w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
