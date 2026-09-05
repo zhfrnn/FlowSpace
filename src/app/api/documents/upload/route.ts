@@ -40,10 +40,17 @@ export async function POST(request: NextRequest) {
       continue
     }
 
-    // Step 1: Upload file to storage
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const filePath = `${user.id}/${Date.now()}_${file.name}`
+    // Read buffer BEFORE anything else — File object becomes invalid after response
+    let buffer: Buffer
+    try {
+      buffer = Buffer.from(await file.arrayBuffer())
+    } catch {
+      errors.push({ file: file.name, error: "Failed to read file" })
+      continue
+    }
 
+    // Upload buffer to storage
+    const filePath = `${user.id}/${Date.now()}_${file.name}`
     const { error: uploadError } = await supabase.storage
       .from("documents")
       .upload(filePath, buffer, { contentType: file.type })
@@ -53,7 +60,7 @@ export async function POST(request: NextRequest) {
       continue
     }
 
-    // Step 2: Insert document record with status "uploaded"
+    // Insert document record
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: doc, error: insertError } = await (supabase as any)
       .from("documents")
@@ -76,8 +83,8 @@ export async function POST(request: NextRequest) {
 
     documentIds.push(doc.id)
 
-    // Step 3: Process in background (fire and forget)
-    processDocument(doc.id, user.id, file).catch((err) => {
+    // Process in background — pass BUFFER, not File object
+    processDocument(doc.id, buffer).catch((err) => {
       console.error(`Background processing failed for ${file.name}:`, err)
     })
   }
@@ -85,8 +92,7 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ documentIds, errors })
 }
 
-async function processDocument(documentId: string, userId: string, file: File): Promise<void> {
-  const { createClient } = await import("@/lib/supabase/server")
+async function processDocument(documentId: string, buffer: Buffer): Promise<void> {
   const supabase = await createClient()
 
   // Update status to processing
@@ -97,7 +103,6 @@ async function processDocument(documentId: string, userId: string, file: File): 
     .eq("id", documentId)
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer())
     const extraction = await extractTextFromPDF(buffer)
     const chunks = chunkText(extraction.pages)
 
