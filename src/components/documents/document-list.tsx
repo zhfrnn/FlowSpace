@@ -4,7 +4,6 @@ import { useState } from "react"
 import { FileText, Trash2, Calendar, Hash } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DocumentStatus } from "./document-status"
-import { deleteDocument } from "@/lib/documents/actions"
 import { toast } from "sonner"
 import type { Document } from "@/lib/documents/types"
 
@@ -20,14 +19,20 @@ export function DocumentList({ documents, onRefresh }: Props) {
     if (!confirm(`Delete "${doc.file_name}"? This cannot be undone.`)) return
     setDeletingId(doc.id)
 
-    const result = await deleteDocument(doc.id)
-    setDeletingId(null)
+    try {
+      const res = await fetch(`/api/documents/${doc.id}`, { method: "DELETE" })
+      const data = await res.json()
 
-    if (result.success) {
-      toast.success("Document deleted")
-      onRefresh()
-    } else {
-      toast.error(result.error || "Failed to delete")
+      if (res.ok && data.success) {
+        toast.success("Document deleted")
+        onRefresh()
+      } else {
+        toast.error(data.error || "Failed to delete")
+      }
+    } catch {
+      toast.error("Failed to delete")
+    } finally {
+      setDeletingId(null)
     }
   }
 
