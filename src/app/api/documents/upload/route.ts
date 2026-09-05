@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { uploadDocuments } from "@/lib/documents/actions"
+import { extractTextFromPDF } from "@/lib/documents/extract"
+import { chunkText } from "@/lib/documents/chunk"
+import { geminiEmbed } from "@/lib/ai/embedding"
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+const ALLOWED_TYPES = ["application/pdf"]
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -22,10 +27,119 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "No files provided" }, { status: 400 })
   }
 
-  const result = await uploadDocuments(subjectId, files, user.id)
+  const documentIds: string[] = []
+  const errors: Array<{ file: string; error: string }> = []
 
-  return NextResponse.json({
-    documentIds: result.documentIds,
-    errors: result.errors,
-  })
+  for (const file of files) {
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      errors.push({ file: file.name, error: "Only PDF files are allowed" })
+      continue
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      errors.push({ file: file.name, error: "File size must be less than 10MB" })
+      continue
+    }
+
+    // Step 1: Upload file to storage
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const filePath = `${user.id}/${Date.now()}_${file.name}`
+
+    const { error: uploadError } = await supabase.storage
+      .from("documents")
+      .upload(filePath, buffer, { contentType: file.type })
+
+    if (uploadError) {
+      errors.push({ file: file.name, error: `Upload failed: ${uploadError.message}` })
+      continue
+    }
+
+    // Step 2: Insert document record with status "uploaded"
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: doc, error: insertError } = await (supabase as any)
+      .from("documents")
+      .insert({
+        user_id: user.id,
+        subject_id: subjectId,
+        file_name: file.name,
+        file_type: file.type,
+        file_size: file.size,
+        status: "uploaded",
+      })
+      .select("id")
+      .single()
+
+    if (insertError || !doc) {
+      await supabase.storage.from("documents").remove([filePath])
+      errors.push({ file: file.name, error: `Failed to create record: ${insertError?.message}` })
+      continue
+    }
+
+    documentIds.push(doc.id)
+
+    // Step 3: Process in background (fire and forget)
+    processDocument(doc.id, user.id, file).catch((err) => {
+      console.error(`Background processing failed for ${file.name}:`, err)
+    })
+  }
+
+  return NextResponse.json({ documentIds, errors })
+}
+
+async function processDocument(documentId: string, userId: string, file: File): Promise<void> {
+  const { createClient } = await import("@/lib/supabase/server")
+  const supabase = await createClient()
+
+  // Update status to processing
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (supabase as any)
+    .from("documents")
+    .update({ status: "processing" })
+    .eq("id", documentId)
+
+  try {
+    const buffer = Buffer.from(await file.arrayBuffer())
+    const extraction = await extractTextFromPDF(buffer)
+    const chunks = chunkText(extraction.pages)
+
+    if (chunks.length > 0) {
+      let embeddings: number[][] = []
+      try {
+        embeddings = await geminiEmbed(chunks.map((c) => c.content))
+      } catch {
+        // Embedding failure is non-fatal
+      }
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { error: chunkError } = await (supabase as any)
+        .from("document_chunks")
+        .insert(
+          chunks.map((chunk, i) => ({
+            document_id: documentId,
+            chunk_index: i,
+            content: chunk.content,
+            page_number: chunk.pageNumber ?? null,
+            heading: chunk.heading ?? null,
+            token_count: chunk.tokenCount,
+            embedding: embeddings[i] ? `[${embeddings[i].join(",")}]` : null,
+          }))
+        )
+
+      if (chunkError) {
+        throw new Error(`Chunk insert failed: ${chunkError.message}`)
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any)
+      .from("documents")
+      .update({ status: "ready", page_count: extraction.pageCount })
+      .eq("id", documentId)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Unknown processing error"
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any)
+      .from("documents")
+      .update({ status: "failed", error_message: msg })
+      .eq("id", documentId)
+  }
 }
