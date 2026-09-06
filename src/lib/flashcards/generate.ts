@@ -24,10 +24,12 @@ export async function generateFlashcards(
         role: "system",
         content: `You are an expert flashcard generator for study materials. Generate exactly ${input.count} flashcards.
 
-Rules:
-- Each flashcard has a clear "front" (question/term) and "back" (answer/definition)
-- Front should be concise (1-2 sentences max)
-- Back should be clear and complete but not too long
+CRITICAL RULES:
+- You MUST respond in the SAME LANGUAGE as the source material. If the material is in Indonesian, generate ALL content in Indonesian. If in English, use English. Never mix languages.
+- Each flashcard MUST have both "front" and "back" fields
+- Both "front" and "back" MUST be non-empty strings. They can NEVER be null, empty, or undefined.
+- "front" is the question or term (concise, 1-2 sentences max)
+- "back" is the answer or definition (clear and complete but not too long)
 - Questions should test understanding, not just recall
 - Include a relevant topic for each card
 - Assign difficulty: ${input.difficulty}
@@ -45,5 +47,10 @@ Rules:
     throw new Error(result.error)
   }
 
-  return result.flashcards ?? []
+  // Sanitize: filter out cards with empty front or back
+  const flashcards = (result.flashcards ?? []).filter(
+    (c) => c.front && c.back && c.front.trim().length > 0 && c.back.trim().length > 0
+  )
+
+  return flashcards
 }

@@ -45,9 +45,15 @@ Question type: ${input.quiz_type}
 ${typeInstructions[input.quiz_type]}
 Difficulty: ${input.difficulty}
 
-Rules:
+CRITICAL RULES:
 - Questions must be based ONLY on the provided context
-- Each question must have a clear, unambiguous correct answer
+- You MUST respond in the SAME LANGUAGE as the source material. If the material is in Indonesian, generate ALL content in Indonesian. If in English, use English. Never mix languages.
+- Each question MUST have a clear, unambiguous correct answer
+- The "correct_answer" field MUST ALWAYS be a non-empty string. It can NEVER be null, empty, or undefined.
+- For multiple_choice: correct_answer must be exactly one of the options (e.g., "A", "B", "C", or "D")
+- For true_false: correct_answer must be exactly "True" or "False"
+- For short_answer: correct_answer must be a 1-3 word answer extracted from the material
+- For fill_blank: correct_answer must be the word(s) that fill the blank
 - Include an explanation for each correct answer
 - Assign a relevant topic to each question
 - Questions should test understanding, not just memorization
@@ -65,5 +71,10 @@ Rules:
     throw new Error(result.error)
   }
 
-  return result.questions ?? []
+  // Sanitize: filter out questions with missing correct_answer
+  const questions = (result.questions ?? []).filter(
+    (q) => q.question && q.correct_answer && String(q.correct_answer).trim().length > 0
+  )
+
+  return questions
 }
