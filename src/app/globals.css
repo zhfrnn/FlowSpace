@@ -237,6 +237,20 @@ button, a, input, select, textarea {
   font-size: inherit;
 }
 
+/* Flashcard 3D flip utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
 ::selection {
   background: rgba(34, 197, 94, 0.2);
   color: var(--color-text);

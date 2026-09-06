@@ -115,21 +115,29 @@ export async function submitQuizAttempt(
   const { supabase, userId } = await getSupabaseAndUser()
   if (!userId) return { error: "Not authenticated" }
 
-  // Get correct answers
+  // Get correct answers + options for text comparison
   const { data: questions } = await (supabase as any)
     .from("quiz_questions")
-    .select("id, correct_answer")
+    .select("id, correct_answer, options")
     .eq("quiz_id", quizId)
 
   if (!questions) return { error: "Failed to load questions" }
 
-  const questionMap = new Map<string, string>(
-    (questions as Array<{ id: string; correct_answer: string }>).map((q) => [q.id, q.correct_answer])
-  )
+  // Build correct answer TEXT (not letter) for comparison with user_answer
+  const correctAnswerMap = new Map<string, string>()
+  for (const q of questions as Array<{ id: string; correct_answer: string; options: unknown }>) {
+    const opts: string[] = Array.isArray(q.options) ? q.options : typeof q.options === "string" ? JSON.parse(q.options) : []
+    // Resolve letter → option text
+    if (opts.length > 0 && q.correct_answer.length === 1 && q.correct_answer >= "A" && q.correct_answer <= "D") {
+      correctAnswerMap.set(q.id, opts[q.correct_answer.charCodeAt(0) - 65] ?? q.correct_answer)
+    } else {
+      correctAnswerMap.set(q.id, q.correct_answer)
+    }
+  }
 
   const scoredAnswers = answers.map((a) => ({
     ...a,
-    is_correct: a.user_answer.toLowerCase().trim() === (questionMap.get(a.question_id) ?? "").toLowerCase().trim(),
+    is_correct: a.user_answer.toLowerCase().trim() === (correctAnswerMap.get(a.question_id) ?? "").toLowerCase().trim(),
   }))
 
   const score = scoredAnswers.filter((a) => a.is_correct).length
