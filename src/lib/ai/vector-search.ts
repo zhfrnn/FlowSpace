@@ -21,7 +21,25 @@ export async function searchRelevantChunks(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  // Try vector search first (requires embeddings)
+  // Step 1: Get document IDs for this subject
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: docs } = await (supabase as any)
+    .from("documents")
+    .select("id, file_name")
+    .eq("subject_id", subjectId)
+    .eq("user_id", user.id)
+    .eq("status", "ready")
+
+  if (!docs || docs.length === 0) return []
+
+  // Build the list of document IDs to search
+  let docIds = docs.map((d: { id: string }) => d.id)
+  if (documentIds && documentIds.length > 0) {
+    docIds = docIds.filter((id: string) => documentIds.includes(id))
+  }
+  if (docIds.length === 0) return []
+
+  // Step 2: Try vector search first (requires embeddings)
   try {
     const [embedding] = await geminiEmbed([query])
     if (embedding) {
@@ -37,7 +55,6 @@ export async function searchRelevantChunks(
 
       if (!error && data && data.length > 0) {
         let results = data as SearchResult[]
-        // Filter by document IDs if specified
         if (documentIds && documentIds.length > 0) {
           results = results.filter((r) => documentIds.includes(r.document_id))
         }
@@ -45,45 +62,32 @@ export async function searchRelevantChunks(
       }
     }
   } catch {
-    // Embedding failed, fall through to text search
+    // Embedding failed, fall through to plain chunk retrieval
   }
 
-  // Fallback: simple text search (works even without embeddings)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let queryBuilder = (supabase as any)
-    .from("document_chunks")
-    .select("id as chunk_id, content, heading, page_number, document_id, documents!inner(file_name)")
-    .eq("documents.subject_id", subjectId)
-    .eq("documents.user_id", user.id)
-    .eq("documents.status", "ready")
-
-  if (documentIds && documentIds.length > 0) {
-    queryBuilder = queryBuilder.in("document_id", documentIds)
-  }
-
-  // Use first 100 chars of query for ILIKE search
-  const searchTerm = query.slice(0, 100).replace(/[%_]/g, "\\$&")
-  const { data: fallbackData } = await queryBuilder
-    .ilike("content", `%${searchTerm}%`)
-    .limit(topK)
-
-  if (!fallbackData || fallbackData.length === 0) {
-    // Last resort: just get any chunks from the subject
+  // Step 3: Fallback — get chunks directly without embeddings
+  try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let lastResort = (supabase as any)
+    const { data: chunks } = await (supabase as any)
       .from("document_chunks")
-      .select("id as chunk_id, content, heading, page_number, document_id, documents!inner(file_name)")
-      .eq("documents.subject_id", subjectId)
-      .eq("documents.user_id", user.id)
-      .eq("documents.status", "ready")
+      .select("id as chunk_id, content, heading, page_number, document_id")
+      .in("document_id", docIds)
+      .order("chunk_index", { ascending: true })
+      .limit(topK)
 
-    if (documentIds && documentIds.length > 0) {
-      lastResort = lastResort.in("document_id", documentIds)
-    }
+    if (!chunks || chunks.length === 0) return []
 
-    const { data } = await lastResort.limit(topK)
-    return (data ?? []).map((r: any) => ({ ...r, similarity: 0 }))
+    // Attach file_name from the documents we already fetched
+    const docIdToName = new Map<string, string>(
+      docs.map((d: any) => [d.id, d.file_name ?? "unknown"])
+    )
+
+    return chunks.map((c: any) => ({
+      ...c,
+      file_name: docIdToName.get(c.document_id) ?? "unknown",
+      similarity: 0,
+    }))
+  } catch {
+    return []
   }
-
-  return fallbackData.map((r: any) => ({ ...r, similarity: 0 }))
 }
