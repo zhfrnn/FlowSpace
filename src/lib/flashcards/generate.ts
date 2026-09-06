@@ -1,15 +1,17 @@
 import { groqChatJSON } from "@/lib/ai/client"
-import { searchRelevantChunks } from "@/lib/ai/vector-search"
+import { searchRelevantChunks, type SearchDeps } from "@/lib/ai/vector-search"
 import type { GeneratedFlashcard, GenerateFlashcardInput } from "./types"
 
 export async function generateFlashcards(
-  input: GenerateFlashcardInput
+  input: GenerateFlashcardInput,
+  deps: SearchDeps
 ): Promise<GeneratedFlashcard[]> {
   const chunks = await searchRelevantChunks(
     `Generate ${input.count} flashcards about this material`,
     input.subject_id,
     10,
-    input.document_ids
+    input.document_ids,
+    deps
   )
 
   if (chunks.length === 0) {

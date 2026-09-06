@@ -48,7 +48,7 @@ export async function createFlashcards(input: GenerateFlashcardInput): Promise<{
 
   let generated
   try {
-    generated = await generateFlashcards(input)
+    generated = await generateFlashcards(input, { supabase, userId })
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to generate flashcards" }
   }

@@ -1,4 +1,3 @@
-import { createActionClient } from "@/lib/supabase/server"
 import { geminiEmbed } from "./embedding"
 
 export interface SearchResult {
@@ -11,24 +10,42 @@ export interface SearchResult {
   similarity: number
 }
 
+export interface SearchDeps {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any
+  userId: string
+}
+
 export async function searchRelevantChunks(
   query: string,
   subjectId: string,
   topK: number = 5,
-  documentIds?: string[]
+  documentIds?: string[],
+  deps?: SearchDeps
 ): Promise<SearchResult[]> {
-  const supabase = await createActionClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return []
+  // If no deps provided, cannot search
+  if (!deps?.supabase || !deps?.userId) {
+    console.error("[search] Missing supabase client or userId")
+    return []
+  }
+
+  const { supabase, userId } = deps
 
   // Step 1: Get document IDs for this subject
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: docs } = await (supabase as any)
+  console.log(`[search] Querying docs for subject=${subjectId} user=${userId}`)
+  const { data: docs, error: docsError } = await supabase
     .from("documents")
     .select("id, file_name")
     .eq("subject_id", subjectId)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("status", "ready")
+
+  if (docsError) {
+    console.error("[search] Docs query error:", docsError.message)
+    return []
+  }
+
+  console.log(`[search] Found ${docs?.length ?? 0} ready documents`)
 
   if (!docs || docs.length === 0) return []
 
@@ -45,35 +62,43 @@ export async function searchRelevantChunks(
     if (embedding) {
       const embeddingStr = `[${embedding.join(",")}]`
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any).rpc("search_document_chunks", {
+      const { data, error } = await supabase.rpc("search_document_chunks", {
         query_embedding: embeddingStr,
         match_subject_id: subjectId,
-        match_user_id: user.id,
+        match_user_id: userId,
         match_count: topK,
       })
 
       if (!error && data && data.length > 0) {
+        console.log(`[search] Vector search returned ${data.length} results`)
         let results = data as SearchResult[]
         if (documentIds && documentIds.length > 0) {
           results = results.filter((r) => documentIds.includes(r.document_id))
         }
         return results.slice(0, topK)
       }
+      console.log(`[search] Vector search returned 0 results (error: ${error?.message ?? "none"})`)
     }
-  } catch {
-    // Embedding failed, fall through to plain chunk retrieval
+  } catch (e) {
+    console.log("[search] Embedding failed:", e instanceof Error ? e.message : e)
   }
 
   // Step 3: Fallback — get chunks directly without embeddings
+  console.log(`[search] Fallback: querying chunks for docIds=${docIds.join(",")}`)
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { data: chunks } = await (supabase as any)
+    const { data: chunks, error: chunksError } = await supabase
       .from("document_chunks")
       .select("id as chunk_id, content, heading, page_number, document_id")
       .in("document_id", docIds)
       .order("chunk_index", { ascending: true })
       .limit(topK)
+
+    if (chunksError) {
+      console.error("[search] Chunks query error:", chunksError.message)
+      return []
+    }
+
+    console.log(`[search] Fallback returned ${chunks?.length ?? 0} chunks`)
 
     if (!chunks || chunks.length === 0) return []
 
@@ -87,7 +112,8 @@ export async function searchRelevantChunks(
       file_name: docIdToName.get(c.document_id) ?? "unknown",
       similarity: 0,
     }))
-  } catch {
+  } catch (e) {
+    console.error("[search] Fallback error:", e instanceof Error ? e.message : e)
     return []
   }
 }

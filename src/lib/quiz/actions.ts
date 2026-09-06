@@ -55,7 +55,7 @@ export async function createQuiz(input: GenerateQuizInput): Promise<{ quiz?: Qui
 
   let generatedQuestions
   try {
-    generatedQuestions = await generateQuizQuestions(input)
+    generatedQuestions = await generateQuizQuestions(input, { supabase, userId })
   } catch (err) {
     return { error: err instanceof Error ? err.message : "Failed to generate quiz" }
   }

@@ -1,5 +1,5 @@
 import { groqChatJSON } from "@/lib/ai/client"
-import { searchRelevantChunks } from "@/lib/ai/vector-search"
+import { searchRelevantChunks, type SearchDeps } from "@/lib/ai/vector-search"
 import type { GeneratedQuestion, GenerateQuizInput } from "./types"
 
 const QUESTION_COUNT_MAP: Record<number, number> = {
@@ -10,13 +10,15 @@ const QUESTION_COUNT_MAP: Record<number, number> = {
 }
 
 export async function generateQuizQuestions(
-  input: GenerateQuizInput
+  input: GenerateQuizInput,
+  deps: SearchDeps
 ): Promise<GeneratedQuestion[]> {
   const chunks = await searchRelevantChunks(
     `Generate ${input.question_count} ${input.quiz_type} questions about this material`,
     input.subject_id,
     10,
-    input.document_ids
+    input.document_ids,
+    deps
   )
 
   if (chunks.length === 0) {

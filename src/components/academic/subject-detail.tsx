@@ -64,7 +64,7 @@ export function SubjectDetail({
     [liveSummary.goals, subject.id]
   )
 
-  const hasDocuments = initialDocuments.length > 0
+  const hasDocuments = initialDocuments.some((d) => d.status === "ready")
 
   // If no documents and on quiz/flashcards tab, switch to materials
   const effectiveTab = (!hasDocuments && (activeTab === "quiz" || activeTab === "flashcards"))
