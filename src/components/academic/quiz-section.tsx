@@ -8,15 +8,17 @@ import { QuizPlayer } from "@/components/quiz/quiz-player"
 import { QuizResults } from "@/components/quiz/quiz-results"
 import { toast } from "sonner"
 import type { Quiz, QuizQuestion, QuizAnswer } from "@/lib/quiz/types"
+import type { Document } from "@/lib/documents/types"
 
 interface Props {
   subjectId: string
   initialQuizzes: Quiz[]
+  documents: Document[]
 }
 
 type View = "list" | "playing" | "results"
 
-export function QuizSection({ subjectId, initialQuizzes }: Props) {
+export function QuizSection({ subjectId, initialQuizzes, documents }: Props) {
   const [quizzes, setQuizzes] = useState(initialQuizzes)
   const [view, setView] = useState<View>("list")
   const [activeQuiz, setActiveQuiz] = useState<{ quiz: Quiz; questions: QuizQuestion[] } | null>(null)
@@ -118,7 +120,7 @@ export function QuizSection({ subjectId, initialQuizzes }: Props) {
 
       {/* Builder */}
       {showBuilder && (
-        <QuizBuilder subjectId={subjectId} onCreated={handleCreated} />
+        <QuizBuilder subjectId={subjectId} onCreated={handleCreated} documents={documents} />
       )}
 
       {/* Quiz list */}

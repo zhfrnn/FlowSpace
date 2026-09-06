@@ -168,10 +168,10 @@ export function SubjectDetail({
         <MaterialsSection subjectId={subject.id} initialDocuments={initialDocuments} />
       )}
       {effectiveTab === "quiz" && hasDocuments && (
-        <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} />
+        <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} documents={initialDocuments} />
       )}
       {effectiveTab === "flashcards" && hasDocuments && (
-        <FlashcardSection subjectId={subject.id} initialFlashcards={initialFlashcards} />
+        <FlashcardSection subjectId={subject.id} initialFlashcards={initialFlashcards} documents={initialDocuments} />
       )}
     </div>
   )

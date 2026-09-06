@@ -15,7 +15,8 @@ export async function generateQuizQuestions(
   const chunks = await searchRelevantChunks(
     `Generate ${input.question_count} ${input.quiz_type} questions about this material`,
     input.subject_id,
-    10
+    10,
+    input.document_ids
   )
 
   if (chunks.length === 0) {

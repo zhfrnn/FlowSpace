@@ -50,6 +50,7 @@ export interface GenerateQuizInput {
   mode: Quiz["mode"]
   question_count: number
   difficulty: string
+  document_ids?: string[]
 }
 
 export interface GeneratedQuestion {

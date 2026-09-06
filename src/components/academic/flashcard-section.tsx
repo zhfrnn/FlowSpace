@@ -1,34 +1,68 @@
 "use client"
 
 import { useState, useCallback } from "react"
-import { Sparkles, Play, Trash2, Layers, Loader2 } from "lucide-react"
+import { Sparkles, Play, Trash2, Layers, Loader2, FileText, CheckSquare, Square } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FlashcardPlayer } from "@/components/flashcards/flashcard-player"
 import { toast } from "sonner"
 import type { Flashcard } from "@/lib/flashcards/types"
+import type { Document } from "@/lib/documents/types"
 
 interface Props {
   subjectId: string
   initialFlashcards: Flashcard[]
+  documents: Document[]
 }
 
-export function FlashcardSection({ subjectId, initialFlashcards }: Props) {
+export function FlashcardSection({ subjectId, initialFlashcards, documents }: Props) {
   const [flashcards, setFlashcards] = useState(initialFlashcards)
   const [view, setView] = useState<"list" | "studying">("list")
   const [isGenerating, setIsGenerating] = useState(false)
   const [generateCount, setGenerateCount] = useState(10)
+  const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set())
 
   const dueCards = flashcards.filter(
     (c) => new Date(c.next_review) <= new Date()
   )
 
+  const readyDocs = documents.filter((d) => d.status === "ready")
+
+  const toggleDoc = (id: string) => {
+    setSelectedDocs((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) {
+        next.delete(id)
+      } else {
+        next.add(id)
+      }
+      return next
+    })
+  }
+
+  const toggleAll = () => {
+    if (selectedDocs.size === readyDocs.length) {
+      setSelectedDocs(new Set())
+    } else {
+      setSelectedDocs(new Set(readyDocs.map((d) => d.id)))
+    }
+  }
+
   const handleGenerate = useCallback(async () => {
     setIsGenerating(true)
     try {
+      const body: Record<string, unknown> = {
+        subject_id: subjectId,
+        count: generateCount,
+        difficulty: "medium",
+      }
+      if (selectedDocs.size > 0) {
+        body.document_ids = Array.from(selectedDocs)
+      }
+
       const res = await fetch("/api/ai/flashcards/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject_id: subjectId, count: generateCount, difficulty: "medium" }),
+        body: JSON.stringify(body),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -45,7 +79,7 @@ export function FlashcardSection({ subjectId, initialFlashcards }: Props) {
     } finally {
       setIsGenerating(false)
     }
-  }, [subjectId, generateCount])
+  }, [subjectId, generateCount, selectedDocs])
 
   const handleDeleteAll = useCallback(async () => {
     if (!confirm("Delete all flashcards for this subject?")) return
@@ -156,6 +190,45 @@ export function FlashcardSection({ subjectId, initialFlashcards }: Props) {
             </div>
           </div>
         </div>
+
+        {/* Document Selection */}
+        {readyDocs.length > 0 && (
+          <div className="space-y-1.5">
+            <label className="text-xs text-text-tertiary">Study Materials</label>
+            <div className="space-y-1">
+              <button
+                onClick={toggleAll}
+                className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-text-secondary hover:bg-border/30 transition-colors cursor-pointer text-left"
+              >
+                {selectedDocs.size === readyDocs.length ? (
+                  <CheckSquare className="w-4 h-4 text-primary-light shrink-0" />
+                ) : (
+                  <Square className="w-4 h-4 text-text-tertiary shrink-0" />
+                )}
+                <span className="font-medium">Select All</span>
+                <span className="text-text-tertiary ml-auto">({readyDocs.length})</span>
+              </button>
+              {readyDocs.map((doc) => (
+                <button
+                  key={doc.id}
+                  onClick={() => toggleDoc(doc.id)}
+                  className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-text-secondary hover:bg-border/30 transition-colors cursor-pointer text-left"
+                >
+                  {selectedDocs.has(doc.id) ? (
+                    <CheckSquare className="w-4 h-4 text-primary-light shrink-0" />
+                  ) : (
+                    <Square className="w-4 h-4 text-text-tertiary shrink-0" />
+                  )}
+                  <FileText className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                  <span className="truncate">{doc.file_name}</span>
+                </button>
+              ))}
+            </div>
+            <p className="text-[10px] text-text-tertiary">
+              {selectedDocs.size === 0 ? "All materials will be used" : `${selectedDocs.size} file(s) selected`}
+            </p>
+          </div>
+        )}
 
         <Button
           onClick={handleGenerate}

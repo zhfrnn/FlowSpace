@@ -24,6 +24,7 @@ export interface GenerateFlashcardInput {
   subject_id: string
   count: number
   difficulty: string
+  document_ids?: string[]
 }
 
 export interface GeneratedFlashcard {

@@ -8,7 +8,8 @@ export async function generateFlashcards(
   const chunks = await searchRelevantChunks(
     `Generate ${input.count} flashcards about this material`,
     input.subject_id,
-    10
+    10,
+    input.document_ids
   )
 
   if (chunks.length === 0) {
