@@ -1,4 +1,4 @@
-import { PDFParse } from "pdf-parse"
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs"
 
 export interface ExtractionResult {
   text: string
@@ -7,28 +7,30 @@ export interface ExtractionResult {
 }
 
 export async function extractTextFromPDF(buffer: Buffer): Promise<ExtractionResult> {
-  const parser = new PDFParse({ data: buffer })
-  const info = await parser.getInfo()
-  const pageCount = info?.total ?? 1
+  const data = new Uint8Array(buffer)
+  const doc = await pdfjsLib.getDocument({ data }).promise
 
-  const result = await parser.getText()
+  const pageCount = doc.numPages
   const pages: Array<{ pageNumber: number; text: string }> = []
 
-  if (result?.pages?.length) {
-    for (const page of result.pages) {
-      const text = page.text?.trim()
-      if (text) {
-        pages.push({ pageNumber: page.num, text })
-      }
+  for (let i = 1; i <= pageCount; i++) {
+    const page = await doc.getPage(i)
+    const content = await page.getTextContent()
+    const text = content.items
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((item: any) => (typeof item.str === "string" ? item.str : ""))
+      .join(" ")
+      .trim()
+
+    if (text) {
+      pages.push({ pageNumber: i, text })
     }
   }
 
-  if (pages.length === 0 && result?.text?.trim()) {
-    pages.push({ pageNumber: 1, text: result.text.trim() })
-  }
+  const fullText = pages.map((p) => p.text).join("\n\n")
 
   return {
-    text: result?.text ?? "",
+    text: fullText,
     pageCount,
     pages,
   }
