@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react"
+import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import type { QuizQuestion } from "@/lib/quiz/types"
 
@@ -11,28 +11,56 @@ interface Props {
   onComplete: (answers: Array<{ question_id: string; user_answer: string }>) => void
 }
 
+function getCorrectAnswerText(correctAnswer: string, options: string[]): string {
+  if (options.length > 0 && correctAnswer.length === 1 && correctAnswer >= "A" && correctAnswer <= "D") {
+    return options[correctAnswer.charCodeAt(0) - 65] ?? correctAnswer
+  }
+  return correctAnswer
+}
+
 export function QuizPlayer({ questions, mode, onComplete }: Props) {
   const [current, setCurrent] = useState(0)
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [showFeedback, setShowFeedback] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [shortAnswerChecked, setShortAnswerChecked] = useState(false)
 
   const question = questions[current]
   const selectedAnswer = answers[question?.id] ?? ""
-  const isCorrect = selectedAnswer.toLowerCase().trim() === question?.correct_answer.toLowerCase().trim()
+
+  const options: string[] = question?.options
+    ? typeof question.options === "string"
+      ? JSON.parse(question.options)
+      : question.options
+    : []
+
+  const correctText = question ? getCorrectAnswerText(question.correct_answer, options) : ""
+  const isCorrect = question
+    ? selectedAnswer.toLowerCase().trim() === correctText.toLowerCase().trim()
+    : false
+
+  const isShortAnswer = options.length === 0
 
   const handleSelect = (answer: string) => {
     if (isSubmitted) return
     setAnswers({ ...answers, [question.id]: answer })
-    if (mode === "practice") {
+    setShortAnswerChecked(false)
+    if (mode === "practice" && !isShortAnswer) {
       setShowFeedback(true)
     }
+  }
+
+  const handleCheckShortAnswer = () => {
+    if (!selectedAnswer.trim()) return
+    setShortAnswerChecked(true)
+    setShowFeedback(true)
   }
 
   const handleNext = () => {
     if (current < questions.length - 1) {
       setCurrent(current + 1)
       setShowFeedback(false)
+      setShortAnswerChecked(false)
     }
   }
 
@@ -40,6 +68,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
     if (current > 0) {
       setCurrent(current - 1)
       setShowFeedback(false)
+      setShortAnswerChecked(false)
     }
   }
 
@@ -53,12 +82,6 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
   }
 
   if (!question) return null
-
-  const options: string[] = question.options
-    ? typeof question.options === "string"
-      ? JSON.parse(question.options)
-      : question.options
-    : []
 
   const answeredCount = Object.keys(answers).length
 
@@ -91,21 +114,21 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
           <p className="text-text text-sm leading-relaxed">{question.question}</p>
         </div>
 
-        {/* Options */}
+        {/* Options (MC / TF) */}
         {options.length > 0 && (
           <div className="space-y-2 ml-8">
             {options.map((option, i) => {
               const letter = String.fromCharCode(65 + i)
-              const isSelected = selectedAnswer === letter || selectedAnswer === option
+              const isSelected = selectedAnswer === option || selectedAnswer === letter
               const isCorrectOption = mode === "practice" && showFeedback
-                ? option === question.correct_answer || letter === question.correct_answer
+                ? option === correctText || letter === question.correct_answer
                 : false
               const isWrong = mode === "practice" && showFeedback && isSelected && !isCorrect
 
               return (
                 <button
                   key={i}
-                  onClick={() => handleSelect(letter)}
+                  onClick={() => handleSelect(option)}
                   disabled={isSubmitted}
                   className={`w-full flex items-center gap-3 p-3 rounded-lg text-left text-sm transition-all cursor-pointer ${
                     isCorrectOption
@@ -136,26 +159,71 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
         )}
 
         {/* Short answer input */}
-        {options.length === 0 && (
-          <div className="ml-8">
+        {isShortAnswer && (
+          <div className="ml-8 space-y-2">
             <input
               type="text"
               value={selectedAnswer}
               onChange={(e) => handleSelect(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && mode === "practice") handleCheckShortAnswer() }}
               disabled={isSubmitted}
               placeholder="Type your answer..."
               className="w-full px-3 py-2 rounded-lg bg-border/10 border border-border text-text text-sm placeholder:text-text-tertiary focus:outline-none focus:border-primary-light/50"
             />
+            {mode === "practice" && !shortAnswerChecked && !isSubmitted && (
+              <Button
+                onClick={handleCheckShortAnswer}
+                disabled={!selectedAnswer.trim()}
+                variant="primary"
+                size="sm"
+                className="gap-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                Check Answer
+              </Button>
+            )}
           </div>
         )}
 
         {/* Feedback (practice mode) */}
-        {mode === "practice" && showFeedback && question.explanation && (
-          <div className="ml-8 p-3 rounded-lg bg-primary-light/5 border border-primary-light/20">
-            <p className="text-xs font-medium text-primary-light mb-1">
-              {isCorrect ? "Correct!" : "Incorrect"}
-            </p>
-            <p className="text-xs text-text-secondary leading-relaxed">{question.explanation}</p>
+        {mode === "practice" && showFeedback && (
+          <div className={`ml-8 p-4 rounded-xl border-2 transition-all ${
+            isCorrect
+              ? "bg-success/5 border-success/30"
+              : "bg-danger/5 border-danger/30"
+          }`}>
+            <div className="flex items-center gap-2 mb-2">
+              {isCorrect ? (
+                <>
+                  <div className="w-7 h-7 rounded-full bg-success flex items-center justify-center">
+                    <CheckCircle2 className="w-4 h-4 text-white" />
+                  </div>
+                  <span className="text-sm font-semibold text-success">Correct!</span>
+                </>
+              ) : (
+                <>
+                  <div className="w-7 h-7 rounded-full bg-danger flex items-center justify-center">
+                    <XCircle className="w-4 h-4 text-white" />
+                  </div>
+                  <span className="text-sm font-semibold text-danger">Incorrect</span>
+                </>
+              )}
+            </div>
+            {!isCorrect && (
+              <div className="mb-2 space-y-1">
+                <p className="text-xs text-danger">
+                  Your answer: <span className="font-medium">{selectedAnswer || "(no answer)"}</span>
+                </p>
+                <p className="text-xs text-success">
+                  Correct answer: <span className="font-medium">{correctText}</span>
+                </p>
+              </div>
+            )}
+            {question.explanation && (
+              <p className="text-xs text-text-secondary leading-relaxed mt-2 pt-2 border-t border-border/30">
+                {question.explanation}
+              </p>
+            )}
           </div>
         )}
       </div>

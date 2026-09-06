@@ -11,15 +11,22 @@ interface Props {
   onBack: () => void
 }
 
+function getCorrectAnswerText(correctAnswer: string, options: string[]): string {
+  if (options.length > 0 && correctAnswer.length === 1 && correctAnswer >= "A" && correctAnswer <= "D") {
+    return options[correctAnswer.charCodeAt(0) - 65] ?? correctAnswer
+  }
+  return correctAnswer
+}
+
 export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
   const score = answers.filter((a) => a.is_correct).length
   const percentage = Math.round((score / questions.length) * 100)
 
   const getGrade = () => {
-    if (percentage >= 90) return { label: "Excellent", color: "text-success" }
-    if (percentage >= 70) return { label: "Good", color: "text-primary-light" }
-    if (percentage >= 50) return { label: "Fair", color: "text-warning" }
-    return { label: "Needs Practice", color: "text-danger" }
+    if (percentage >= 90) return { label: "Excellent", color: "text-success", emoji: "🎉" }
+    if (percentage >= 70) return { label: "Good", color: "text-primary-light", emoji: "👍" }
+    if (percentage >= 50) return { label: "Fair", color: "text-warning", emoji: "📝" }
+    return { label: "Needs Practice", color: "text-danger", emoji: "💪" }
   }
 
   const grade = getGrade()
@@ -27,14 +34,27 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
   return (
     <div className="space-y-6">
       {/* Score */}
-      <div className="text-center space-y-2">
-        <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-card border-4 border-primary-light/20">
-          <span className="text-2xl font-bold text-text">{percentage}%</span>
+      <div className="text-center space-y-3">
+        <div className="text-4xl">{grade.emoji}</div>
+        <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-card border-4 border-primary-light/20">
+          <span className="text-3xl font-bold text-text">{percentage}%</span>
         </div>
-        <p className={`text-sm font-medium ${grade.color}`}>{grade.label}</p>
+        <p className={`text-sm font-semibold ${grade.color}`}>{grade.label}</p>
         <p className="text-xs text-text-tertiary">
           {score} of {questions.length} correct
         </p>
+      </div>
+
+      {/* Stats bar */}
+      <div className="flex gap-2 text-xs">
+        <div className="flex-1 p-2 rounded-lg bg-success/10 text-center">
+          <p className="font-semibold text-success">{score}</p>
+          <p className="text-text-tertiary">Correct</p>
+        </div>
+        <div className="flex-1 p-2 rounded-lg bg-danger/10 text-center">
+          <p className="font-semibold text-danger">{questions.length - score}</p>
+          <p className="text-text-tertiary">Incorrect</p>
+        </div>
       </div>
 
       {/* Review */}
@@ -44,33 +64,52 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
           const answer = answers.find((a) => a.question_id === q.id)
           const isCorrect = answer?.is_correct
 
+          const options: string[] = q.options
+            ? typeof q.options === "string"
+              ? JSON.parse(q.options)
+              : q.options
+            : []
+
+          const correctText = getCorrectAnswerText(q.correct_answer, options)
+          const userAnswer = answer?.user_answer || "(no answer)"
+
           return (
             <div
               key={q.id}
-              className={`p-3 rounded-lg border ${
+              className={`p-3 rounded-xl border-2 transition-all ${
                 isCorrect
                   ? "bg-success/5 border-success/20"
                   : "bg-danger/5 border-danger/20"
               }`}
             >
-              <div className="flex items-start gap-2">
-                {isCorrect ? (
-                  <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-                ) : (
-                  <XCircle className="w-4 h-4 text-danger shrink-0 mt-0.5" />
-                )}
-                <div className="space-y-1 min-w-0">
-                  <p className="text-xs text-text leading-relaxed">{q.question}</p>
-                  {!isCorrect && (
-                    <div className="text-xs space-y-0.5">
-                      <p className="text-danger">
-                        Your answer: {answer?.user_answer || "(no answer)"}
-                      </p>
-                      <p className="text-success">Correct: {q.correct_answer}</p>
-                    </div>
+              <div className="flex items-start gap-2.5">
+                <div className={`shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${
+                  isCorrect ? "bg-success" : "bg-danger"
+                }`}>
+                  {isCorrect ? (
+                    <CheckCircle2 className="w-3.5 h-3.5 text-white" />
+                  ) : (
+                    <XCircle className="w-3.5 h-3.5 text-white" />
                   )}
+                </div>
+                <div className="space-y-1.5 min-w-0 flex-1">
+                  <p className="text-xs font-medium text-text leading-relaxed">
+                    <span className="text-text-tertiary">Q{i + 1}.</span> {q.question}
+                  </p>
+                  <div className="text-xs space-y-0.5">
+                    <p className={isCorrect ? "text-success" : "text-danger"}>
+                      Your answer: <span className="font-medium">{userAnswer}</span>
+                    </p>
+                    {!isCorrect && (
+                      <p className="text-success">
+                        Correct answer: <span className="font-medium">{correctText}</span>
+                      </p>
+                    )}
+                  </div>
                   {q.explanation && (
-                    <p className="text-xs text-text-tertiary mt-1">{q.explanation}</p>
+                    <p className="text-xs text-text-tertiary mt-1 pt-1 border-t border-border/30">
+                      {q.explanation}
+                    </p>
                   )}
                 </div>
               </div>

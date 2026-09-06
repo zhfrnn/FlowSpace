@@ -51,11 +51,10 @@ export function QuizSection({ subjectId, initialQuizzes, documents }: Props) {
       return
     }
 
-    const scoredAnswers: QuizAnswer[] = answers.map((a) => ({
+    // Use the server-scored answers directly (is_correct already set by submitQuizAttempt)
+    const scoredAnswers: QuizAnswer[] = data.scored_answers ?? answers.map((a) => ({
       ...a,
-      is_correct: data.scored_answers?.find(
-        (sa: { question_id: string; is_correct: boolean }) => sa.question_id === a.question_id
-      )?.is_correct ?? false,
+      is_correct: false,
     }))
 
     setResults({ answers: scoredAnswers, questions: activeQuiz.questions })

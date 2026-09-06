@@ -21,16 +21,10 @@ export async function POST(
   const result = await submitQuizAttempt(id, answers)
   if (result.error) return NextResponse.json({ error: result.error }, { status: 500 })
 
-  // Return scored answers for instant feedback
-  const scoredAnswers = answers.map((a: { question_id: string; user_answer: string }) => ({
-    ...a,
-    is_correct: true, // Will be recalculated by client
-  }))
-
   return NextResponse.json({
     attempt: result.attempt,
     score: result.attempt?.score,
     total_questions: result.attempt?.total_questions,
-    scored_answers: scoredAnswers,
+    scored_answers: result.attempt?.answers ?? [],
   })
 }

@@ -28,23 +28,25 @@ export async function generateFlashcards(
 
 LANGUAGE: Respond in the SAME LANGUAGE as the source material. If Indonesian, use Indonesian. If English, use English. Never mix languages.
 
-OUTPUT FORMAT (strict JSON):
-Return { "flashcards": [...] } where each flashcard has EXACTLY these 4 fields:
-
+You MUST return valid JSON with this EXACT structure:
 {
-  "front": "question or term (1-2 sentences max)",
-  "back": "answer or definition (clear, complete, but concise)",
-  "topic": "topic name",
-  "difficulty": "${input.difficulty}"
+  "flashcards": [
+    {
+      "front": "Apa itu fotosintesis?",
+      "back": "Fotosintesis adalah proses tanaman mengubah cahaya matahari menjadi energi.",
+      "topic": "Biologi",
+      "difficulty": "medium"
+    }
+  ]
 }
 
-CRITICAL RULES:
-- Use EXACTLY these field names: "front", "back", "topic", "difficulty"
-- Do NOT use "question", "answer", "term", "definition" or any other field names
-- Both "front" and "back" MUST be non-empty strings with real content
-- "back" must contain the actual answer, not an empty string
-- "front" tests understanding, not just recall
-- Return valid JSON only`,
+FIELD RULES:
+- "front": The question or term. Concise, 1-2 sentences.
+- "back": The answer or definition. Must contain the actual answer with real content. NEVER empty.
+- "topic": A relevant topic name.
+- "difficulty": "${input.difficulty}"
+
+DO NOT use any other field names. Every flashcard MUST have all 4 fields with non-empty string values.`,
       },
       {
         role: "user",
