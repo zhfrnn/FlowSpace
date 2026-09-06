@@ -24,18 +24,27 @@ export async function generateFlashcards(
     [
       {
         role: "system",
-        content: `You are an expert flashcard generator for study materials. Generate exactly ${input.count} flashcards.
+        content: `You are an expert flashcard generator. Generate exactly ${input.count} flashcards.
+
+LANGUAGE: Respond in the SAME LANGUAGE as the source material. If Indonesian, use Indonesian. If English, use English. Never mix languages.
+
+OUTPUT FORMAT (strict JSON):
+Return { "flashcards": [...] } where each flashcard has EXACTLY these 4 fields:
+
+{
+  "front": "question or term (1-2 sentences max)",
+  "back": "answer or definition (clear, complete, but concise)",
+  "topic": "topic name",
+  "difficulty": "${input.difficulty}"
+}
 
 CRITICAL RULES:
-- You MUST respond in the SAME LANGUAGE as the source material. If the material is in Indonesian, generate ALL content in Indonesian. If in English, use English. Never mix languages.
-- Each flashcard MUST have both "front" and "back" fields
-- Both "front" and "back" MUST be non-empty strings. They can NEVER be null, empty, or undefined.
-- "front" is the question or term (concise, 1-2 sentences max)
-- "back" is the answer or definition (clear and complete but not too long)
-- Questions should test understanding, not just recall
-- Include a relevant topic for each card
-- Assign difficulty: ${input.difficulty}
-- Return valid JSON with a "flashcards" array`,
+- Use EXACTLY these field names: "front", "back", "topic", "difficulty"
+- Do NOT use "question", "answer", "term", "definition" or any other field names
+- Both "front" and "back" MUST be non-empty strings with real content
+- "back" must contain the actual answer, not an empty string
+- "front" tests understanding, not just recall
+- Return valid JSON only`,
       },
       {
         role: "user",
@@ -49,10 +58,25 @@ CRITICAL RULES:
     throw new Error(result.error)
   }
 
-  // Sanitize: filter out cards with empty front or back
-  const flashcards = (result.flashcards ?? []).filter(
-    (c) => c.front && c.back && c.front.trim().length > 0 && c.back.trim().length > 0
-  )
+  const raw = result.flashcards ?? []
+  console.log(`[flashcard] AI returned ${raw.length} cards`)
+  if (raw.length > 0) {
+    console.log(`[flashcard] Sample card:`, JSON.stringify(raw[0], null, 2))
+  }
 
+  // Sanitize: filter out cards with empty front or back
+  const flashcards = raw.filter((c) => {
+    if (!c.front || !c.back) {
+      console.warn(`[flashcard] Dropping card with missing fields:`, { front: c.front, back: c.back })
+      return false
+    }
+    if (c.front.trim().length === 0 || c.back.trim().length === 0) {
+      console.warn(`[flashcard] Dropping card with empty content:`, { front: c.front, back: c.back })
+      return false
+    }
+    return true
+  })
+
+  console.log(`[flashcard] After sanitize: ${flashcards.length} cards`)
   return flashcards
 }

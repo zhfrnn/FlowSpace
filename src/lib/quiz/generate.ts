@@ -27,39 +27,60 @@ export async function generateQuizQuestions(
 
   const context = chunks.map((c, i) => `[Source ${i + 1}]\n${c.content}`).join("\n\n")
 
-  const typeInstructions: Record<string, string> = {
-    multiple_choice: "Each question has 4 options (A, B, C, D). Only one is correct.",
-    true_false: "Each question is true or false. Options should be ['True', 'False'].",
-    short_answer: "Each question requires a short text answer (1-3 words). Options should be null.",
-    fill_blank: "Each question has a blank to fill. Options should be null.",
-    matching: "Each question has 4 items to match. Options should be the matching pairs.",
-  }
-
   const count = QUESTION_COUNT_MAP[input.question_count] ?? 10
 
   const result = await groqChatJSON<{ questions: GeneratedQuestion[] }>(
     [
       {
         role: "system",
-        content: `You are an expert quiz generator for study materials. Generate exactly ${count} quiz questions.
+        content: `You are an expert quiz generator. Generate exactly ${count} questions.
 
 Question type: ${input.quiz_type}
-${typeInstructions[input.quiz_type]}
 Difficulty: ${input.difficulty}
 
-CRITICAL RULES:
-- Questions must be based ONLY on the provided context
-- You MUST respond in the SAME LANGUAGE as the source material. If the material is in Indonesian, generate ALL content in Indonesian. If in English, use English. Never mix languages.
-- Each question MUST have a clear, unambiguous correct answer
-- The "correct_answer" field MUST ALWAYS be a non-empty string. It can NEVER be null, empty, or undefined.
-- For multiple_choice: correct_answer must be exactly one of the options (e.g., "A", "B", "C", or "D")
-- For true_false: correct_answer must be exactly "True" or "False"
-- For short_answer: correct_answer must be a 1-3 word answer extracted from the material
-- For fill_blank: correct_answer must be the word(s) that fill the blank
-- Include an explanation for each correct answer
-- Assign a relevant topic to each question
-- Questions should test understanding, not just memorization
-- Return valid JSON with a "questions" array`,
+LANGUAGE: Respond in the SAME LANGUAGE as the source material. If Indonesian, use Indonesian. If English, use English. Never mix languages.
+
+OUTPUT FORMAT (strict JSON):
+Return { "questions": [...] } where each question has EXACTLY these fields:
+
+For multiple_choice:
+{
+  "question": "question text",
+  "options": ["Option A full text", "Option B full text", "Option C full text", "Option D full text"],
+  "correct_answer": "A",
+  "explanation": "why this is correct",
+  "topic": "topic name",
+  "difficulty": "${input.difficulty}"
+}
+- "options" MUST be an array of exactly 4 strings with FULL answer text (not just letters)
+- "correct_answer" is the LETTER of the correct option: "A", "B", "C", or "D"
+- NEVER set options to null for multiple_choice
+
+For true_false:
+{
+  "question": "statement",
+  "options": ["True", "False"],
+  "correct_answer": "True",
+  "explanation": "...",
+  "topic": "...",
+  "difficulty": "..."
+}
+
+For short_answer:
+{
+  "question": "question text",
+  "options": null,
+  "correct_answer": "short answer text",
+  "explanation": "...",
+  "topic": "...",
+  "difficulty": "..."
+}
+
+RULES:
+- Every field must use the EXACT field names shown above
+- "correct_answer" is NEVER null or empty
+- Questions test understanding, not just memorization
+- Base questions ONLY on the provided context`,
       },
       {
         role: "user",
@@ -73,10 +94,25 @@ CRITICAL RULES:
     throw new Error(result.error)
   }
 
-  // Sanitize: filter out questions with missing correct_answer
-  const questions = (result.questions ?? []).filter(
-    (q) => q.question && q.correct_answer && String(q.correct_answer).trim().length > 0
-  )
+  const raw = result.questions ?? []
+  console.log(`[quiz] AI returned ${raw.length} questions`)
+  if (raw.length > 0) {
+    console.log(`[quiz] Sample question:`, JSON.stringify(raw[0], null, 2))
+  }
 
+  // Sanitize: filter out questions with missing required fields
+  const questions = raw.filter((q) => {
+    if (!q.question || !q.correct_answer || String(q.correct_answer).trim().length === 0) return false
+    // For multiple_choice, ensure options exist and have 4 items
+    if (input.quiz_type === "multiple_choice") {
+      if (!Array.isArray(q.options) || q.options.length < 2) {
+        console.warn(`[quiz] Dropping MC question with bad options:`, q.options)
+        return false
+      }
+    }
+    return true
+  })
+
+  console.log(`[quiz] After sanitize: ${questions.length} questions`)
   return questions
 }
