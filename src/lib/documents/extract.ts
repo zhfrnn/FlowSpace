@@ -1,4 +1,4 @@
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs"
+import { extractText } from "unpdf"
 
 export interface ExtractionResult {
   text: string
@@ -7,23 +7,19 @@ export interface ExtractionResult {
 }
 
 export async function extractTextFromPDF(buffer: Buffer): Promise<ExtractionResult> {
-  const data = new Uint8Array(buffer)
-  const doc = await pdfjsLib.getDocument({ data }).promise
+  const uint8Array = new Uint8Array(buffer)
+  const result = await extractText(uint8Array)
 
-  const pageCount = doc.numPages
+  const pageCount = result.totalPages ?? 1
   const pages: Array<{ pageNumber: number; text: string }> = []
 
-  for (let i = 1; i <= pageCount; i++) {
-    const page = await doc.getPage(i)
-    const content = await page.getTextContent()
-    const text = content.items
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((item: any) => (typeof item.str === "string" ? item.str : ""))
-      .join(" ")
-      .trim()
+  // unpdf returns text as string array (one per page) or combined string
+  const textContent = Array.isArray(result.text) ? result.text : [result.text ?? ""]
 
+  for (let i = 0; i < textContent.length; i++) {
+    const text = textContent[i]?.trim()
     if (text) {
-      pages.push({ pageNumber: i, text })
+      pages.push({ pageNumber: i + 1, text })
     }
   }
 

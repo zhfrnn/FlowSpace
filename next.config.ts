@@ -4,6 +4,9 @@ const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
 const nextConfig: NextConfig = {
 
+  // Don't bundle pdfjs-dist — let Node.js resolve it natively (avoids worker path issues)
+  serverExternalPackages: ["pdfjs-dist", "unpdf"],
+
   images: {
     remotePatterns: [
       {
