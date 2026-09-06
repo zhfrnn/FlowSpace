@@ -10,6 +10,54 @@ async function getSupabaseAndUser() {
   return { supabase, userId: user?.id ?? null }
 }
 
+// ponytail: stop words Indonesian + English, enough for quiz matching
+const STOP_WORDS = new Set([
+  "yang", "dan", "adalah", "ini", "itu", "dengan", "untuk", "pada", "dari",
+  "dalam", "tidak", "akan", "juga", "telah", "atau", "ke", "di", "hal",
+  "ia", "ya", "iya", "belum", "bisa", "harus", "karena", "sebagai", "antara",
+  "the", "a", "an", "is", "are", "was", "were", "be", "been", "being",
+  "have", "has", "had", "do", "does", "did", "will", "would", "could",
+  "should", "may", "might", "shall", "can", "to", "of", "in", "for",
+  "on", "with", "at", "by", "from", "as", "into", "about", "between",
+])
+
+function normalizeText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[°峣質,.!?;:()\-\/\\[\]{}"'`=+*~^|<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+function extractKeywords(text: string): string[] {
+  return normalizeText(text)
+    .split(" ")
+    .filter((w) => w.length > 1 && !STOP_WORDS.has(w))
+}
+
+export function isShortAnswerCorrect(userAnswer: string, correctAnswer: string): boolean {
+  const normalized = normalizeText(userAnswer)
+  const correctNormalized = normalizeText(correctAnswer)
+
+  // Exact match after normalization
+  if (normalized === correctNormalized) return true
+
+  // User answer is contained in correct answer (or vice versa)
+  if (correctNormalized.includes(normalized) && normalized.length >= 3) return true
+
+  // Keyword overlap: how many correct keywords appear in user answer
+  const correctKeywords = extractKeywords(correctAnswer)
+  const userKeywords = new Set(extractKeywords(userAnswer))
+
+  if (correctKeywords.length === 0) return false
+
+  const matched = correctKeywords.filter((kw) => userKeywords.has(kw)).length
+  const ratio = matched / correctKeywords.length
+
+  // ponytail: 50% keyword overlap threshold — lenient enough for partial answers
+  return ratio >= 0.5
+}
+
 export async function getQuizzesBySubject(subjectId: string): Promise<Quiz[]> {
   const { supabase, userId } = await getSupabaseAndUser()
   if (!userId) return []
@@ -125,8 +173,10 @@ export async function submitQuizAttempt(
 
   // Build correct answer TEXT (not letter) for comparison with user_answer
   const correctAnswerMap = new Map<string, string>()
+  const hasOptionsMap = new Map<string, boolean>()
   for (const q of questions as Array<{ id: string; correct_answer: string; options: unknown }>) {
     const opts: string[] = Array.isArray(q.options) ? q.options : typeof q.options === "string" ? JSON.parse(q.options) : []
+    hasOptionsMap.set(q.id, opts.length > 0)
     // Resolve letter → option text
     if (opts.length > 0 && q.correct_answer.length === 1 && q.correct_answer >= "A" && q.correct_answer <= "D") {
       correctAnswerMap.set(q.id, opts[q.correct_answer.charCodeAt(0) - 65] ?? q.correct_answer)
@@ -135,10 +185,15 @@ export async function submitQuizAttempt(
     }
   }
 
-  const scoredAnswers = answers.map((a) => ({
-    ...a,
-    is_correct: a.user_answer.toLowerCase().trim() === (correctAnswerMap.get(a.question_id) ?? "").toLowerCase().trim(),
-  }))
+  const scoredAnswers = answers.map((a) => {
+    const correct = correctAnswerMap.get(a.question_id) ?? ""
+    const isShort = !hasOptionsMap.get(a.question_id)
+    // short_answer: fuzzy keyword match; others: exact match
+    const isCorrect = isShort
+      ? isShortAnswerCorrect(a.user_answer, correct)
+      : a.user_answer.toLowerCase().trim() === correct.toLowerCase().trim()
+    return { ...a, is_correct: isCorrect }
+  })
 
   const score = scoredAnswers.filter((a) => a.is_correct).length
 

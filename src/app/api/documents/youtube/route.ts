@@ -16,18 +16,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "subjectId and url are required" }, { status: 400 })
   }
 
-  // Basic YouTube URL validation
-  const ytRegex = /^(https?:\/\/)?(www\.)?(youtube\.com\/watch\?v=|youtu\.be\/)[\w-]+/
+  // ponytail: broad YouTube URL regex — covers watch, short, embed, mobile
+  const ytRegex = /^(https?:\/\/)?(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[\w-]+/
   if (!ytRegex.test(url)) {
-    return NextResponse.json({ error: "Invalid YouTube URL" }, { status: 400 })
+    return NextResponse.json({ error: "URL YouTube tidak valid" }, { status: 400 })
   }
 
-  // Step 1: Fetch transcript
+  // Step 1: Fetch transcript + metadata
   let transcript
   try {
     transcript = await fetchYouTubeTranscript(url)
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Failed to fetch transcript"
+    const msg = err instanceof Error ? err.message : "Gagal mengambil transkrip"
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 
@@ -42,6 +42,8 @@ export async function POST(request: NextRequest) {
       file_type: "youtube",
       file_size: transcript.text.length,
       source_url: url,
+      thumbnail_url: transcript.thumbnail,
+      channel_name: transcript.channel,
       status: "processing",
     })
     .select("id")
@@ -49,7 +51,7 @@ export async function POST(request: NextRequest) {
 
   if (insertError || !doc) {
     return NextResponse.json(
-      { error: `Failed to create record: ${insertError?.message}` },
+      { error: `Gagal membuat catatan: ${insertError?.message}` },
       { status: 500 }
     )
   }
@@ -62,7 +64,7 @@ export async function POST(request: NextRequest) {
     try {
       embeddings = await geminiEmbed(chunks.map((c) => c.content))
     } catch {
-      // Non-fatal
+      console.warn("[youtube] Embedding gagal, chunks tetap disimpan tanpa vektor")
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,7 +89,7 @@ export async function POST(request: NextRequest) {
         .update({ status: "failed", error_message: `Chunk insert failed: ${chunkError.message}` })
         .eq("id", doc.id)
       return NextResponse.json(
-        { error: `Failed to save chunks: ${chunkError.message}` },
+        { error: `Gagal menyimpan chunk: ${chunkError.message}` },
         { status: 500 }
       )
     }
