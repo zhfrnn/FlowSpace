@@ -26,7 +26,7 @@ export async function generateFlashcards(
         role: "system",
         content: `You are an expert flashcard generator. Generate exactly ${input.count} flashcards.
 
-LANGUAGE: Respond in the SAME LANGUAGE as the source material. If Indonesian, use Indonesian. If English, use English. Never mix languages.
+LANGUAGE RULE (strict): Detect the dominant language of the context below. ALL output fields — front, back, topic — must be in that single language only. ZERO mixing: no English words in Indonesian content, no Indonesian words in English content.
 
 You MUST return valid JSON with this EXACT structure:
 {

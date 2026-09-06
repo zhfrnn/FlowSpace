@@ -38,7 +38,7 @@ export async function generateQuizQuestions(
 Question type: ${input.quiz_type}
 Difficulty: ${input.difficulty}
 
-LANGUAGE: Respond in the SAME LANGUAGE as the source material. If Indonesian, use Indonesian. If English, use English. Never mix languages.
+LANGUAGE RULE (strict): Detect the dominant language of the context below. ALL output fields — question, options, correct_answer, explanation, topic — must be in that single language only. ZERO mixing: no English words in Indonesian content, no Indonesian words in English content.
 
 OUTPUT FORMAT (strict JSON):
 Return { "questions": [...] } where each question has EXACTLY these fields:

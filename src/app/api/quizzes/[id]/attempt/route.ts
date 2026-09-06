@@ -25,6 +25,8 @@ export async function POST(
     attempt: result.attempt,
     score: result.attempt?.score,
     total_questions: result.attempt?.total_questions,
-    scored_answers: result.attempt?.answers ?? [],
+    scored_answers: typeof result.attempt?.answers === "string"
+      ? JSON.parse(result.attempt.answers)
+      : (result.attempt?.answers ?? []),
   })
 }
