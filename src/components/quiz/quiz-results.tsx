@@ -23,10 +23,10 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
   const percentage = Math.round((score / questions.length) * 100)
 
   const getGrade = () => {
-    if (percentage >= 90) return { label: "Sempurna!", color: "text-success" }
-    if (percentage >= 70) return { label: "Bagus", color: "text-primary-light" }
-    if (percentage >= 50) return { label: "Cukup", color: "text-warning" }
-    return { label: "Perlu Belajar Lagi", color: "text-danger" }
+    if (percentage >= 90) return { label: "Excellent!", color: "text-success" }
+    if (percentage >= 70) return { label: "Good", color: "text-primary-light" }
+    if (percentage >= 50) return { label: "Fair", color: "text-warning" }
+    return { label: "Needs Practice", color: "text-danger" }
   }
 
   const grade = getGrade()
@@ -40,7 +40,7 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
         </div>
         <p className={`text-sm font-semibold ${grade.color}`}>{grade.label}</p>
         <p className="text-xs text-text-tertiary">
-          {score} dari {questions.length} benar
+          {score} of {questions.length} correct
         </p>
       </div>
 
@@ -48,17 +48,17 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
       <div className="flex gap-2 text-xs">
         <div className="flex-1 p-2 rounded-lg bg-success/10 text-center">
           <p className="font-semibold text-success">{score}</p>
-          <p className="text-text-tertiary">Benar</p>
+          <p className="text-text-tertiary">Correct</p>
         </div>
         <div className="flex-1 p-2 rounded-lg bg-danger/10 text-center">
           <p className="font-semibold text-danger">{questions.length - score}</p>
-          <p className="text-text-tertiary">Salah</p>
+          <p className="text-text-tertiary">Incorrect</p>
         </div>
       </div>
 
       {/* Review */}
       <div className="space-y-3">
-        <p className="text-sm font-medium text-text">Review Jawaban</p>
+        <p className="text-sm font-medium text-text">Review Answers</p>
         {questions.map((q, i) => {
           const answer = answers.find((a) => a.question_id === q.id)
           const isCorrect = answer?.is_correct
@@ -97,11 +97,11 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
                   </p>
                   <div className="text-xs space-y-0.5">
                     <p className={isCorrect ? "text-success" : "text-danger"}>
-                      Jawaban Anda: <span className="font-medium">{userAnswer}</span>
+                      Your answer: <span className="font-medium">{userAnswer}</span>
                     </p>
                     {!isCorrect && (
                       <p className="text-success">
-                        Jawaban benar: <span className="font-medium">{correctText}</span>
+                        Correct answer: <span className="font-medium">{correctText}</span>
                       </p>
                     )}
                   </div>
@@ -120,11 +120,11 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
       {/* Actions */}
       <div className="flex gap-2">
         <Button onClick={onBack} variant="secondary" size="sm" className="flex-1">
-          Kembali
+          Back
         </Button>
         <Button onClick={onRetry} variant="primary" size="sm" className="flex-1 gap-1.5">
           <RotateCcw className="w-4 h-4" />
-          Coba Lagi
+          Try Again
         </Button>
       </div>
     </div>

@@ -1,11 +1,25 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { extractTextFromPDF } from "@/lib/documents/extract"
+import { extractText } from "@/lib/documents/extract"
 import { chunkText } from "@/lib/documents/chunk"
 import { geminiEmbed } from "@/lib/ai/embedding"
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024
-const ALLOWED_TYPES = ["application/pdf"]
+const ALLOWED_TYPES = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+]
+
+const FILE_LABELS: Record<string, string> = {
+  "application/pdf": "PDF",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PowerPoint",
+  "text/plain": "Text",
+}
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -32,7 +46,7 @@ export async function POST(request: NextRequest) {
 
   for (const file of files) {
     if (!ALLOWED_TYPES.includes(file.type)) {
-      errors.push({ file: file.name, error: "Only PDF files are allowed" })
+      errors.push({ file: file.name, error: "File type not supported" })
       continue
     }
     if (file.size > MAX_FILE_SIZE) {
@@ -76,7 +90,7 @@ export async function POST(request: NextRequest) {
 
     // Process synchronously within request lifecycle
     try {
-      const extraction = await extractTextFromPDF(buffer)
+      const extraction = await extractText(buffer, file.type)
       const chunks = chunkText(extraction.pages)
 
       if (chunks.length > 0) {

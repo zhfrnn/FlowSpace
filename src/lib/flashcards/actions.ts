@@ -50,9 +50,11 @@ export async function createFlashcards(input: GenerateFlashcardInput): Promise<{
   try {
     generated = await generateFlashcards(input, { supabase, userId })
   } catch (err) {
+    console.error(`[flashcard] createFlashcards error:`, err)
     return { error: err instanceof Error ? err.message : "Failed to generate flashcards" }
   }
 
+  console.log(`[flashcard] createFlashcards: ${generated.length} cards generated`)
   if (generated.length === 0) {
     return { error: "No flashcards could be generated" }
   }
@@ -72,6 +74,7 @@ export async function createFlashcards(input: GenerateFlashcardInput): Promise<{
         interval_days: 1,
         ease_factor: 2.5,
         review_count: 0,
+        source_doc_ids: input.document_ids ?? null,
       }))
     )
 
@@ -150,6 +153,26 @@ export async function deleteAllFlashcardsBySubject(subjectId: string): Promise<{
   const { error } = await (supabase as any)
     .from("flashcards")
     .delete()
+    .eq("user_id", userId)
+    .eq("subject_id", subjectId)
+
+  if (error) return { success: false, error: error.message }
+  return { success: true }
+}
+
+export async function resetFlashcardsBySubject(subjectId: string): Promise<{ success: boolean; error?: string }> {
+  const { supabase, userId } = await getSupabaseAndUser()
+  if (!userId) return { success: false, error: "Not authenticated" }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any)
+    .from("flashcards")
+    .update({
+      next_review: new Date().toISOString().split("T")[0],
+      ease_factor: 2.5,
+      review_count: 0,
+      source_doc_ids: null,
+    })
     .eq("user_id", userId)
     .eq("subject_id", subjectId)
 

@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   // ponytail: broad YouTube URL regex — covers watch, short, embed, mobile
   const ytRegex = /^(https?:\/\/)?(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[\w-]+/
   if (!ytRegex.test(url)) {
-    return NextResponse.json({ error: "URL YouTube tidak valid" }, { status: 400 })
+    return NextResponse.json({ error: "Invalid YouTube URL" }, { status: 400 })
   }
 
   // Step 1: Fetch transcript + metadata
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   try {
     transcript = await fetchYouTubeTranscript(url)
   } catch (err) {
-    const msg = err instanceof Error ? err.message : "Gagal mengambil transkrip"
+    const msg = err instanceof Error ? err.message : "Failed to fetch transcript"
     return NextResponse.json({ error: msg }, { status: 500 })
   }
 
@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
 
   if (insertError || !doc) {
     return NextResponse.json(
-      { error: `Gagal membuat catatan: ${insertError?.message}` },
+      { error: `Failed to create record: ${insertError?.message}` },
       { status: 500 }
     )
   }
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     try {
       embeddings = await geminiEmbed(chunks.map((c) => c.content))
     } catch {
-      console.warn("[youtube] Embedding gagal, chunks tetap disimpan tanpa vektor")
+      console.warn("[youtube] Embedding failed, chunks saved without vectors")
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
         .update({ status: "failed", error_message: `Chunk insert failed: ${chunkError.message}` })
         .eq("id", doc.id)
       return NextResponse.json(
-        { error: `Gagal menyimpan chunk: ${chunkError.message}` },
+        { error: `Failed to save chunks: ${chunkError.message}` },
         { status: 500 }
       )
     }

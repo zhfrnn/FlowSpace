@@ -5,13 +5,23 @@ import { Upload, FileText, X, Loader2, Link, Video } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 
+const ALLOWED_MIME_TYPES = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "text/plain",
+]
+
+const ACCEPT_EXT = ".pdf,.docx,.xlsx,.pptx,.txt"
+
 interface Props {
   subjectId: string
   onUploaded: () => void
 }
 
 export function DocumentUpload({ subjectId, onUploaded }: Props) {
-  const [mode, setMode] = useState<"pdf" | "youtube">("pdf")
+  const [mode, setMode] = useState<"file" | "youtube">("file")
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
@@ -19,17 +29,17 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const handleFiles = useCallback((files: FileList | File[]) => {
-    const pdfs = Array.from(files).filter((f) => f.type === "application/pdf")
-    if (pdfs.length === 0) {
-      toast.error("Only PDF files are allowed")
+    const supported = Array.from(files).filter((f) => ALLOWED_MIME_TYPES.includes(f.type))
+    if (supported.length === 0) {
+      toast.error("Only PDF, Word, Excel, PowerPoint, and Text files are allowed")
       return
     }
-    const oversized = pdfs.filter((f) => f.size > 10 * 1024 * 1024)
+    const oversized = supported.filter((f) => f.size > 10 * 1024 * 1024)
     if (oversized.length > 0) {
       toast.error(`${oversized.length} file(s) exceed 10MB limit`)
       return
     }
-    setSelectedFiles((prev) => [...prev, ...pdfs])
+    setSelectedFiles((prev) => [...prev, ...supported])
   }, [])
 
   const removeFile = (index: number) => {
@@ -110,15 +120,15 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
       {/* Mode Toggle */}
       <div className="flex gap-1 p-1 rounded-lg bg-border/30">
         <button
-          onClick={() => setMode("pdf")}
+          onClick={() => setMode("file")}
           className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors cursor-pointer ${
-            mode === "pdf"
+            mode === "file"
               ? "bg-card text-text shadow-sm"
               : "text-text-tertiary hover:text-text-secondary"
           }`}
         >
           <FileText className="w-4 h-4" />
-          PDF
+          File
         </button>
         <button
           onClick={() => setMode("youtube")}
@@ -133,7 +143,7 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
         </button>
       </div>
 
-      {mode === "pdf" ? (
+      {mode === "file" ? (
         <>
           <div
             onDragOver={(e) => { e.preventDefault(); setIsDragging(true) }}
@@ -152,15 +162,15 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
           >
             <Upload className="w-8 h-8 text-text-tertiary" />
             <p className="text-sm text-text-secondary">
-              Drop PDFs here or <span className="text-primary-light font-medium">browse</span>
+              Drop files here or <span className="text-primary-light font-medium">browse</span>
             </p>
-            <p className="text-xs text-text-tertiary">Maximum 10MB per file</p>
+            <p className="text-xs text-text-tertiary">PDF, Word, Excel, PowerPoint, Text (max 10MB)</p>
           </div>
 
           <input
             ref={inputRef}
             type="file"
-            accept="application/pdf"
+            accept={ACCEPT_EXT}
             multiple
             className="hidden"
             onChange={(e) => {

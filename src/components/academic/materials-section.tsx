@@ -55,15 +55,15 @@ export function MaterialsSection({ subjectId, initialDocuments }: Props) {
             <Sparkles className="w-6 h-6 text-accent" />
           </div>
           <div>
-            <p className="text-sm font-medium text-text">Mulai dengan upload materi</p>
+            <p className="text-sm font-medium text-text">Upload study materials</p>
             <p className="text-xs text-text-secondary mt-1">
-              Upload PDF atau paste link YouTube untuk mengaktifkan fitur Quiz dan Flashcards.
+              Upload PDFs, Word docs, Excel sheets, PowerPoint, text files, or paste YouTube links to enable Quiz and Flashcards.
             </p>
           </div>
-          <div className="flex items-center justify-center gap-6 text-xs text-text-tertiary">
+          <div className="flex items-center justify-center gap-4 text-xs text-text-tertiary flex-wrap">
             <span className="flex items-center gap-1.5">
               <BookOpen className="w-3.5 h-3.5" />
-              PDF Dokumen
+              PDF / Word / Text
             </span>
             <span className="flex items-center gap-1.5">
               <Video className="w-3.5 h-3.5" />

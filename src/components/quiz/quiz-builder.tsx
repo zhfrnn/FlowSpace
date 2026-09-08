@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Loader2, Sparkles, FileText, CheckSquare, Square } from "lucide-react"
+import { Loader2, Sparkles, FileText, CheckSquare, Square, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import type { GenerateQuizInput } from "@/lib/quiz/types"
@@ -25,6 +25,7 @@ const COUNTS = [5, 10, 15, 20] as const
 export function QuizBuilder({ subjectId, onCreated, documents }: Props) {
   const [isGenerating, setIsGenerating] = useState(false)
   const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set())
+  const [showOldDocs, setShowOldDocs] = useState(false)
   const [config, setConfig] = useState<GenerateQuizInput>({
     subject_id: subjectId,
     quiz_type: "multiple_choice",
@@ -34,6 +35,10 @@ export function QuizBuilder({ subjectId, onCreated, documents }: Props) {
   })
 
   const readyDocs = documents.filter((d) => d.status === "ready")
+  const sortedDocs = [...readyDocs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000
+  const newDocs = sortedDocs.filter((d) => new Date(d.created_at).getTime() > cutoff)
+  const oldDocs = sortedDocs.filter((d) => new Date(d.created_at).getTime() <= cutoff)
 
   const toggleDoc = (id: string) => {
     setSelectedDocs((prev) => {
@@ -186,7 +191,7 @@ export function QuizBuilder({ subjectId, onCreated, documents }: Props) {
               <span className="font-medium">Select All</span>
               <span className="text-text-tertiary ml-auto">({readyDocs.length})</span>
             </button>
-            {readyDocs.map((doc) => (
+            {newDocs.map((doc) => (
               <button
                 key={doc.id}
                 onClick={() => toggleDoc(doc.id)}
@@ -201,6 +206,36 @@ export function QuizBuilder({ subjectId, onCreated, documents }: Props) {
                 <span className="truncate">{doc.file_name}</span>
               </button>
             ))}
+            {oldDocs.length > 0 && (
+              <div className="mt-2">
+                <button
+                  onClick={() => setShowOldDocs(!showOldDocs)}
+                  className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-text-tertiary hover:bg-border/30 transition-colors cursor-pointer text-left"
+                >
+                  <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showOldDocs ? "rotate-180" : ""}`} />
+                  <span>Previous files ({oldDocs.length})</span>
+                </button>
+                {showOldDocs && (
+                  <div className="space-y-1 mt-1">
+                    {oldDocs.map((doc) => (
+                      <button
+                        key={doc.id}
+                        onClick={() => toggleDoc(doc.id)}
+                        className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-text-secondary hover:bg-border/30 transition-colors cursor-pointer text-left"
+                      >
+                        {selectedDocs.has(doc.id) ? (
+                          <CheckSquare className="w-4 h-4 text-primary-light shrink-0" />
+                        ) : (
+                          <Square className="w-4 h-4 text-text-tertiary shrink-0" />
+                        )}
+                        <FileText className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                        <span className="truncate">{doc.file_name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <p className="text-[10px] text-text-tertiary">
             {selectedDocs.size === 0 ? "All materials will be used" : `${selectedDocs.size} file(s) selected`}

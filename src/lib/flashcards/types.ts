@@ -10,6 +10,7 @@ export interface Flashcard {
   interval_days: number
   ease_factor: number
   review_count: number
+  source_doc_ids: string[] | null
   created_at: string
 }
 

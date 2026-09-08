@@ -57,13 +57,17 @@ DO NOT use any other field names. Every flashcard MUST have all 4 fields with no
   )
 
   if ("error" in result) {
+    console.error(`[flashcard] Groq error:`, result.error)
     throw new Error(result.error)
   }
 
   const raw = result.flashcards ?? []
-  console.log(`[flashcard] AI returned ${raw.length} cards`)
+  console.log(`[flashcard] Groq returned, keys: ${Object.keys(result).join(", ")}`)
+  console.log(`[flashcard] Raw flashcards count: ${raw.length}`)
   if (raw.length > 0) {
     console.log(`[flashcard] Sample card:`, JSON.stringify(raw[0], null, 2))
+  } else {
+    console.warn(`[flashcard] Groq returned no flashcards. Full response:`, JSON.stringify(result).slice(0, 500))
   }
 
   // Sanitize: filter out cards with empty front or back

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { FileText, Trash2, Calendar, Hash, Play } from "lucide-react"
+import { FileText, Trash2, Calendar, Hash, Play, FileSpreadsheet, Presentation, FileType } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { DocumentStatus } from "./document-status"
 import { toast } from "sonner"
@@ -46,12 +46,21 @@ export function DocumentList({ documents, onRefresh }: Props) {
     return `${(bytes / (1024 * 1024)).toFixed(1)}MB`
   }
 
+  const getFileIcon = (fileType: string | null) => {
+    if (!fileType) return { icon: FileText, color: "text-primary-light" }
+    if (fileType.includes("spreadsheet") || fileType.includes("excel")) return { icon: FileSpreadsheet, color: "text-emerald-500" }
+    if (fileType.includes("presentation") || fileType.includes("powerpoint")) return { icon: Presentation, color: "text-orange-500" }
+    if (fileType.includes("wordprocessing") || fileType.includes("word")) return { icon: FileType, color: "text-blue-500" }
+    if (fileType === "text/plain") return { icon: FileText, color: "text-text-tertiary" }
+    return { icon: FileText, color: "text-primary-light" }
+  }
+
   if (documents.length === 0) {
     return (
       <div className="text-center py-8">
         <FileText className="w-10 h-10 text-text-tertiary mx-auto mb-3" />
         <p className="text-sm text-text-secondary">No materials uploaded yet</p>
-        <p className="text-xs text-text-tertiary mt-1">Upload PDFs to get started</p>
+        <p className="text-xs text-text-tertiary mt-1">Upload files or YouTube videos to get started</p>
       </div>
     )
   }
@@ -72,7 +81,10 @@ export function DocumentList({ documents, onRefresh }: Props) {
             </div>
           ) : (
             <div className="w-9 h-9 rounded-lg bg-primary-light/10 flex items-center justify-center shrink-0">
-              <FileText className="w-4.5 h-4.5 text-primary-light" />
+              {(() => {
+                const { icon: Icon, color } = getFileIcon(doc.file_type)
+                return <Icon className={`w-4.5 h-4.5 ${color}`} />
+              })()}
             </div>
           )}
 

@@ -346,7 +346,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
           </div>
           {isEditing && (
             <div className="space-y-1.5">
-              <Label htmlFor="exam-score">Score (hasil)</Label>
+              <Label htmlFor="exam-score">Score</Label>
               <Input id="exam-score" type="number" min="0" max="1000" value={score} onChange={(e) => setScore(e.target.value)} placeholder="e.g. 650" />
             </div>
           )}

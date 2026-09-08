@@ -75,7 +75,8 @@ export async function searchRelevantChunks(
         if (documentIds && documentIds.length > 0) {
           results = results.filter((r) => documentIds.includes(r.document_id))
         }
-        return results.slice(0, topK)
+        if (results.length > 0) return results.slice(0, topK)
+        console.log(`[search] Vector results filtered out by documentIds, falling through to fallback`)
       }
       console.log(`[search] Vector search returned 0 results (error: ${error?.message ?? "none"})`)
     }
@@ -88,7 +89,7 @@ export async function searchRelevantChunks(
   try {
     const { data: chunks, error: chunksError } = await supabase
       .from("document_chunks")
-      .select("id as chunk_id, content, heading, page_number, document_id")
+      .select("id, content, heading, page_number, document_id")
       .in("document_id", docIds)
       .order("chunk_index", { ascending: true })
       .limit(topK)
@@ -108,7 +109,11 @@ export async function searchRelevantChunks(
     )
 
     return chunks.map((c: any) => ({
-      ...c,
+      chunk_id: c.id,
+      content: c.content,
+      heading: c.heading,
+      page_number: c.page_number,
+      document_id: c.document_id,
       file_name: docIdToName.get(c.document_id) ?? "unknown",
       similarity: 0,
     }))

@@ -160,7 +160,7 @@ function GoalCard({ goal, stats, now, onEdit, onDelete, onCommit }: {
             <p className="text-[11px] text-text-tertiary">
               {goal.subject_id
                 ? (stats.total === 0
-                    ? "Belum ada assignments untuk subject ini. Progress dimulai setelah kamu menambahkan."
+                    ? "No assignments yet for this subject. Progress starts after you add some."
                     : `${stats.done}/${stats.total} assignments done`)
                 : `From ${Math.round(goal.target_minutes! / 60)}h of study sessions`}
             </p>

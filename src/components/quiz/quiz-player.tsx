@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react"
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { isShortAnswerCorrect } from "@/lib/quiz/actions"
+import { isShortAnswerCorrect } from "@/lib/quiz/compare"
 import type { QuizQuestion } from "@/lib/quiz/types"
 
 interface Props {
@@ -179,7 +179,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
               onChange={(e) => handleSelect(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && mode === "practice") handleCheckShortAnswer() }}
               disabled={isSubmitted}
-              placeholder="Ketik jawaban Anda..."
+              placeholder="Type your answer..."
               className="w-full px-3 py-2 rounded-lg bg-border/10 border border-border text-text text-sm placeholder:text-text-tertiary focus:outline-none focus:border-primary-light/50"
             />
             {mode === "practice" && !shortAnswerChecked && !isSubmitted && (
@@ -191,7 +191,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
                 className="gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
-                Cek Jawaban
+                Check Answer
               </Button>
             )}
           </div>
@@ -210,24 +210,24 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
                   <div className="w-7 h-7 rounded-full bg-success flex items-center justify-center">
                     <CheckCircle2 className="w-4 h-4 text-white" />
                   </div>
-                  <span className="text-sm font-semibold text-success">Benar!</span>
+                  <span className="text-sm font-semibold text-success">Correct!</span>
                 </>
               ) : (
                 <>
                   <div className="w-7 h-7 rounded-full bg-danger flex items-center justify-center">
                     <XCircle className="w-4 h-4 text-white" />
                   </div>
-                  <span className="text-sm font-semibold text-danger">Salah</span>
+                  <span className="text-sm font-semibold text-danger">Incorrect</span>
                 </>
               )}
             </div>
             {!isCorrect && (
               <div className="mb-2 space-y-1">
                 <p className="text-xs text-danger">
-                  Jawaban Anda: <span className="font-medium">{selectedAnswer || "(tidak dijawab)"}</span>
+                  Your answer: <span className="font-medium">{selectedAnswer || "(no answer)"}</span>
                 </p>
                 <p className="text-xs text-success">
-                  Jawaban benar: <span className="font-medium">{correctText}</span>
+                  Correct answer: <span className="font-medium">{correctText}</span>
                 </p>
               </div>
             )}
@@ -250,7 +250,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
           className="gap-1.5"
         >
           <ArrowLeft className="w-4 h-4" />
-          Sebelumnya
+          Previous
         </Button>
 
         {current === shuffled.length - 1 ? (
@@ -260,7 +260,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
             variant="primary"
             size="sm"
           >
-            Selesai
+            Submit
           </Button>
         ) : (
           <Button
@@ -269,7 +269,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
             size="sm"
             className="gap-1.5"
           >
-            Selanjutnya
+            Next
             <ArrowRight className="w-4 h-4" />
           </Button>
         )}
