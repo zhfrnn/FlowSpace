@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Progress } from "@/components/ui/progress"
 import { ExamDialog } from "@/components/academic/academic-dialogs"
 import { queryKeys } from "@/lib/query/keys"
-import { cn, parseDateOnly, formatDateTime, formatDateShort } from "@/lib/utils"
+import { cn, parseDateOnly, formatDateShort } from "@/lib/utils"
 import type { Exam, Subject } from "@/types/database"
 
 const readinessConfig = {
@@ -101,7 +101,13 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
                   </div>
 
                   <div className="flex items-center gap-3 text-xs text-text-tertiary">
-                    <span className="flex items-center gap-1"><Calendar className="w-3.5 h-3.5" /> {exam.exam_date.includes("T") && exam.exam_date.length > 10 ? formatDateTime(exam.exam_date) : formatDateShort(parseDateOnly(exam.exam_date).toISOString())}</span>
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5" />
+                      {formatDateShort(parseDateOnly(exam.exam_date).toISOString())}
+                      {exam.start_time && (
+                        <span className="ml-1">{exam.start_time.slice(0, 5)}{exam.end_time ? ` - ${exam.end_time.slice(0, 5)}` : ""}</span>
+                      )}
+                    </span>
                     <span className={cn("flex items-center gap-1 font-medium", passed ? "text-red-400" : daysLeft <= 7 ? "text-amber-400" : "text-text-tertiary")}>
                       <Timer className="w-3.5 h-3.5" /> {passed ? "Passed" : `${daysLeft} days left`}
                     </span>

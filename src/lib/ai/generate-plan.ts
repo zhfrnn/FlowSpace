@@ -46,7 +46,15 @@ interface GoalForAI {
   subject_name: string | null
 }
 
-function buildSystemPrompt(counts: { tasks: number; exams: number; assignments: number; goals: number }): string {
+interface ClassForAI {
+  subject: string
+  day_of_week: number
+  start_time: string
+  end_time: string
+  room?: string
+}
+
+function buildSystemPrompt(counts: { tasks: number; exams: number; assignments: number; goals: number }, classSchedule: ClassForAI[]): string {
   const { tasks: taskCount, exams: examCount, assignments: assignmentCount, goals: goalCount } = counts
 
   let indexGuide = `There are ${taskCount} tasks (indices 0 to ${taskCount - 1}).`
@@ -64,23 +72,37 @@ function buildSystemPrompt(counts: { tasks: number; exams: number; assignments: 
     indexGuide += `\n${goalCount} study goals (indices ${offset} to ${offset + goalCount - 1}).`
   }
 
+  const today = new Date().getDay() === 0 ? 6 : new Date().getDay() - 1
+  const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+  const todayClasses = classSchedule.filter((c) => c.day_of_week === today)
+
+  let classInfo = ""
+  if (todayClasses.length > 0) {
+    classInfo = `\n\nTODAY'S CLASSES (DO NOT SCHEDULE OVER THESE HOURS):
+${todayClasses.map((c) => `- ${c.subject}: ${c.start_time.slice(0, 5)} - ${c.end_time.slice(0, 5)}${c.room ? ` (${c.room})` : ""}`).join("\n")}
+
+These time slots are BLOCKED. Schedule items BEFORE class, AFTER class, or in gaps between classes.`
+  }
+
   return `You are a professional productivity planner. Create a detailed daily schedule.
 
 Time blocks:
-- Morning (09:00 – 12:00) — best for high-priority deep work
-- Afternoon (13:00 – 17:00) — good for medium-priority tasks
-- Evening (19:00 – 22:00) — light tasks, review, planning
+- Morning (09:00 - 12:00) -- best for high-priority deep work
+- Afternoon (13:00 - 17:00) -- good for medium-priority tasks
+- Evening (19:00 - 22:00) -- light tasks, review, planning
 
 Rules:
 1. Put urgent/high priority tasks in Morning if possible
 2. Distribute tasks evenly across blocks
-3. Respect due dates — items due sooner get priority
+3. Respect due dates -- items due sooner get priority
 4. Estimate realistic duration in minutes for each item
 5. Schedule study/review sessions before upcoming exams
-6. Exams within 3 days get highest priority — add dedicated study blocks
+6. Exams within 3 days get highest priority -- add dedicated study blocks
 7. Consider readiness_level: "low" needs more study time, "high" needs less
 8. Assignments with due dates should be scheduled before their deadline
 9. Study goals should be spread across the day for consistent progress
+10. NEVER schedule during class hours -- treat them as unavailable
+${classInfo}
 
 CRITICAL: Use exact 0-based indices (0, 1, 2, ...). Do NOT make up IDs.
 
@@ -132,7 +154,7 @@ function buildUserContent(
     .map((e, i) => {
       const examDate = new Date(e.exam_date)
       const daysUntil = Math.ceil((examDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-      return `${offset + i}. [Exam] ${e.title}${e.subject_name ? ` (${e.subject_name})` : ""} — date: ${e.exam_date} (${daysUntil} days away), readiness: ${e.readiness_level}${e.target_score ? `, target: ${e.target_score}` : ""}`
+      return `${offset + i}. [Exam] ${e.title}${e.subject_name ? ` (${e.subject_name})` : ""} -- date: ${e.exam_date} (${daysUntil} days away), readiness: ${e.readiness_level}${e.target_score ? `, target: ${e.target_score}` : ""}`
     })
     .join("\n")
   offset += exams.length
@@ -140,7 +162,7 @@ function buildUserContent(
   const assignmentList = assignments
     .map((a, i) => {
       const dueStr = a.due_date ? new Date(a.due_date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "no date"
-      return `${offset + i}. [Assignment] ${a.title}${a.subject_name ? ` (${a.subject_name})` : ""} — due: ${dueStr} (priority: ${a.priority})`
+      return `${offset + i}. [Assignment] ${a.title}${a.subject_name ? ` (${a.subject_name})` : ""} -- due: ${dueStr} (priority: ${a.priority})`
     })
     .join("\n")
   offset += assignments.length
@@ -148,7 +170,7 @@ function buildUserContent(
   const goalList = goals
     .map((g, i) => {
       const targetStr = g.target_date ? new Date(g.target_date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "ongoing"
-      return `${offset + i}. [Goal] ${g.title}${g.subject_name ? ` (${g.subject_name})` : ""} — target: ${targetStr}`
+      return `${offset + i}. [Goal] ${g.title}${g.subject_name ? ` (${g.subject_name})` : ""} -- target: ${targetStr}`
     })
     .join("\n")
 
@@ -173,7 +195,6 @@ function resolveScheduleItems(
   for (const item of raw) {
     const idx = Number(item.index)
 
-    // Tasks
     if (idx < tasks.length) {
       items.push({
         taskId: tasks[idx].id,
@@ -183,7 +204,6 @@ function resolveScheduleItems(
       continue
     }
 
-    // Exams
     const examOffset = tasks.length
     if (idx >= examOffset && idx < examOffset + exams.length) {
       const exam = exams[idx - examOffset]
@@ -197,7 +217,6 @@ function resolveScheduleItems(
       continue
     }
 
-    // Assignments
     const assignmentOffset = examOffset + exams.length
     if (idx >= assignmentOffset && idx < assignmentOffset + assignments.length) {
       const assignment = assignments[idx - assignmentOffset]
@@ -211,7 +230,6 @@ function resolveScheduleItems(
       continue
     }
 
-    // Goals
     const goalOffset = assignmentOffset + assignments.length
     if (idx >= goalOffset && idx < goalOffset + goals.length) {
       const goal = goals[idx - goalOffset]
@@ -240,7 +258,8 @@ export async function generatePlan(
   tasks: TaskForAI[],
   exams: ExamForAI[] = [],
   assignments: AssignmentForAI[] = [],
-  goals: GoalForAI[] = []
+  goals: GoalForAI[] = [],
+  classSchedule: ClassForAI[] = []
 ): Promise<{ error?: string; schedule?: AIBlock[] }> {
   if (tasks.length === 0 && exams.length === 0 && assignments.length === 0 && goals.length === 0) {
     return { error: "No items to schedule" }
@@ -248,7 +267,7 @@ export async function generatePlan(
 
   const parsed = await groqChatJSON<RawScheduleResponse>(
     [
-      { role: "system", content: buildSystemPrompt({ tasks: tasks.length, exams: exams.length, assignments: assignments.length, goals: goals.length }) },
+      { role: "system", content: buildSystemPrompt({ tasks: tasks.length, exams: exams.length, assignments: assignments.length, goals: goals.length }, classSchedule) },
       { role: "user", content: buildUserContent(tasks, exams, assignments, goals) },
     ],
     { temperature: 0.3, maxTokens: 2048 }

@@ -173,6 +173,7 @@ export interface Profile {
   id: string
   display_name: string | null
   avatar_url: string | null
+  timezone: string
   total_xp: number
   current_level: number
   created_at: string
@@ -396,6 +397,8 @@ export interface Exam {
   subject_id: string | null
   title: string
   exam_date: string
+  start_time?: string | null
+  end_time?: string | null
   score: number | null
   target_score: number | null
   readiness_level: "low" | "medium" | "high"

@@ -30,6 +30,7 @@ import type { AIBlock } from "@/lib/ai/generate-plan"
 import type { ExamWithSubject, AssignmentWithSubject } from "@/lib/academic/queries"
 import type { StudyGoal } from "@/types/database"
 import type { ManualScheduleBlock, DailyPlanItem } from "@/lib/academic/actions"
+import type { ClassScheduleWithSubject } from "@/lib/academic/schedule-types"
 
 // ponytail: Supabase persistence, keyed per day — resets at midnight automatically
 function todayKey() {
@@ -141,6 +142,7 @@ export function PlannerList({ tasks, exams, assignments, studyGoals }: PlannerLi
   const [todayDisplay, setTodayDisplay] = useState("")
   const [manualSchedule, setManualSchedule] = useState<ManualScheduleBlock[]>([])
   const [editingBlock, setEditingBlock] = useState<string | null>(null)
+  const [classSchedule, setClassSchedule] = useState<ClassScheduleWithSubject[]>([])
 
   useEffect(() => {
     setTodayDisplay(new Date().toLocaleDateString("en-US", {
@@ -148,9 +150,10 @@ export function PlannerList({ tasks, exams, assignments, studyGoals }: PlannerLi
     }))
   }, [])
 
-  // Load plan from Supabase on mount
+  // Load plan and class schedule from Supabase on mount
   const [loaded, setLoaded] = useState(false)
   useEffect(() => {
+    fetch("/api/academic/schedule").then((r) => r.json()).then((d) => setClassSchedule(d.schedule ?? [])).catch(() => {})
     loadPlan().then((saved) => {
       if (saved) {
         if (saved.selectedIds.length > 0) setSelectedIds(new Set(saved.selectedIds))
@@ -235,7 +238,8 @@ export function PlannerList({ tasks, exams, assignments, studyGoals }: PlannerLi
       selectedTaskItems.map((t) => ({ id: t.id, title: t.title, priority: t.priority, due_date: t.due_date, description: t.description })),
       allExams.map((e) => ({ id: e.id, title: e.title, exam_date: e.exam_date, subject_name: e.subject?.name || null, readiness_level: e.readiness_level, target_score: e.target_score })),
       selectedAssignmentItems.map((a) => ({ id: a.id, title: a.title, due_date: a.due_date, subject_name: a.subject?.name || null, priority: a.priority })),
-      selectedGoalItems.map((g) => ({ id: g.id, title: g.title, target_date: g.target_date || null, subject_name: null }))
+      selectedGoalItems.map((g) => ({ id: g.id, title: g.title, target_date: g.target_date || null, subject_name: null })),
+      classSchedule.map((c) => ({ subject: c.subject?.name || "Class", day_of_week: c.day_of_week, start_time: c.start_time, end_time: c.end_time, room: c.room || undefined }))
     )
     setAiLoading(false)
     if (result.error) {

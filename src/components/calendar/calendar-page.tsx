@@ -7,6 +7,7 @@ import { useTasks } from "@/lib/query/hooks"
 import { TaskSidebar } from "./task-sidebar"
 import { DayView } from "./day-view"
 import type { TaskRow } from "@/lib/tasks/queries"
+import type { ExamWithSubject, AssignmentWithSubject } from "@/lib/academic/queries"
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -19,14 +20,22 @@ function getFirstDayOfMonth(year: number, month: number) {
   return d === 0 ? 6 : d - 1
 }
 
+interface ClassScheduleItem {
+  id: string; day_of_week: number; start_time: string; end_time: string; room: string | null
+  subject: { name: string; color: string } | null
+}
+
 interface CalendarPageProps {
   initialTasks: TaskRow[]
   projects: { id: string; name: string; color: string }[]
+  classSchedule: ClassScheduleItem[]
+  exams: ExamWithSubject[]
+  assignments: AssignmentWithSubject[]
 }
 
 type ViewMode = "month" | "day"
 
-export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
+export function CalendarPage({ initialTasks, projects, classSchedule, exams, assignments }: CalendarPageProps) {
   const { data: tasks } = useTasks(initialTasks)
   const [today, setToday] = useState<Date | null>(null)
   const [viewDate, setViewDate] = useState<Date | null>(null)
@@ -56,6 +65,27 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
     }
     return map
   }, [tasks])
+
+  const examsByDate = useMemo(() => {
+    const map = new Map<string, ExamWithSubject[]>()
+    for (const e of exams) {
+      const d = e.exam_date.split("T")[0]
+      if (!map.has(d)) map.set(d, [])
+      map.get(d)!.push(e)
+    }
+    return map
+  }, [exams])
+
+  const assignmentsByDate = useMemo(() => {
+    const map = new Map<string, AssignmentWithSubject[]>()
+    for (const a of assignments) {
+      if (!a.due_date) continue
+      const d = a.due_date.split("T")[0]
+      if (!map.has(d)) map.set(d, [])
+      map.get(d)!.push(a)
+    }
+    return map
+  }, [assignments])
 
   if (!viewDate || !today) return null
 
@@ -116,6 +146,8 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
   for (let i = 1; i <= daysInMonth; i++) days.push(i)
 
   const selectedTasks = selectedDate ? tasksByDate.get(selectedDate) ?? [] : []
+  const selectedExams = selectedDate ? examsByDate.get(selectedDate) ?? [] : []
+  const selectedAssignments = selectedDate ? assignmentsByDate.get(selectedDate) ?? [] : []
 
   return (
     <div className="flex flex-col lg:flex-row gap-4 h-full">
@@ -187,6 +219,8 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
                 const isToday = isCurrentMonth && day === todayDate
                 const isSelected = selectedDate === dateStr
                 const dayTasks = tasksByDate.get(dateStr) ?? []
+                const dayExams = examsByDate.get(dateStr) ?? []
+                const dayAssignments = assignmentsByDate.get(dateStr) ?? []
                 return (
                   <button
                     key={day}
@@ -209,7 +243,30 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
                       {day}
                     </span>
                     <div className="flex flex-col gap-0.5 w-full mt-0.5">
-                      {dayTasks.slice(0, 3).map((t) => {
+                      {dayExams.slice(0, 1).map((e) => (
+                        <div
+                          key={`exam-${e.id}`}
+                          className="text-[10px] leading-tight truncate rounded-sm px-1 py-0.5 text-text-secondary"
+                          style={{ backgroundColor: `${e.subject?.color || "#6366f1"}15`, borderLeft: `2px solid ${e.subject?.color || "#6366f1"}` }}
+                        >
+                          {e.title}
+                        </div>
+                      ))}
+                      {dayAssignments.slice(0, 1).map((a) => (
+                        <div
+                          key={`asgn-${a.id}`}
+                          className={cn(
+                            "text-[10px] leading-tight truncate rounded-sm px-1 py-0.5",
+                            a.status === "done"
+                              ? "text-text-tertiary/40 line-through"
+                              : "text-text-secondary"
+                          )}
+                          style={{ backgroundColor: `${a.subject?.color || "#6366f1"}15`, borderLeft: `2px solid ${a.subject?.color || "#6366f1"}` }}
+                        >
+                          {a.title}
+                        </div>
+                      ))}
+                      {dayTasks.slice(0, 2).map((t) => {
                         const color = t.project_id ? projectColorMap.get(t.project_id) : null
                         return (
                           <div
@@ -226,9 +283,9 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
                           </div>
                         )
                       })}
-                      {dayTasks.length > 3 && (
+                      {(dayTasks.length + dayExams.length + dayAssignments.length) > 4 && (
                         <span className="text-[9px] text-text-tertiary/60 px-1">
-                          +{dayTasks.length - 3} more
+                          +{(dayTasks.length + dayExams.length + dayAssignments.length) - 4} more
                         </span>
                       )}
                     </div>
@@ -246,6 +303,9 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
             tasks={selectedTasks}
             projects={projects}
             projectColorMap={projectColorMap}
+            classSchedule={classSchedule}
+            exams={selectedExams}
+            assignments={selectedAssignments}
           />
         )}
       </div>
@@ -256,6 +316,9 @@ export function CalendarPage({ initialTasks, projects }: CalendarPageProps) {
           date={selectedDate}
           tasks={selectedTasks}
           projects={projects}
+          classSchedule={classSchedule}
+          exams={selectedExams}
+          assignments={selectedAssignments}
           onClose={() => setSelectedDate(null)}
         />
       )}

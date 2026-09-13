@@ -88,7 +88,7 @@ export function QuizBuilder({ subjectId, onCreated, documents }: Props) {
   }
 
   return (
-    <div className="space-y-4 p-4 rounded-xl bg-card border border-border">
+    <div className={`space-y-4 p-4 rounded-xl bg-card border border-border ${isGenerating ? "opacity-60 pointer-events-none" : ""}`}>
       <div className="flex items-center gap-2 text-sm font-medium text-text">
         <Sparkles className="w-4 h-4 text-primary-light" />
         Generate Quiz

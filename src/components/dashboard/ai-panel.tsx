@@ -89,6 +89,28 @@ export function AIPanel({ context }: AIPanelProps) {
             })}
           </div>
 
+        {/* Academic quick suggestions */}
+        {context.exams && context.exams.length > 0 && (
+          <div className="px-3 pb-2 pt-1 border-t border-border/30">
+            <p className="text-[10px] text-text-tertiary mb-1.5">Quick questions</p>
+            <div className="flex flex-wrap gap-1">
+              {[
+                "What should I study today?",
+                "Which exam needs more prep?",
+                "Create a task for me",
+              ].map((q) => (
+                <button
+                  key={q}
+                  onClick={() => handleSend(q)}
+                  className="text-[10px] px-2 py-1 rounded-full bg-border/20 text-text-secondary hover:bg-border/40 transition-colors cursor-pointer"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Chat Toggle */}
         <div className="flex items-center gap-2 w-full px-5 py-3.5 border-t border-border/50 bg-gradient-to-b from-transparent to-white/[0.01] hover:to-white/[0.03] transition-all duration-200 cursor-pointer group">
           <button
@@ -159,7 +181,7 @@ export function AIPanel({ context }: AIPanelProps) {
 
             {messages.length === 0 && (
               <div className="px-5 py-4 flex flex-wrap gap-2">
-                {["What's my schedule?", "Overdue tasks?", "Focus summary?"].map((s) => (
+                {["What's my schedule?", "Upcoming exams?", "What should I study first?", "Focus summary?"].map((s) => (
                   <button
                     key={s}
                     onClick={() => handleSend(s)}

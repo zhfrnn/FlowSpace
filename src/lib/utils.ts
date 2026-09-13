@@ -15,9 +15,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-/** Parse "YYYY-MM-DD" as LOCAL midnight (new Date("YYYY-MM-DD") parses as UTC → off-by-one in countdowns). */
+/** Parse date string as LOCAL midnight. Handles "YYYY-MM-DD", "YYYY-MM-DD HH:MM:SS+00", "YYYY-MM-DDTHH:MM:SS" etc. */
 export function parseDateOnly(value: string): Date {
-  const [y, m, d] = value.split("-").map(Number)
+  const datePart = value.split(/[T ]/)[0]
+  const [y, m, d] = datePart.split("-").map(Number)
   return new Date(y, m - 1, d)
 }
 

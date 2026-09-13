@@ -81,6 +81,7 @@ export async function getDashboardData(userId: string) {
     focusWeekResult,
     assignmentsResult,
     examsResult,
+    flashcardDueCountResult,
   ] = await Promise.all([
     supabase
       .from("tasks")
@@ -160,6 +161,12 @@ export async function getDashboardData(userId: string) {
       .eq("user_id", userId)
       .order("exam_date", { ascending: true })
       .limit(20),
+
+    supabase
+      .from("flashcards")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .lte("next_review", todayStr),
   ])
 
   const focusRows = (focusResult.data || []) as { duration_minutes: number }[]
@@ -330,6 +337,7 @@ export async function getDashboardData(userId: string) {
     upcomingExams,
     exams,
     assignments,
+    flashcardDueCount: flashcardDueCountResult.count ?? 0,
   }
 }
 

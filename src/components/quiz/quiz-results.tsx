@@ -1,7 +1,9 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { CheckCircle2, XCircle, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { getCorrectAnswerText, parseOptions } from "@/lib/quiz/utils"
 import type { QuizQuestion, QuizAnswer } from "@/lib/quiz/types"
 
 interface Props {
@@ -11,16 +13,15 @@ interface Props {
   onBack: () => void
 }
 
-function getCorrectAnswerText(correctAnswer: string, options: string[]): string {
-  if (options.length > 0 && correctAnswer.length === 1 && correctAnswer >= "A" && correctAnswer <= "D") {
-    return options[correctAnswer.charCodeAt(0) - 65] ?? correctAnswer
-  }
-  return correctAnswer
-}
-
 export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
   const score = answers.filter((a) => a.is_correct).length
   const percentage = Math.round((score / questions.length) * 100)
+  const [animatedPercent, setAnimatedPercent] = useState(0)
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAnimatedPercent(percentage), 100)
+    return () => clearTimeout(timer)
+  }, [percentage])
 
   const getGrade = () => {
     if (percentage >= 90) return { label: "Excellent!", color: "text-success" }
@@ -31,12 +32,39 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
 
   const grade = getGrade()
 
+  const radius = 44
+  const circumference = 2 * Math.PI * radius
+  const strokeDashoffset = circumference - (animatedPercent / 100) * circumference
+
   return (
     <div className="space-y-6">
-      {/* Score */}
+      {/* Score Ring */}
       <div className="text-center space-y-3">
-        <div className="inline-flex items-center justify-center w-24 h-24 rounded-full bg-card border-4 border-primary-light/20">
-          <span className="text-3xl font-bold text-text">{percentage}%</span>
+        <div className="relative inline-flex items-center justify-center">
+          <svg width="100" height="100" viewBox="0 0 100 100" className="transform -rotate-90">
+            <circle
+              cx="50"
+              cy="50"
+              r={radius}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="6"
+              className="text-border/30"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r={radius}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="6"
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={strokeDashoffset}
+              className="text-primary-light transition-all duration-1000 ease-out"
+            />
+          </svg>
+          <span className="absolute text-2xl font-bold text-text">{percentage}%</span>
         </div>
         <p className={`text-sm font-semibold ${grade.color}`}>{grade.label}</p>
         <p className="text-xs text-text-tertiary">
@@ -62,13 +90,7 @@ export function QuizResults({ questions, answers, onRetry, onBack }: Props) {
         {questions.map((q, i) => {
           const answer = answers.find((a) => a.question_id === q.id)
           const isCorrect = answer?.is_correct
-
-          const options: string[] = q.options
-            ? typeof q.options === "string"
-              ? JSON.parse(q.options)
-              : q.options
-            : []
-
+          const options = parseOptions(q.options)
           const correctText = getCorrectAnswerText(q.correct_answer, options)
           const userAnswer = answer?.user_answer || "(no answer)"
 

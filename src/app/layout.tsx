@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import Script from "next/script"
+import { Analytics } from "@vercel/analytics/next"
 import { QueryProvider } from "@/lib/query/provider"
 import { ToastProvider } from "@/components/ui/toast-provider"
 import logo from "@/assets/flowspace-logo.png"
@@ -42,6 +43,7 @@ export default function RootLayout({
           {children}
         </QueryProvider>
         <ToastProvider />
+        <Analytics />
       </body>
     </html>
   )

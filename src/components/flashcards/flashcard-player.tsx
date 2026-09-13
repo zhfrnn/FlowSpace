@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect } from "react"
 import { Loader2, RotateCcw, ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
@@ -9,6 +9,8 @@ import type { Flashcard } from "@/lib/flashcards/types"
 interface Props {
   initialCards: Flashcard[]
   onReviewed: () => void
+  subjectName?: string
+  onBack?: () => void
 }
 
 const QUALITY_LABELS = [
@@ -19,7 +21,7 @@ const QUALITY_LABELS = [
   { value: 5, label: "Perfect", color: "bg-success text-white" },
 ]
 
-export function FlashcardPlayer({ initialCards, onReviewed }: Props) {
+export function FlashcardPlayer({ initialCards, onReviewed, subjectName, onBack }: Props) {
   const [cards, setCards] = useState(initialCards)
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isFlipped, setIsFlipped] = useState(false)
@@ -29,8 +31,8 @@ export function FlashcardPlayer({ initialCards, onReviewed }: Props) {
   const card = cards[currentIndex]
 
   const handleFlip = useCallback(() => {
-    setIsFlipped(!isFlipped)
-  }, [isFlipped])
+    setIsFlipped((prev) => !prev)
+  }, [])
 
   const handleRate = useCallback(async (quality: number) => {
     if (!card) return
@@ -49,7 +51,6 @@ export function FlashcardPlayer({ initialCards, onReviewed }: Props) {
         return
       }
 
-      // Remove card from due list
       const remaining = cards.filter((_, i) => i !== currentIndex)
       setCards(remaining)
 
@@ -68,18 +69,48 @@ export function FlashcardPlayer({ initialCards, onReviewed }: Props) {
   }, [card, cards, currentIndex, onReviewed])
 
   const handleNext = useCallback(() => {
-    if (currentIndex < cards.length - 1) {
-      setCurrentIndex(currentIndex + 1)
-      setIsFlipped(false)
-    }
-  }, [currentIndex, cards.length])
+    setCurrentIndex((prev) => {
+      if (prev < cards.length - 1) {
+        setIsFlipped(false)
+        return prev + 1
+      }
+      return prev
+    })
+  }, [cards.length])
 
   const handlePrev = useCallback(() => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1)
-      setIsFlipped(false)
+    setCurrentIndex((prev) => {
+      if (prev > 0) {
+        setIsFlipped(false)
+        return prev - 1
+      }
+      return prev
+    })
+  }, [])
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isRating) return
+
+      if (e.code === "Space") {
+        e.preventDefault()
+        handleFlip()
+      } else if (e.code === "ArrowLeft" && !isFlipped) {
+        handlePrev()
+      } else if (e.code === "ArrowRight" && !isFlipped) {
+        handleNext()
+      } else if (isFlipped) {
+        const num = parseInt(e.key)
+        if (num >= 1 && num <= 5) {
+          handleRate(num)
+        }
+      }
     }
-  }, [currentIndex])
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [handleFlip, handleNext, handlePrev, handleRate, isFlipped, isRating])
 
   if (cards.length === 0 || isDone) {
     return (
@@ -99,6 +130,17 @@ export function FlashcardPlayer({ initialCards, onReviewed }: Props) {
 
   return (
     <div className="space-y-4">
+      {/* Back button + subject context */}
+      {onBack && (
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1.5 text-xs text-text-tertiary hover:text-text transition-colors cursor-pointer"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          {subjectName || "Back to Flashcards"}
+        </button>
+      )}
+
       {/* Progress */}
       <div className="flex items-center justify-between text-sm text-text-secondary">
         <span>Card {currentIndex + 1} of {cards.length}</span>
@@ -143,30 +185,28 @@ export function FlashcardPlayer({ initialCards, onReviewed }: Props) {
         </div>
       </div>
 
-      {/* Rating buttons (only when flipped) */}
-      {isFlipped && (
-        <div className="space-y-2">
-          <p className="text-xs text-text-tertiary text-center">How well did you know this?</p>
-          <div className="grid grid-cols-5 gap-1.5">
-            {QUALITY_LABELS.map((q) => (
-              <button
-                key={q.value}
-                onClick={() => handleRate(q.value)}
-                disabled={isRating}
-                className={`py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${q.color}`}
-              >
-                {isRating ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" />
-                ) : (
-                  q.label
-                )}
-              </button>
-            ))}
-          </div>
+      {/* Rating buttons with fade-in */}
+      <div className={`space-y-2 transition-all duration-200 ${isFlipped ? "opacity-100" : "opacity-0 pointer-events-none"}`}>
+        <p className="text-xs text-text-tertiary text-center">How well did you know this?</p>
+        <div className="grid grid-cols-5 gap-1.5">
+          {QUALITY_LABELS.map((q) => (
+            <button
+              key={q.value}
+              onClick={() => handleRate(q.value)}
+              disabled={isRating}
+              className={`py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${q.color}`}
+            >
+              {isRating ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin mx-auto" />
+              ) : (
+                q.label
+              )}
+            </button>
+          ))}
         </div>
-      )}
+      </div>
 
-      {/* Navigation */}
+      {/* Navigation (visible when not flipped) */}
       {!isFlipped && (
         <div className="flex items-center justify-between">
           <Button

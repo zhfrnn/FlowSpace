@@ -171,7 +171,7 @@ export function SubjectDetail({
         <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} documents={initialDocuments} />
       )}
       {effectiveTab === "flashcards" && hasDocuments && (
-        <FlashcardSection subjectId={subject.id} initialFlashcards={initialFlashcards} documents={initialDocuments} />
+        <FlashcardSection subjectId={subject.id} subjectName={subject.name} initialFlashcards={initialFlashcards} documents={initialDocuments} />
       )}
     </div>
   )

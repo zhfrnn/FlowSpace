@@ -4,19 +4,13 @@ import { useState, useMemo } from "react"
 import { ArrowLeft, ArrowRight, CheckCircle2, XCircle, Send } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { isShortAnswerCorrect } from "@/lib/quiz/compare"
+import { getCorrectAnswerText, parseOptions } from "@/lib/quiz/utils"
 import type { QuizQuestion } from "@/lib/quiz/types"
 
 interface Props {
   questions: QuizQuestion[]
   mode: "practice" | "exam"
   onComplete: (answers: Array<{ question_id: string; user_answer: string }>) => void
-}
-
-function getCorrectAnswerText(correctAnswer: string, options: string[]): string {
-  if (options.length > 0 && correctAnswer.length === 1 && correctAnswer >= "A" && correctAnswer <= "D") {
-    return options[correctAnswer.charCodeAt(0) - 65] ?? correctAnswer
-  }
-  return correctAnswer
 }
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -39,12 +33,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
   const question = shuffled[current]
   const selectedAnswer = answers[question?.id] ?? ""
 
-  const options: string[] = question?.options
-    ? typeof question.options === "string"
-      ? JSON.parse(question.options)
-      : question.options
-    : []
-
+  const options = parseOptions(question?.options ?? null)
   const correctText = question ? getCorrectAnswerText(question.correct_answer, options) : ""
   const isShortAnswer = options.length === 0
   const isCorrect = question
@@ -84,6 +73,12 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
     }
   }
 
+  const handleJumpTo = (index: number) => {
+    setCurrent(index)
+    setShowFeedback(false)
+    setShortAnswerChecked(false)
+  }
+
   const handleSubmit = () => {
     setIsSubmitted(true)
     const answerArray = shuffled.map((q) => ({
@@ -117,6 +112,29 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
         />
       </div>
 
+      {/* Question navigation grid */}
+      <div className="flex flex-wrap gap-1.5 justify-center py-1">
+        {shuffled.map((q, i) => {
+          const isAnswered = !!answers[q.id]
+          const isCurrent = i === current
+          return (
+            <button
+              key={q.id}
+              onClick={() => handleJumpTo(i)}
+              className={`w-7 h-7 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                isCurrent
+                  ? "bg-primary-light text-white ring-2 ring-primary-light/30"
+                  : isAnswered
+                    ? "bg-success/20 text-success"
+                    : "bg-border/30 text-text-tertiary hover:bg-border/50"
+              }`}
+            >
+              {i + 1}
+            </button>
+          )
+        })}
+      </div>
+
       {/* Question */}
       <div className="p-4 rounded-xl bg-card border border-border space-y-4">
         <div className="flex items-start gap-2">
@@ -128,7 +146,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
 
         {/* Options (MC / TF) */}
         {options.length > 0 && (
-          <div className="space-y-2 ml-8">
+          <div className="space-y-2">
             {options.map((option, i) => {
               const letter = String.fromCharCode(65 + i)
               const isSelected = selectedAnswer === option || selectedAnswer === letter
@@ -142,7 +160,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
                   key={i}
                   onClick={() => handleSelect(option)}
                   disabled={isSubmitted}
-                  className={`w-full flex items-center gap-3 p-3 rounded-lg text-left text-sm transition-all cursor-pointer ${
+                  className={`w-full flex items-center gap-2 p-2.5 rounded-lg text-left text-sm transition-all cursor-pointer ${
                     isCorrectOption
                       ? "bg-success/10 border border-success/30 text-success"
                       : isWrong
@@ -152,7 +170,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
                           : "bg-border/10 border border-border hover:border-border/80 text-text"
                   }`}
                 >
-                  <span className={`shrink-0 w-6 h-6 rounded-full text-xs font-medium flex items-center justify-center ${
+                  <span className={`shrink-0 w-5 h-5 rounded-full text-[11px] font-medium flex items-center justify-center ${
                     isCorrectOption
                       ? "bg-success text-white"
                       : isWrong
@@ -161,7 +179,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
                           ? "bg-primary-light text-white"
                           : "bg-border/50 text-text-secondary"
                   }`}>
-                    {isCorrectOption ? <CheckCircle2 className="w-3.5 h-3.5" /> : isWrong ? <XCircle className="w-3.5 h-3.5" /> : letter}
+                    {isCorrectOption ? <CheckCircle2 className="w-3 h-3" /> : isWrong ? <XCircle className="w-3 h-3" /> : letter}
                   </span>
                   <span>{option}</span>
                 </button>
@@ -172,7 +190,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
 
         {/* Short answer input */}
         {isShortAnswer && (
-          <div className="ml-8 space-y-2">
+          <div className="space-y-2">
             <input
               type="text"
               value={selectedAnswer}
@@ -199,7 +217,7 @@ export function QuizPlayer({ questions, mode, onComplete }: Props) {
 
         {/* Feedback (practice mode) */}
         {mode === "practice" && showFeedback && (
-          <div className={`ml-8 p-4 rounded-xl border-2 transition-all ${
+          <div className={`p-4 rounded-xl border-2 transition-all ${
             isCorrect
               ? "bg-success/5 border-success/30"
               : "bg-danger/5 border-danger/30"

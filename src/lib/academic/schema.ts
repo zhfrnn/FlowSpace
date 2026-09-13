@@ -20,6 +20,8 @@ export const examSchema = z.object({
   title: z.string().min(1, "Title is required").max(200),
   subject_id: z.string().uuid().nullable().optional(),
   exam_date: z.string().min(1, "Exam date is required"),
+  start_time: z.string().nullable().optional(),
+  end_time: z.string().nullable().optional(),
   score: z.coerce.number().int().min(0).max(1000).nullable().optional(),
   target_score: z.coerce.number().int().min(0).max(1000).nullable().optional(),
   readiness_level: z.enum(["low", "medium", "high"]).default("low"),

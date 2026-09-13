@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useCallback, useMemo } from "react"
-import { Sparkles, Play, Trash2, Layers, Loader2, FileText, CheckSquare, Square, ChevronDown, RotateCcw } from "lucide-react"
+import { Sparkles, Play, Trash2, Layers, Loader2, FileText, CheckSquare, Square, ChevronDown, RotateCcw, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { FlashcardPlayer } from "@/components/flashcards/flashcard-player"
 import { toast } from "sonner"
@@ -10,11 +10,95 @@ import type { Document } from "@/lib/documents/types"
 
 interface Props {
   subjectId: string
+  subjectName?: string
   initialFlashcards: Flashcard[]
   documents: Document[]
 }
 
-export function FlashcardSection({ subjectId, initialFlashcards, documents }: Props) {
+function DocRow({
+  doc,
+  selected,
+  locked,
+  onToggle,
+}: {
+  doc: Document
+  selected: boolean
+  locked: boolean
+  onToggle: () => void
+}) {
+  return (
+    <button
+      onClick={onToggle}
+      disabled={locked}
+      className={`flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left ${
+        locked
+          ? "text-text-tertiary opacity-50 cursor-not-allowed"
+          : "text-text-secondary hover:bg-border/30"
+      }`}
+    >
+      {selected ? (
+        <CheckSquare className="w-4 h-4 text-primary-light shrink-0" />
+      ) : (
+        <Square className="w-4 h-4 text-text-tertiary shrink-0" />
+      )}
+      <FileText className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+      <span className="truncate">{doc.file_name}</span>
+      {locked && <span className="ml-auto text-[10px] text-warning">In use</span>}
+    </button>
+  )
+}
+
+function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel,
+  variant,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean
+  title: string
+  message: string
+  confirmLabel: string
+  variant: "danger" | "warning"
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  if (!open) return null
+
+  const btnClass =
+    variant === "danger"
+      ? "bg-danger text-white hover:bg-danger/80"
+      : "bg-warning text-white hover:bg-warning/80"
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <div className="w-full max-w-sm rounded-xl bg-card border border-border p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium text-text">{title}</p>
+          <button onClick={onCancel} className="text-text-tertiary hover:text-text cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="text-xs text-text-secondary">{message}</p>
+        <div className="flex gap-2 justify-end">
+          <Button onClick={onCancel} variant="ghost" size="sm">
+            Cancel
+          </Button>
+          <button
+            onClick={onConfirm}
+            className={`px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer ${btnClass}`}
+          >
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function FlashcardSection({ subjectId, subjectName, initialFlashcards, documents }: Props) {
   const [flashcards, setFlashcards] = useState(initialFlashcards)
   const [view, setView] = useState<"list" | "studying">("list")
   const [isGenerating, setIsGenerating] = useState(false)
@@ -22,6 +106,14 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
   const [generateCount, setGenerateCount] = useState(10)
   const [selectedDocs, setSelectedDocs] = useState<Set<string>>(new Set())
   const [showOldDocs, setShowOldDocs] = useState(false)
+  const [confirmDialog, setConfirmDialog] = useState<{
+    open: boolean
+    title: string
+    message: string
+    confirmLabel: string
+    variant: "danger" | "warning"
+    onConfirm: () => void
+  } | null>(null)
 
   const dueCards = flashcards.filter(
     (c) => new Date(c.next_review) <= new Date()
@@ -49,11 +141,8 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
     if (lockedDocIds.has(id)) return
     setSelectedDocs((prev) => {
       const next = new Set(prev)
-      if (next.has(id)) {
-        next.delete(id)
-      } else {
-        next.add(id)
-      }
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -90,7 +179,6 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
         return
       }
       toast.success(`Generated ${data.count} flashcards`)
-      // Refresh list
       const listRes = await fetch(`/api/flashcards?subjectId=${subjectId}`)
       const listData = await listRes.json()
       setFlashcards(listData.flashcards ?? [])
@@ -101,38 +189,55 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
     }
   }, [subjectId, generateCount, selectedDocs])
 
-  const handleDeleteAll = useCallback(async () => {
-    if (!confirm("Delete all flashcards for this subject?")) return
-    const res = await fetch(`/api/flashcards?subjectId=${subjectId}`, { method: "DELETE" })
-    const data = await res.json()
-    if (data.error) {
-      toast.error(data.error)
-      return
-    }
-    setFlashcards([])
-    toast.success("All flashcards deleted")
+  const handleDeleteAll = useCallback(() => {
+    setConfirmDialog({
+      open: true,
+      title: "Delete all flashcards?",
+      message: "This will permanently delete all flashcards for this subject. This cannot be undone.",
+      confirmLabel: "Delete All",
+      variant: "danger",
+      onConfirm: async () => {
+        const res = await fetch(`/api/flashcards?subjectId=${subjectId}`, { method: "DELETE" })
+        const data = await res.json()
+        if (data.error) {
+          toast.error(data.error)
+          return
+        }
+        setFlashcards([])
+        toast.success("All flashcards deleted")
+        setConfirmDialog(null)
+      },
+    })
   }, [subjectId])
 
-  const handleReset = useCallback(async () => {
-    if (!confirm("Reset all flashcards? This will clear progress and unlock all files.")) return
-    setIsResetting(true)
-    try {
-      const res = await fetch(`/api/flashcards?subjectId=${subjectId}`, { method: "PATCH" })
-      const data = await res.json()
-      if (data.error) {
-        toast.error(data.error)
-        return
-      }
-      // Refresh list
-      const listRes = await fetch(`/api/flashcards?subjectId=${subjectId}`)
-      const listData = await listRes.json()
-      setFlashcards(listData.flashcards ?? [])
-      toast.success("Flashcards reset. All files unlocked.")
-    } catch {
-      toast.error("Failed to reset flashcards")
-    } finally {
-      setIsResetting(false)
-    }
+  const handleReset = useCallback(() => {
+    setConfirmDialog({
+      open: true,
+      title: "Reset all flashcards?",
+      message: "This will clear all progress and unlock all files. You can then regenerate from any material.",
+      confirmLabel: "Reset",
+      variant: "warning",
+      onConfirm: async () => {
+        setIsResetting(true)
+        try {
+          const res = await fetch(`/api/flashcards?subjectId=${subjectId}`, { method: "PATCH" })
+          const data = await res.json()
+          if (data.error) {
+            toast.error(data.error)
+            return
+          }
+          const listRes = await fetch(`/api/flashcards?subjectId=${subjectId}`)
+          const listData = await listRes.json()
+          setFlashcards(listData.flashcards ?? [])
+          toast.success("Flashcards reset. All files unlocked.")
+          setConfirmDialog(null)
+        } catch {
+          toast.error("Failed to reset flashcards")
+        } finally {
+          setIsResetting(false)
+        }
+      },
+    })
   }, [subjectId])
 
   const handleReviewed = useCallback(async () => {
@@ -142,17 +247,31 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
     setFlashcards(data.flashcards ?? [])
   }, [subjectId])
 
+  const handleBack = useCallback(() => setView("list"), [])
+
   if (view === "studying" && dueCards.length > 0) {
     return (
       <FlashcardPlayer
         initialCards={dueCards}
         onReviewed={handleReviewed}
+        subjectName={subjectName}
+        onBack={handleBack}
       />
     )
   }
 
   return (
     <div className="space-y-4">
+      <ConfirmDialog
+        open={confirmDialog?.open ?? false}
+        title={confirmDialog?.title ?? ""}
+        message={confirmDialog?.message ?? ""}
+        confirmLabel={confirmDialog?.confirmLabel ?? ""}
+        variant={confirmDialog?.variant ?? "danger"}
+        onConfirm={() => confirmDialog?.onConfirm()}
+        onCancel={() => setConfirmDialog(null)}
+      />
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -200,11 +319,11 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
           <p className="text-lg font-semibold text-text">
             {flashcards.length - dueCards.length}
           </p>
-          <p className="text-xs text-text-tertiary">Mastered</p>
+          <p className="text-xs text-text-tertiary">Not Due</p>
         </div>
       </div>
 
-      {/* Actions */}
+      {/* Study button */}
       {dueCards.length > 0 && (
         <Button
           onClick={() => setView("studying")}
@@ -217,36 +336,43 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
         </Button>
       )}
 
-      {/* Generate */}
-      <div className="p-4 rounded-xl bg-card border border-border space-y-3">
-        <div className="flex items-center gap-2 text-sm font-medium text-text">
-          <Sparkles className="w-4 h-4 text-primary-light" />
-          Generate Cards
+      {/* Generate — collapsible when no docs */}
+      {readyDocs.length === 0 ? (
+        <div className="p-4 rounded-xl bg-card border border-border text-center space-y-2">
+          <Sparkles className="w-5 h-5 text-text-tertiary mx-auto" />
+          <p className="text-xs text-text-tertiary">
+            Upload documents first to generate flashcards.
+          </p>
         </div>
+      ) : (
+        <div className="p-4 rounded-xl bg-card border border-border space-y-3">
+          <div className="flex items-center gap-2 text-sm font-medium text-text">
+            <Sparkles className="w-4 h-4 text-primary-light" />
+            Generate Cards
+          </div>
 
-        <div className="flex items-center gap-3">
-          <div className="flex-1 space-y-1">
-            <label className="text-xs text-text-tertiary">Number of cards</label>
-            <div className="flex gap-1.5">
-              {[5, 10, 15, 20].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setGenerateCount(n)}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                    generateCount === n
-                      ? "bg-primary-light text-white"
-                      : "bg-border/30 text-text-secondary hover:bg-border/50"
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 space-y-1">
+              <label className="text-xs text-text-tertiary">Number of cards</label>
+              <div className="flex gap-1.5">
+                {[5, 10, 15, 20].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setGenerateCount(n)}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      generateCount === n
+                        ? "bg-primary-light text-white"
+                        : "bg-border/30 text-text-secondary hover:bg-border/50"
+                    }`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Document Selection */}
-        {readyDocs.length > 0 && (
+          {/* Document Selection */}
           <div className="space-y-1.5">
             <label className="text-xs text-text-tertiary">Study Materials</label>
             <div className="space-y-1">
@@ -262,30 +388,15 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
                 <span className="font-medium">Select All</span>
                 <span className="text-text-tertiary ml-auto">({readyDocs.length})</span>
               </button>
-              {newDocs.map((doc) => {
-                const isLocked = lockedDocIds.has(doc.id)
-                return (
-                  <button
-                    key={doc.id}
-                    onClick={() => toggleDoc(doc.id)}
-                    disabled={isLocked}
-                    className={`flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left ${
-                      isLocked
-                        ? "text-text-tertiary opacity-50 cursor-not-allowed"
-                        : "text-text-secondary hover:bg-border/30"
-                    }`}
-                  >
-                    {selectedDocs.has(doc.id) ? (
-                      <CheckSquare className="w-4 h-4 text-primary-light shrink-0" />
-                    ) : (
-                      <Square className="w-4 h-4 text-text-tertiary shrink-0" />
-                    )}
-                    <FileText className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
-                    <span className="truncate">{doc.file_name}</span>
-                    {isLocked && <span className="ml-auto text-[10px] text-warning">In use</span>}
-                  </button>
-                )
-              })}
+              {newDocs.map((doc) => (
+                <DocRow
+                  key={doc.id}
+                  doc={doc}
+                  selected={selectedDocs.has(doc.id)}
+                  locked={lockedDocIds.has(doc.id)}
+                  onToggle={() => toggleDoc(doc.id)}
+                />
+              ))}
               {oldDocs.length > 0 && (
                 <div className="mt-2">
                   <button
@@ -297,30 +408,15 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
                   </button>
                   {showOldDocs && (
                     <div className="space-y-1 mt-1">
-                      {oldDocs.map((doc) => {
-                        const isLocked = lockedDocIds.has(doc.id)
-                        return (
-                          <button
-                            key={doc.id}
-                            onClick={() => toggleDoc(doc.id)}
-                            disabled={isLocked}
-                            className={`flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer text-left ${
-                              isLocked
-                                ? "text-text-tertiary opacity-50 cursor-not-allowed"
-                                : "text-text-secondary hover:bg-border/30"
-                            }`}
-                          >
-                            {selectedDocs.has(doc.id) ? (
-                              <CheckSquare className="w-4 h-4 text-primary-light shrink-0" />
-                            ) : (
-                              <Square className="w-4 h-4 text-text-tertiary shrink-0" />
-                            )}
-                            <FileText className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
-                            <span className="truncate">{doc.file_name}</span>
-                            {isLocked && <span className="ml-auto text-[10px] text-warning">In use</span>}
-                          </button>
-                        )
-                      })}
+                      {oldDocs.map((doc) => (
+                        <DocRow
+                          key={doc.id}
+                          doc={doc}
+                          selected={selectedDocs.has(doc.id)}
+                          locked={lockedDocIds.has(doc.id)}
+                          onToggle={() => toggleDoc(doc.id)}
+                        />
+                      ))}
                     </div>
                   )}
                 </div>
@@ -330,44 +426,57 @@ export function FlashcardSection({ subjectId, initialFlashcards, documents }: Pr
               {selectedDocs.size === 0 ? "All materials will be used" : `${selectedDocs.size} file(s) selected`}
             </p>
           </div>
-        )}
 
-        <Button
-          onClick={handleGenerate}
-          disabled={isGenerating}
-          variant="primary"
-          size="sm"
-          className="w-full gap-2"
-        >
-          {isGenerating ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Generating...
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-4 h-4" />
-              Generate Cards
-            </>
-          )}
-        </Button>
-      </div>
+          <Button
+            onClick={handleGenerate}
+            disabled={isGenerating}
+            variant="primary"
+            size="sm"
+            className="w-full gap-2"
+          >
+            {isGenerating ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-4 h-4" />
+                Generate Cards
+              </>
+            )}
+          </Button>
+        </div>
+      )}
 
-      {/* All cards list */}
+      {/* All cards list — show topic + ease bar */}
       {flashcards.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs text-text-tertiary">All Cards</p>
-          {flashcards.slice(0, 10).map((card) => (
-            <div
-              key={card.id}
-              className="p-3 rounded-lg bg-card border border-border"
-            >
-              <p className="text-xs text-text line-clamp-1">{card.front}</p>
-              <p className="text-xs text-text-tertiary mt-1">
-                Due: {new Date(card.next_review).toLocaleDateString()}
-              </p>
-            </div>
-          ))}
+          {flashcards.slice(0, 10).map((card) => {
+            const ease = card.ease_factor ?? 2.5
+            const easePercent = Math.min(Math.round((ease / 3.0) * 100), 100)
+            const isDue = new Date(card.next_review) <= new Date()
+            return (
+              <div
+                key={card.id}
+                className="p-3 rounded-lg bg-card border border-border space-y-1.5"
+              >
+                <p className="text-xs text-text line-clamp-1">{card.front}</p>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-1 bg-border/30 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary-light/60 rounded-full transition-all"
+                      style={{ width: `${easePercent}%` }}
+                    />
+                  </div>
+                  <span className={`text-[10px] ${isDue ? "text-warning" : "text-text-tertiary"}`}>
+                    {isDue ? "Due" : "Not due"}
+                  </span>
+                </div>
+              </div>
+            )
+          })}
           {flashcards.length > 10 && (
             <p className="text-xs text-text-tertiary text-center">
               + {flashcards.length - 10} more cards

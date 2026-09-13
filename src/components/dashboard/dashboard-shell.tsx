@@ -168,6 +168,20 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
               upcomingDeadlines: dashboard.upcomingDeadlines,
               focusMinutesToday: dashboard.focusMinutesToday,
               tasks: buildChatTasks(dashboard.allTasks),
+              exams: dashboard.exams.map((e) => ({
+                title: e.title,
+                subject: e.subject?.name ?? "Unknown",
+                examDate: e.exam_date,
+                daysAway: Math.ceil((new Date(e.exam_date).getTime() - Date.now()) / 86400000),
+              })),
+              assignments: dashboard.assignments.map((a) => ({
+                title: a.title,
+                subject: a.subject?.name ?? "Unknown",
+                dueDate: a.due_date,
+                priority: "medium" as const,
+              })),
+              subjects: [...new Set(dashboard.assignments.map((a) => a.subject?.name).filter(Boolean))].map((name) => ({ name: name! })),
+              flashcardDueCount: dashboard.flashcardDueCount,
             }}
           />
         </div>

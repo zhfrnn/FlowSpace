@@ -258,6 +258,8 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
   const [score, setScore] = useState("")
   const [readiness, setReadiness] = useState("low")
   const [notes, setNotes] = useState("")
+  const [startTime, setStartTime] = useState("")
+  const [endTime, setEndTime] = useState("")
   const [error, setError] = useState<string | null>(null)
   const isEditing = !!exam?.id
 
@@ -265,11 +267,13 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
     if (open) {
       setTitle(exam?.title || "")
       setSubjectId(exam?.subject_id || "")
-      setExamDate(exam?.exam_date ? exam.exam_date.slice(0, 16) : "")
+      setExamDate(exam?.exam_date ? exam.exam_date.split(/[T ]/)[0] : "")
       setTargetScore(exam?.target_score?.toString() || "")
       setScore(exam?.score?.toString() || "")
       setReadiness(exam?.readiness_level || "low")
       setNotes(exam?.notes || "")
+      setStartTime(exam?.start_time ? exam.start_time.slice(0, 5) : "")
+      setEndTime(exam?.end_time ? exam.end_time.slice(0, 5) : "")
       setError(null)
     }
   }, [open, exam])
@@ -307,6 +311,8 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
           <input type="hidden" name="target_score" value={targetScore} />
           <input type="hidden" name="readiness_level" value={readiness} />
           <input type="hidden" name="notes" value={notes} />
+          <input type="hidden" name="start_time" value={startTime} />
+          <input type="hidden" name="end_time" value={endTime} />
 
           <div className="space-y-1.5">
             <Label htmlFor="exam-title">Exam Title</Label>
@@ -324,7 +330,17 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="exam-date">Exam Date</Label>
-              <Input id="exam-date" type="datetime-local" value={examDate} onChange={(e) => setExamDate(e.target.value)} required />
+              <Input id="exam-date" type="date" value={examDate} onChange={(e) => setExamDate(e.target.value)} required />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-start-time">Start Time (optional)</Label>
+              <Input id="exam-start-time" type="time" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="exam-end-time">End Time (optional)</Label>
+              <Input id="exam-end-time" type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
