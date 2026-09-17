@@ -3,13 +3,11 @@
 import { useState, useMemo, useEffect } from "react"
 import { Plus, Pencil, Trash2, ListTodo, AlertCircle, Calendar as CalendarIcon, SlidersHorizontal, ChevronDown } from "lucide-react"
 import { motion, AnimatePresence } from "framer-motion"
-import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Select } from "@/components/ui/select"
 import { AssignmentDialog } from "@/components/academic/academic-dialogs"
-import { queryKeys } from "@/lib/query/keys"
 import { cn, parseDateOnly, formatDateTime, formatDateShort } from "@/lib/utils"
 import type { Assignment, Subject } from "@/types/database"
 
@@ -32,10 +30,10 @@ interface AssignmentSectionProps {
   assignments: Assignment[]
   subjects: { id: string; name: string; color: string }[]
   loading?: boolean
+  onRefresh?: () => void
 }
 
-export function AssignmentSection({ assignments, subjects, loading }: AssignmentSectionProps) {
-  const qc = useQueryClient()
+export function AssignmentSection({ assignments, subjects, loading, onRefresh }: AssignmentSectionProps) {
   const [viewMode, setViewMode] = useState<ViewMode>("list")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Assignment | null>(null)
@@ -45,8 +43,6 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   const [now, setNow] = useState<Date | null>(null)
   const [filterOpen, setFilterOpen] = useState(false)
   useEffect(() => { setNow(new Date()) }, [])
-
-  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
 
   const subjectMap = useMemo(() => {
     const m = new Map<string, { name: string; color: string }>()
@@ -85,10 +81,10 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
   const handleEdit = (item: Assignment) => { setEditing(item); setDialogOpen(true) }
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Are you sure you want to delete this assignment?")) return
+    if (!window.confirm("Delete this assignment?")) return
     const { deleteAssignment } = await import("@/lib/academic/actions")
     const res = await deleteAssignment(id)
-    if (res.success) invalidate()
+    if (res.success) onRefresh?.()
   }
 
   const handleStatusChange = async (id: string, status: string) => {
@@ -104,7 +100,7 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
     fd.set("status", status)
     fd.set("due_date", item.due_date || "")
     const res = await updateAssignment(id, fd)
-    if (res.success) invalidate()
+    if (res.success) onRefresh?.()
   }
 
   const columns = useMemo(() => {
@@ -194,7 +190,7 @@ export function AssignmentSection({ assignments, subjects, loading }: Assignment
         <ListView items={filtered} subjectMap={subjectMap} onEdit={handleEdit} onDelete={handleDelete} onStatusChange={handleStatusChange} now={now} />
       )}
 
-      <AssignmentDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} assignment={editing} subjects={subjects} />
+      <AssignmentDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} assignment={editing} subjects={subjects} onSuccess={onRefresh} />
     </div>
   )
 }

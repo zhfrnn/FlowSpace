@@ -2,13 +2,11 @@
 
 import { useState, useMemo, useEffect } from "react"
 import { Plus, Pencil, Trash2, Calendar, Timer, Target, Check } from "lucide-react"
-import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Progress } from "@/components/ui/progress"
 import { ExamDialog } from "@/components/academic/academic-dialogs"
-import { queryKeys } from "@/lib/query/keys"
 import { cn, parseDateOnly, formatDateShort } from "@/lib/utils"
 import type { Exam, Subject } from "@/types/database"
 
@@ -22,18 +20,16 @@ interface ExamSectionProps {
   exams: Exam[]
   subjects: { id: string; name: string; color: string }[]
   loading?: boolean
+  onRefresh?: () => void
 }
 
-export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
-  const qc = useQueryClient()
+export function ExamSection({ exams, subjects, loading, onRefresh }: ExamSectionProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Exam | null>(null)
   const [now, setNow] = useState<number | null>(null)
   const [completingId, setCompletingId] = useState<string | null>(null)
   const [scoreInput, setScoreInput] = useState("")
   useEffect(() => { setNow(Date.now()) }, [])
-
-  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
 
   const subjectMap = useMemo(() => {
     const m = new Map<string, { name: string; color: string }>()
@@ -50,7 +46,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
     if (!window.confirm("Are you sure you want to delete this exam?")) return
     const { deleteExam } = await import("@/lib/academic/actions")
     const res = await deleteExam(id)
-    if (res.success) invalidate()
+    if (res.success) onRefresh?.()
   }
 
   const handleComplete = async (id: string) => {
@@ -61,7 +57,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
     if (res.success) {
       setCompletingId(null)
       setScoreInput("")
-      invalidate()
+      onRefresh?.()
     }
   }
 
@@ -162,7 +158,7 @@ export function ExamSection({ exams, subjects, loading }: ExamSectionProps) {
         </div>
       )}
 
-      <ExamDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} exam={editing} subjects={subjects} />
+      <ExamDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} exam={editing} subjects={subjects} onSuccess={onRefresh} />
     </div>
   )
 }

@@ -2,10 +2,8 @@
 
 import { useState } from "react"
 import { Save, Check, NotebookPen } from "lucide-react"
-import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card"
-import { queryKeys } from "@/lib/query/keys"
 import { cn, todayDateStr } from "@/lib/utils"
 import type { DailyReview, Assignment, StudySession } from "@/types/database"
 
@@ -21,10 +19,10 @@ interface ReviewSectionProps {
   review: DailyReview | null
   assignments: Assignment[]
   sessions: StudySession[]
+  onRefresh?: () => void
 }
 
-export function ReviewSection({ review, assignments, sessions }: ReviewSectionProps) {
-  const qc = useQueryClient()
+export function ReviewSection({ review, assignments, sessions, onRefresh }: ReviewSectionProps) {
   const [mood, setMood] = useState<number>(review?.mood_score || 0)
   const [note, setNote] = useState(review?.note || "")
   const [saving, setSaving] = useState(false)
@@ -50,7 +48,7 @@ export function ReviewSection({ review, assignments, sessions }: ReviewSectionPr
       const res = await saveDailyReview(fd)
       if (res.success) {
         setSaved(true)
-        qc.invalidateQueries({ queryKey: queryKeys.academic })
+        onRefresh?.()
         setTimeout(() => setSaved(false), 2000)
       }
     } finally {

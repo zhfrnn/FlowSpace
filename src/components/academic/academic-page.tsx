@@ -1,7 +1,6 @@
 "use client"
 
-import { useState, useMemo, useEffect, useRef } from "react"
-import { useRouter } from "next/navigation"
+import { useState, useMemo, useEffect } from "react"
 import { Plus, BookOpen, Clock, BarChart3, Eye, EyeOff } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
 import { Button } from "@/components/ui/button"
@@ -25,27 +24,12 @@ interface AcademicPageProps {
 }
 
 export function AcademicPage({ initialData }: AcademicPageProps) {
-  const router = useRouter()
-  const { data: summary } = useAcademicSummary(initialData)
+ const { data: summary, refetch } = useAcademicSummary(initialData)
   const [activeTab, setActiveTab] = useState("subjects")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [showDescription, setShowDescription] = useState(true)
-  const prevDialogOpen = useRef(false)
-
-  useEffect(() => {
-    const saved = localStorage.getItem("academic-hide-description")
-    if (saved !== null) setShowDescription(saved !== "true")
-    setMounted(true)
-  }, [])
-
-  // Refresh server data when dialog closes (subject created/edited)
-  useEffect(() => {
-    if (prevDialogOpen.current && !dialogOpen) {
-      router.refresh()
-    }
-    prevDialogOpen.current = dialogOpen
-  }, [dialogOpen, router])
+  const handleDialogClose = () => { setDialogOpen(false); refetch() }
 
   const toggleDescription = () => {
     const next = !showDescription
@@ -202,7 +186,7 @@ export function AcademicPage({ initialData }: AcademicPageProps) {
         />
       )}
 
-      <SubjectDialog open={dialogOpen} onOpenChange={setDialogOpen} />
+      <SubjectDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) handleDialogClose() }} />
     </div>
   )
 }

@@ -18,6 +18,12 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return
 
+  // Skip Next.js internal chunks and HMR — never cache these
+  const url = new URL(e.request.url)
+  if (url.pathname.startsWith("/_next/") || url.pathname.includes("webpack-hmr")) {
+    return
+  }
+
   // Network-first for navigation
   if (e.request.mode === "navigate") {
     e.respondWith(

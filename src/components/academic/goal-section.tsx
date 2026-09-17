@@ -2,32 +2,27 @@
 
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Plus, Pencil, Trash2, Target, GraduationCap } from "lucide-react"
-import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { GoalDialog } from "@/components/academic/academic-dialogs"
-import { queryKeys } from "@/lib/query/keys"
 import { cn, parseDateOnly } from "@/lib/utils"
-import type { StudyGoal } from "@/types/database"
-import type { AcademicSummary } from "@/lib/academic/types"
+import type { StudyGoal, Assignment } from "@/types/database"
 
 interface GoalSectionProps {
   goals: StudyGoal[]
   subjects: { id: string; name: string; color: string }[]
-  assignments: AcademicSummary["assignments"]
+  assignments: Assignment[]
   loading?: boolean
+  onRefresh?: () => void
 }
 
-export function GoalSection({ goals, subjects, assignments, loading }: GoalSectionProps) {
-  const qc = useQueryClient()
+export function GoalSection({ goals, subjects, assignments, loading, onRefresh }: GoalSectionProps) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<StudyGoal | null>(null)
   const [now, setNow] = useState<number | null>(null)
   useEffect(() => { setNow(Date.now()) }, [])
-
-  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
 
   const assignmentStats = useMemo(() => {
     const map = new Map<string, { done: number; total: number }>()
@@ -46,7 +41,7 @@ export function GoalSection({ goals, subjects, assignments, loading }: GoalSecti
     if (!window.confirm("Are you sure you want to delete this goal?")) return
     const { deleteStudyGoal } = await import("@/lib/academic/actions")
     const res = await deleteStudyGoal(id)
-    if (res.success) invalidate()
+    if (res.success) onRefresh?.()
   }
 
   const commitProgress = async (goalId: string, progress: number) => {
@@ -60,7 +55,7 @@ export function GoalSection({ goals, subjects, assignments, loading }: GoalSecti
     fd.set("progress", String(progress))
     fd.set("category", goal.category)
     const res = await updateStudyGoal(goalId, fd)
-    if (res.success) invalidate()
+    if (res.success) onRefresh?.()
   }
 
   if (loading) return <LoadingGrid />
@@ -82,7 +77,7 @@ export function GoalSection({ goals, subjects, assignments, loading }: GoalSecti
         </div>
       )}
 
-      <GoalDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} goal={editing} subjects={subjects} />
+      <GoalDialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) setEditing(null) }} goal={editing} subjects={subjects} onSuccess={onRefresh} />
     </div>
   )
 }

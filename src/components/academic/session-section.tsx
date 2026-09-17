@@ -2,12 +2,10 @@
 
 import { useState, useEffect, useRef, useMemo } from "react"
 import { Play, Square, Clock, Trash2, Target, Flame, Timer } from "lucide-react"
-import { useQueryClient } from "@tanstack/react-query"
 import { Button } from "@/components/ui/button"
 import { Card, CardBody } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Select } from "@/components/ui/select"
-import { queryKeys } from "@/lib/query/keys"
 import { useActiveStudySession } from "@/lib/query/hooks"
 import { cn, formatDateShort, formatTime } from "@/lib/utils"
 import type { AcademicSummary } from "@/lib/academic/types"
@@ -18,6 +16,7 @@ interface SessionSectionProps {
   subjects: { id: string; name: string; color: string }[]
   goals: { id: string; title: string; target_minutes: number | null }[]
   loading?: boolean
+  onRefresh?: () => void
 }
 
 const STALE_MS = 24 * 60 * 60 * 1000
@@ -27,8 +26,7 @@ const PRESETS = [
   { label: "90m", minutes: 90 },
 ]
 
-export function SessionSection({ sessions, subjects, goals, loading }: SessionSectionProps) {
-  const qc = useQueryClient()
+export function SessionSection({ sessions, subjects, goals, loading, onRefresh }: SessionSectionProps) {
   const { data: activeRow } = useActiveStudySession()
   const [activeSession, setActiveSession] = useState<{ id: string; start: number } | null>(null)
   const [elapsed, setElapsed] = useState(0)
@@ -50,13 +48,10 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
   }, [activeRow, goals])
 
   useEffect(() => {
-    let cancelled = false
     import("@/lib/academic/actions").then(async ({ cleanupStaleSessions }) => {
-      const res = await cleanupStaleSessions()
-      if (!cancelled && res.success) qc.invalidateQueries({ queryKey: queryKeys.academic })
+      await cleanupStaleSessions()
     })
-    return () => { cancelled = true }
-  }, [qc])
+  }, [])
 
   useEffect(() => {
     if (!activeSession) { setElapsed(0); return }
@@ -65,8 +60,6 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
     }, 1000)
     return () => clearInterval(id)
   }, [activeSession])
-
-  const invalidate = () => qc.invalidateQueries({ queryKey: queryKeys.academic })
 
   const subjectMap = useMemo(() => {
     const m = new Map<string, { name: string; color: string }>()
@@ -99,7 +92,7 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
     const res = await startStudySession(fd) as { success?: boolean; error?: string; sessionId?: string }
     if (res.success && res.sessionId) {
       setActiveSession({ id: res.sessionId, start: Date.now() })
-      invalidate()
+      onRefresh?.()
     }
   }
 
@@ -115,7 +108,7 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
       setActiveSession(null)
       setElapsed(0)
       setSessionNotes("")
-      invalidate()
+      onRefresh?.()
     }
   }
 
@@ -123,7 +116,7 @@ export function SessionSection({ sessions, subjects, goals, loading }: SessionSe
     if (!window.confirm("Are you sure you want to delete this session?")) return
     const { deleteStudySession } = await import("@/lib/academic/actions")
     const res = await deleteStudySession(id)
-    if (res.success) invalidate()
+    if (res.success) onRefresh?.()
   }
 
   const weekSessions = useMemo(() => {

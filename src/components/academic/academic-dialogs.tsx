@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useQueryClient } from "@tanstack/react-query"
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog"
@@ -9,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select } from "@/components/ui/select"
-import { queryKeys } from "@/lib/query/keys"
 import { cn } from "@/lib/utils"
 import { Check } from "lucide-react"
 import type { Subject, Assignment, Exam, StudyGoal } from "@/types/database"
@@ -44,10 +42,10 @@ interface SubjectDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   subject?: Subject | null
+  onSuccess?: () => void
 }
 
-export function SubjectDialog({ open, onOpenChange, subject }: SubjectDialogProps) {
-  const qc = useQueryClient()
+export function SubjectDialog({ open, onOpenChange, subject, onSuccess }: SubjectDialogProps) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [color, setColor] = useState("#8B5CF6")
@@ -74,7 +72,7 @@ export function SubjectDialog({ open, onOpenChange, subject }: SubjectDialogProp
         const res = await createSubject(formData)
         if (res.error) { setError(res.error); return }
       }
-      qc.invalidateQueries({ queryKey: queryKeys.academic })
+      onSuccess?.()
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -131,10 +129,10 @@ interface AssignmentDialogProps {
   onOpenChange: (open: boolean) => void
   assignment?: Assignment | null
   subjects: { id: string; name: string; color: string }[]
+  onSuccess?: () => void
 }
 
-export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: AssignmentDialogProps) {
-  const qc = useQueryClient()
+export function AssignmentDialog({ open, onOpenChange, assignment, subjects, onSuccess }: AssignmentDialogProps) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [subjectId, setSubjectId] = useState("")
@@ -167,7 +165,7 @@ export function AssignmentDialog({ open, onOpenChange, assignment, subjects }: A
         const res = await createAssignment(formData)
         if (res.error) { setError(res.error); return }
       }
-      qc.invalidateQueries({ queryKey: queryKeys.academic })
+      onSuccess?.()
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -247,10 +245,10 @@ interface ExamDialogProps {
   onOpenChange: (open: boolean) => void
   exam?: Exam | null
   subjects: { id: string; name: string; color: string }[]
+  onSuccess?: () => void
 }
 
-export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogProps) {
-  const qc = useQueryClient()
+export function ExamDialog({ open, onOpenChange, exam, subjects, onSuccess }: ExamDialogProps) {
   const [title, setTitle] = useState("")
   const [subjectId, setSubjectId] = useState("")
   const [examDate, setExamDate] = useState("")
@@ -289,7 +287,7 @@ export function ExamDialog({ open, onOpenChange, exam, subjects }: ExamDialogPro
         const res = await createExam(formData)
         if (res.error) { setError(res.error); return }
       }
-      qc.invalidateQueries({ queryKey: queryKeys.academic })
+      onSuccess?.()
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")
@@ -396,10 +394,10 @@ interface GoalDialogProps {
   onOpenChange: (open: boolean) => void
   goal?: StudyGoal | null
   subjects: { id: string; name: string; color: string }[]
+  onSuccess?: () => void
 }
 
-export function GoalDialog({ open, onOpenChange, goal, subjects }: GoalDialogProps) {
-  const qc = useQueryClient()
+export function GoalDialog({ open, onOpenChange, goal, subjects, onSuccess }: GoalDialogProps) {
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
   const [targetDate, setTargetDate] = useState("")
@@ -434,7 +432,7 @@ export function GoalDialog({ open, onOpenChange, goal, subjects }: GoalDialogPro
         const res = await createStudyGoal(formData)
         if (res.error) { setError(res.error); return }
       }
-      qc.invalidateQueries({ queryKey: queryKeys.academic })
+      onSuccess?.()
       onOpenChange(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong")

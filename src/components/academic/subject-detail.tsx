@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useCallback } from "react"
 import Link from "next/link"
-import { ArrowLeft, ListTodo, Calendar, Target, NotebookPen, FileUp, Trophy, Layers, Sparkles } from "lucide-react"
+import { ArrowLeft, ListTodo, Calendar, Target, NotebookPen, FileUp, Trophy, Layers } from "lucide-react"
 import { AcademicTabs } from "@/components/academic/academic-tabs"
 import { AssignmentSection } from "@/components/academic/assignment-section"
 import { ExamSection } from "@/components/academic/exam-section"
@@ -11,12 +11,15 @@ import { ReviewSection } from "@/components/academic/review-section"
 import { MaterialsSection } from "@/components/academic/materials-section"
 import { QuizSection } from "@/components/academic/quiz-section"
 import { FlashcardSection } from "@/components/academic/flashcard-section"
-import { useAcademicSummary } from "@/lib/query/hooks"
+import { createClient } from "@/lib/supabase/client"
 import type { AcademicSummary } from "@/lib/academic/types"
 import type { Subject } from "@/types/database"
 import type { Document } from "@/lib/documents/types"
 import type { Quiz } from "@/lib/quiz/types"
 import type { Flashcard } from "@/lib/flashcards/types"
+import type { Assignment } from "@/types/database"
+import type { Exam } from "@/types/database"
+import type { StudyGoal } from "@/types/database"
 
 const baseTabs = [
   { id: "assignments", label: "Assignments", icon: ListTodo, description: "Homework, projects, and coursework for this subject." },
@@ -46,27 +49,56 @@ export function SubjectDetail({
   initialQuizzes = [],
   initialFlashcards = [],
 }: SubjectDetailProps) {
-  const { data: liveSummary } = useAcademicSummary(summary)
   const [activeTab, setActiveTab] = useState("assignments")
+  const [liveDocuments, setLiveDocuments] = useState(initialDocuments)
 
-  const subjectAssignments = useMemo(
-    () => liveSummary.assignments.filter((a) => a.subject_id === subject.id),
-    [liveSummary.assignments, subject.id]
+  // ponytail: local state like MaterialsSection — no server refresh needed
+  const [liveAssignments, setLiveAssignments] = useState(
+    () => summary.assignments.filter((a) => a.subject_id === subject.id)
   )
-
-  const subjectExams = useMemo(
-    () => liveSummary.exams.filter((e) => e.subject_id === subject.id),
-    [liveSummary.exams, subject.id]
+  const [liveExams, setLiveExams] = useState<Exam[]>(
+    () => summary.exams.filter((e) => e.subject_id === subject.id)
   )
-
-  const subjectGoals = useMemo(
-    () => liveSummary.goals.filter((g) => g.subject_id === subject.id),
-    [liveSummary.goals, subject.id]
+  const [liveGoals, setLiveGoals] = useState<StudyGoal[]>(
+    () => summary.goals.filter((g) => g.subject_id === subject.id)
   )
+  const [liveSessions, setLiveSessions] = useState(summary.sessions.filter((s) => s.subject_id === subject.id))
 
-  const hasDocuments = initialDocuments.some((d) => d.status === "ready")
+  const refreshItems = useCallback(async () => {
+    try {
+      const supabase = createClient()
+      const { data: { session } } = await supabase.auth.getSession()
+      const userId = session?.user?.id
+      if (!userId) return
 
-  // If no documents and on quiz/flashcards tab, switch to materials
+      const [aRes, eRes, gRes, sRes] = await Promise.allSettled([
+        supabase.from("assignments").select("*, subject:subject_id(name, color)").eq("user_id", userId).eq("subject_id", subject.id).order("created_at", { ascending: false }).limit(100),
+        supabase.from("exams").select("*").eq("user_id", userId).eq("subject_id", subject.id).order("exam_date", { ascending: true }).limit(100),
+        supabase.from("study_goals").select("*").eq("user_id", userId).eq("subject_id", subject.id).order("created_at", { ascending: false }).limit(50),
+        supabase.from("study_sessions").select("*").eq("user_id", userId).eq("subject_id", subject.id).order("started_at", { ascending: false }).limit(200),
+      ])
+
+      setLiveAssignments((aRes.status === "fulfilled" ? aRes.value.data : []) ?? [])
+      setLiveExams((eRes.status === "fulfilled" ? eRes.value.data : []) ?? [])
+      setLiveGoals((gRes.status === "fulfilled" ? gRes.value.data : []) ?? [])
+      setLiveSessions((sRes.status === "fulfilled" ? sRes.value.data : []) ?? [])
+
+      const allFailed = [aRes, eRes, gRes, sRes].every((r) => r.status !== "fulfilled")
+      if (allFailed) {
+        console.error("[refreshItems] all queries failed:", {
+          assignments: aRes.status === "rejected" ? (aRes as PromiseRejectedResult).reason : "ok",
+          exams: eRes.status === "rejected" ? (eRes as PromiseRejectedResult).reason : "ok",
+          goals: gRes.status === "rejected" ? (gRes as PromiseRejectedResult).reason : "ok",
+          sessions: sRes.status === "rejected" ? (sRes as PromiseRejectedResult).reason : "ok",
+        })
+      }
+    } catch (err) {
+      console.error("[refreshItems] unexpected error:", err)
+    }
+  }, [subject.id])
+
+  const hasDocuments = liveDocuments.some((d) => d.status === "ready")
+
   const effectiveTab = (!hasDocuments && (activeTab === "quiz" || activeTab === "flashcards"))
     ? "materials"
     : activeTab
@@ -74,11 +106,11 @@ export function SubjectDetail({
   const tabs = hasDocuments ? [...baseTabs, ...extraTabs] : baseTabs
 
   const tabCounts = useMemo(() => ({
-    assignments: subjectAssignments.filter((a) => a.status !== "done").length,
-    goals: subjectGoals.length,
-    exams: subjectExams.filter((e) => new Date(e.exam_date) >= new Date()).length,
+    assignments: liveAssignments.filter((a) => a.status !== "done").length,
+    goals: liveGoals.length,
+    exams: liveExams.filter((e) => new Date(e.exam_date) >= new Date()).length,
     review: undefined,
-  }), [subjectAssignments, subjectGoals, subjectExams])
+  }), [liveAssignments, liveGoals, liveExams])
 
   const activeTabConfig = tabs.find((t) => t.id === effectiveTab)
   const tabsWithCounts = tabs.map((t) => ({
@@ -86,9 +118,9 @@ export function SubjectDetail({
     count: tabCounts[t.id as keyof typeof tabCounts],
   }))
 
-  const completedAssignments = subjectAssignments.filter((a) => a.status === "done").length
-  const progress = subjectAssignments.length > 0
-    ? Math.round((completedAssignments / subjectAssignments.length) * 100)
+  const completedAssignments = liveAssignments.filter((a) => a.status === "done").length
+  const progress = liveAssignments.length > 0
+    ? Math.round((completedAssignments / liveAssignments.length) * 100)
     : 0
 
   return (
@@ -122,16 +154,16 @@ export function SubjectDetail({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-lg bg-card border border-border px-4 py-3">
           <p className="text-xs text-text-tertiary">Assignments</p>
-          <p className="text-lg font-semibold text-text">{subjectAssignments.length}</p>
+          <p className="text-lg font-semibold text-text">{liveAssignments.length}</p>
           <p className="text-xs text-text-tertiary">{completedAssignments} done</p>
         </div>
         <div className="rounded-lg bg-card border border-border px-4 py-3">
           <p className="text-xs text-text-tertiary">Goals</p>
-          <p className="text-lg font-semibold text-text">{subjectGoals.length}</p>
+          <p className="text-lg font-semibold text-text">{liveGoals.length}</p>
         </div>
         <div className="rounded-lg bg-card border border-border px-4 py-3">
           <p className="text-xs text-text-tertiary">Exams</p>
-          <p className="text-lg font-semibold text-text">{subjectExams.length}</p>
+          <p className="text-lg font-semibold text-text">{liveExams.length}</p>
         </div>
         <div className="rounded-lg bg-card border border-border px-4 py-3">
           <p className="text-xs text-text-tertiary">Progress</p>
@@ -153,25 +185,25 @@ export function SubjectDetail({
 
       {/* Tab content */}
       {effectiveTab === "assignments" && (
-        <AssignmentSection assignments={subjectAssignments} subjects={[subject]} />
+        <AssignmentSection assignments={liveAssignments} subjects={[subject]} onRefresh={refreshItems} />
       )}
       {effectiveTab === "goals" && (
-        <GoalSection goals={subjectGoals} subjects={[subject]} assignments={subjectAssignments} />
+        <GoalSection goals={liveGoals} subjects={[subject]} assignments={liveAssignments} onRefresh={refreshItems} />
       )}
       {effectiveTab === "exams" && (
-        <ExamSection exams={subjectExams} subjects={[subject]} />
+        <ExamSection exams={liveExams} subjects={[subject]} onRefresh={refreshItems} />
       )}
       {effectiveTab === "review" && (
-        <ReviewSection review={liveSummary.todayReview} assignments={subjectAssignments} sessions={liveSummary.sessions} />
+        <ReviewSection review={summary.todayReview} assignments={liveAssignments} sessions={liveSessions} onRefresh={refreshItems} />
       )}
       {effectiveTab === "materials" && (
-        <MaterialsSection subjectId={subject.id} initialDocuments={initialDocuments} />
+        <MaterialsSection subjectId={subject.id} initialDocuments={liveDocuments} onDocumentsChange={setLiveDocuments} />
       )}
       {effectiveTab === "quiz" && hasDocuments && (
-        <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} documents={initialDocuments} />
+        <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} documents={liveDocuments} />
       )}
       {effectiveTab === "flashcards" && hasDocuments && (
-        <FlashcardSection subjectId={subject.id} subjectName={subject.name} initialFlashcards={initialFlashcards} documents={initialDocuments} />
+        <FlashcardSection subjectId={subject.id} subjectName={subject.name} initialFlashcards={initialFlashcards} documents={liveDocuments} />
       )}
     </div>
   )
