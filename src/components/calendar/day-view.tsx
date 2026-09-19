@@ -24,7 +24,8 @@ interface DayViewProps {
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
-const HOUR_HEIGHT = 56
+const HOUR_HEIGHT_DESKTOP = 56
+const HOUR_HEIGHT_MOBILE = 44
 
 const COLORS = [
   "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6",
@@ -59,13 +60,13 @@ interface ClassBlockInfo {
   height: number
 }
 
-function parseBlock(task: TaskRow): BlockInfo {
+function parseBlock(task: TaskRow, hourHeight: number): BlockInfo {
   const start = toMinutes(task.due_date!)
   const end = task.end_time ? toMinutes(task.end_time) : start + 60
   return {
     task,
-    top: (start / 60) * HOUR_HEIGHT,
-    height: Math.max(((end - start) / 60) * HOUR_HEIGHT, 18),
+    top: (start / 60) * hourHeight,
+    height: Math.max(((end - start) / 60) * hourHeight, 18),
   }
 }
 
@@ -90,12 +91,23 @@ function resolveOverlaps(blocks: BlockInfo[]): PositionedBlock[] {
 
 export function DayView({ date, tasks, projects, projectColorMap, classSchedule: initialClassSchedule, exams, assignments }: DayViewProps) {
   const [nowPosition, setNowPosition] = useState<number | null>(null)
+  const [isMobile, setIsMobile] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const toggleTask = useToggleTask()
   const createTask = useCreateTask()
   const updateTask = useUpdateTask()
   const deleteTask = useDeleteTask()
   const [classSchedule, setClassSchedule] = useState(initialClassSchedule)
+
+  const HOUR_HEIGHT = isMobile ? HOUR_HEIGHT_MOBILE : HOUR_HEIGHT_DESKTOP
+  const TIME_COL_WIDTH = isMobile ? 40 : 56
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 640)
+    check()
+    window.addEventListener("resize", check)
+    return () => window.removeEventListener("resize", check)
+  }, [])
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false)
@@ -140,7 +152,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
     const b: BlockInfo[] = []
     const m: TaskRow[] = []
     for (const t of tasks) {
-      if (t.due_date && t.end_time) b.push(parseBlock(t))
+      if (t.due_date && t.end_time) b.push(parseBlock(t, HOUR_HEIGHT))
       else if (t.due_date) m.push(t)
     }
     return { blocks: b, markers: m }
@@ -546,7 +558,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
       <div className="flex-1 flex flex-col bg-card border border-border rounded-xl overflow-hidden">
         {/* All-day section */}
         {(examMarkers.length > 0 || assignmentMarkers.length > 0) && (
-          <div className="border-b border-border/30 px-2 py-1.5 space-y-1" style={{ marginLeft: 56 }}>
+          <div className="border-b border-border/30 px-2 py-1.5 space-y-1" style={{ marginLeft: TIME_COL_WIDTH }}>
             {examMarkers.map((e) => {
               const color = e.subject?.color || "#6366f1"
               return (
@@ -581,7 +593,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
           </div>
         )}
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto relative" style={{ minHeight: 600 }}>
+        <div ref={scrollRef} className="flex-1 overflow-y-auto relative" style={{ minHeight: isMobile ? 400 : 600 }}>
           {/* Current time indicator */}
           {nowPosition !== null && (
             <div
@@ -596,7 +608,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
           )}
 
           {/* Class blocks (recurring weekly) */}
-          <div className="absolute inset-0 z-5 pointer-events-none" style={{ marginLeft: 56 }}>
+          <div className="absolute inset-0 z-5 pointer-events-none" style={{ marginLeft: TIME_COL_WIDTH }}>
             {classBlocks.map((cb) => {
               const color = cb.item.subject?.color || "#6366f1"
               return (
@@ -634,7 +646,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
           </div>
 
           {/* Exam blocks (with time) */}
-          <div className="absolute inset-0 z-8 pointer-events-none" style={{ marginLeft: 56 }}>
+          <div className="absolute inset-0 z-8 pointer-events-none" style={{ marginLeft: TIME_COL_WIDTH }}>
             {examBlocks.map((eb) => {
               const color = eb.exam.subject?.color || "#6366f1"
               return (
@@ -667,7 +679,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
           </div>
 
           {/* Task blocks */}
-          <div className="absolute inset-0 z-10 pointer-events-none" style={{ marginLeft: 56 }}>
+          <div className="absolute inset-0 z-10 pointer-events-none" style={{ marginLeft: TIME_COL_WIDTH }}>
             {positionedBlocks.map((block) => {
               const task = block.task
               const color = task.color || (task.project_id ? projectColorMap.get(task.project_id) : undefined)
@@ -710,9 +722,12 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
             })
             return (
               <div key={hour} className="flex border-b border-border/30" style={{ height: HOUR_HEIGHT }}>
-                <div className="w-14 shrink-0 text-right pr-2 pt-0.5">
-                  <span className="text-[10px] text-text-tertiary">
-                    {hour.toString().padStart(2, "0")}:00
+                <div className="w-10 sm:w-14 shrink-0 text-right pr-2 pt-0.5">
+                  <span className="text-[9px] sm:text-[10px] text-text-tertiary">
+                    {isMobile
+                      ? `${hour === 0 ? "12" : hour > 12 ? hour - 12 : hour}${hour < 12 ? "a" : "p"}`
+                      : `${hour.toString().padStart(2, "0")}:00`
+                    }
                   </span>
                 </div>
 

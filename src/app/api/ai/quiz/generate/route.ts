@@ -27,5 +27,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: result.error }, { status: 500 })
   }
 
-  return NextResponse.json({ quizId: result.quiz?.id, question_count: result.quiz?.question_count })
+  return NextResponse.json({
+    quiz: result.quiz,
+    questions: result.questions ?? [],
+  })
 }

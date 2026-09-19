@@ -16,10 +16,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "subjectId and url are required" }, { status: 400 })
   }
 
-  // ponytail: broad YouTube URL regex — covers watch, short, embed, mobile
+  // ponytail: accept bare video IDs + common YouTube URL patterns
+  const videoId = /^[a-zA-Z0-9_-]{11}$/.test(url)
   const ytRegex = /^(https?:\/\/)?(www\.|m\.)?(youtube\.com\/(watch\?v=|shorts\/|embed\/)|youtu\.be\/)[\w-]+/
-  if (!ytRegex.test(url)) {
-    return NextResponse.json({ error: "Invalid YouTube URL" }, { status: 400 })
+  if (!videoId && !ytRegex.test(url)) {
+    return NextResponse.json({ error: "Invalid YouTube URL or video ID" }, { status: 400 })
   }
 
   // Step 1: Fetch transcript + metadata
@@ -28,7 +29,11 @@ export async function POST(request: NextRequest) {
     transcript = await fetchYouTubeTranscript(url)
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to fetch transcript"
-    return NextResponse.json({ error: msg }, { status: 500 })
+    const isMissing = msg.includes("No transcripts") || msg.includes("not available") || msg.includes("not have captions")
+    return NextResponse.json(
+      { error: isMissing ? "This video doesn't have captions enabled. Try a different video." : msg },
+      { status: isMissing ? 400 : 500 }
+    )
   }
 
   // Step 2: Insert document record
@@ -58,13 +63,14 @@ export async function POST(request: NextRequest) {
 
   // Step 3: Chunk + embed
   const chunks = chunkText([{ pageNumber: 1, text: transcript.text }])
+  console.log(`[youtube] ${chunks.length} chunks from ${transcript.text.length} chars`)
 
   if (chunks.length > 0) {
     let embeddings: number[][] = []
     try {
       embeddings = await geminiEmbed(chunks.map((c) => c.content))
-    } catch {
-      console.warn("[youtube] Embedding failed, chunks saved without vectors")
+    } catch (err) {
+      console.warn("[youtube] Embedding failed, chunks saved without vectors:", err instanceof Error ? err.message : err)
     }
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

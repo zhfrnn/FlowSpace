@@ -1,4 +1,4 @@
-import { fetchTranscript } from "youtube-transcript-plus"
+import { fetchTranscript, YoutubeTranscriptNotAvailableError, YoutubeTranscriptDisabledError } from "youtube-transcript-plus"
 
 export interface YouTubeTranscriptResult {
   title: string
@@ -23,7 +23,12 @@ export async function fetchYouTubeMetadata(url: string): Promise<OEmbedResponse>
 
 export async function fetchYouTubeTranscript(url: string): Promise<YouTubeTranscriptResult> {
   const [transcript, metadata] = await Promise.all([
-    fetchTranscript(url),
+    fetchTranscript(url).catch((err) => {
+      if (err instanceof YoutubeTranscriptNotAvailableError || err instanceof YoutubeTranscriptDisabledError) {
+        throw new Error("This video doesn't have captions enabled. Try a different video.")
+      }
+      throw err
+    }),
     fetchYouTubeMetadata(url).catch(() => null),
   ])
 

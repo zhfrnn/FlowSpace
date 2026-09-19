@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: result.error }, { status: 500 })
     }
 
-    return NextResponse.json({ count: result.count })
+    return NextResponse.json({ count: result.count, flashcards: result.flashcards ?? [] })
   } catch (err) {
     console.error(`[flashcard-route] Unhandled error:`, err)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })

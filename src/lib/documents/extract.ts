@@ -50,7 +50,7 @@ async function extractTextFromPDF(buffer: Buffer): Promise<ExtractionResult> {
 }
 
 async function extractTextFromDocx(buffer: Buffer): Promise<ExtractionResult> {
-  const result = await mammoth.extractRawText({ arrayBuffer: new Uint8Array(buffer).buffer as ArrayBuffer })
+  const result = await mammoth.extractRawText({ buffer })
   const text = result.value?.trim() ?? ""
 
   return {

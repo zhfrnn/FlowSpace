@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react"
 import { Card } from "@/components/ui/card"
 import { Sparkles, TrendingUp, Clock, Target, BookOpen, GraduationCap } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 
 interface InsightsSectionProps {
   completedTasks: Array<{ id: string; due_date: string | null; created_at?: string }>
@@ -24,7 +24,7 @@ export function InsightsSection({
 }: InsightsSectionProps) {
   const [today, setToday] = useState("")
 
-  useEffect(() => { setToday(new Date().toISOString().split("T")[0]) }, [])
+  useEffect(() => { setToday(formatDateKey()) }, [])
 
   const insights = useMemo(() => {
     if (!today) return []

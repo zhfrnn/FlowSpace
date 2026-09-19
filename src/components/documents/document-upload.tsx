@@ -18,9 +18,10 @@ const ACCEPT_EXT = ".pdf,.docx,.xlsx,.pptx,.txt"
 interface Props {
   subjectId: string
   onUploaded: () => void
+  onUploadStart?: (fileNames: string[]) => void
 }
 
-export function DocumentUpload({ subjectId, onUploaded }: Props) {
+export function DocumentUpload({ subjectId, onUploaded, onUploadStart }: Props) {
   const [mode, setMode] = useState<"file" | "youtube">("file")
   const [isDragging, setIsDragging] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
@@ -49,6 +50,7 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
   const handleUpload = async () => {
     if (selectedFiles.length === 0) return
     setIsUploading(true)
+    onUploadStart?.(selectedFiles.map((f) => f.name))
 
     try {
       const formData = new FormData()
@@ -226,7 +228,7 @@ export function DocumentUpload({ subjectId, onUploaded }: Props) {
               <Link className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" />
               <input
                 type="url"
-                placeholder="https://youtube.com/watch?v=..."
+                placeholder="YouTube URL or video ID"
                 value={youtubeUrl}
                 onChange={(e) => setYoutubeUrl(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleYouTubeSubmit()}

@@ -47,7 +47,8 @@ export function NoteList({
   notes: NoteRow[]
   projects: { id: string; name: string; color: string }[]
 }) {
-  const { data: localNotes } = useNotes(notes)
+  const { data } = useNotes(notes)
+  const localNotes = data ?? notes
   const deleteMutation = useDeleteNote()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")

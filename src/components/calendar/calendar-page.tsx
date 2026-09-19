@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import { useTasks } from "@/lib/query/hooks"
 import { TaskSidebar } from "./task-sidebar"
 import { DayView } from "./day-view"
@@ -10,6 +10,7 @@ import type { TaskRow } from "@/lib/tasks/queries"
 import type { ExamWithSubject, AssignmentWithSubject } from "@/lib/academic/queries"
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+const dayLabelsMobile = ["M", "T", "W", "T", "F", "S", "S"]
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate()
@@ -36,17 +37,19 @@ interface CalendarPageProps {
 type ViewMode = "month" | "day"
 
 export function CalendarPage({ initialTasks, projects, classSchedule, exams, assignments }: CalendarPageProps) {
-  const { data: tasks } = useTasks(initialTasks)
+  const { data } = useTasks(initialTasks)
+  const tasks = data ?? initialTasks
   const [today, setToday] = useState<Date | null>(null)
   const [viewDate, setViewDate] = useState<Date | null>(null)
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("month")
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEffect(() => {
     const now = new Date()
     setToday(now)
     setViewDate(new Date(now.getFullYear(), now.getMonth(), 1))
-    setSelectedDate(now.toISOString().split("T")[0])
+    setSelectedDate(formatDateKey(now))
   }, [])
 
   const projectColorMap = useMemo(() => {
@@ -106,7 +109,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
     } else if (selectedDate) {
       const d = new Date(selectedDate + "T00:00:00")
       d.setDate(d.getDate() - 1)
-      const str = d.toISOString().split("T")[0]
+      const str = formatDateKey(d)
       setSelectedDate(str)
       if (d.getMonth() !== selectedMonth || d.getFullYear() !== selectedYear) {
         setViewDate(new Date(d.getFullYear(), d.getMonth(), 1))
@@ -120,7 +123,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
     } else if (selectedDate) {
       const d = new Date(selectedDate + "T00:00:00")
       d.setDate(d.getDate() + 1)
-      const str = d.toISOString().split("T")[0]
+      const str = formatDateKey(d)
       setSelectedDate(str)
       if (d.getMonth() !== selectedMonth || d.getFullYear() !== selectedYear) {
         setViewDate(new Date(d.getFullYear(), d.getMonth(), 1))
@@ -131,7 +134,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
   const goToToday = () => {
     const now = new Date()
     setViewDate(new Date(now.getFullYear(), now.getMonth(), 1))
-    setSelectedDate(now.toISOString().split("T")[0])
+    setSelectedDate(formatDateKey(now))
     setViewMode("day")
   }
 
@@ -154,15 +157,15 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
       {/* Calendar grid or Day View */}
       <div className="flex-1 flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between mb-3 sm:mb-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={prev}
               className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <h1 className="text-lg font-semibold text-text">{displayTitle}</h1>
+            <h1 className="text-base sm:text-lg font-semibold text-text">{displayTitle}</h1>
             <button
               onClick={next}
               className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
@@ -171,12 +174,12 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
             </button>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <div className="flex bg-border/30 rounded-lg p-0.5">
               <button
                 onClick={() => setViewMode("month")}
                 className={cn(
-                  "px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
+                  "px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                   viewMode === "month" ? "bg-card text-text shadow-sm" : "text-text-tertiary hover:text-text"
                 )}
               >
@@ -185,7 +188,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
               <button
                 onClick={() => setViewMode("day")}
                 className={cn(
-                  "px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
+                  "px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
                   viewMode === "day" ? "bg-card text-text shadow-sm" : "text-text-tertiary hover:text-text"
                 )}
               >
@@ -194,7 +197,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
             </div>
             <button
               onClick={goToToday}
-              className="text-xs font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-2 py-1 rounded-md hover:bg-primary-light/10"
+              className="text-xs font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-1.5 sm:px-2 py-1 rounded-md hover:bg-primary-light/10"
             >
               Today
             </button>
@@ -205,9 +208,10 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
         {viewMode === "month" && (
           <>
             <div className="grid grid-cols-7 mb-2">
-              {dayLabels.map((name) => (
-                <div key={name} className="text-center text-xs font-medium text-text-tertiary py-1">
-                  {name}
+              {dayLabels.map((name, i) => (
+                <div key={name} className="text-center text-[10px] sm:text-xs font-medium text-text-tertiary py-1">
+                  <span className="sm:hidden">{dayLabelsMobile[i]}</span>
+                  <span className="hidden sm:inline">{name}</span>
                 </div>
               ))}
             </div>
@@ -224,9 +228,9 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                 return (
                   <button
                     key={day}
-                    onClick={() => { setSelectedDate(dateStr); setViewMode("day") }}
+                    onClick={() => { setSelectedDate(dateStr); setViewMode("day"); setSidebarOpen(true) }}
                     className={cn(
-                      "flex flex-col items-start gap-0.5 p-1.5 rounded-sm transition-colors cursor-pointer text-left min-h-[70px]",
+                      "flex flex-col items-start gap-0.5 p-1 sm:p-1.5 rounded-sm transition-colors cursor-pointer text-left min-h-[48px] sm:min-h-[70px]",
                       isSelected
                         ? "bg-primary-light/10 ring-1 ring-primary-light/30"
                         : "bg-card hover:bg-border/10"
@@ -234,9 +238,9 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                   >
                     <span
                       className={cn(
-                        "text-xs font-medium leading-none",
+                        "text-[10px] sm:text-xs font-medium leading-none",
                         isToday
-                          ? "bg-primary-light text-white w-5 h-5 flex items-center justify-center rounded-full"
+                          ? "bg-primary-light text-white w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full"
                           : "text-text-tertiary"
                       )}
                     >
@@ -246,7 +250,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                       {dayExams.slice(0, 1).map((e) => (
                         <div
                           key={`exam-${e.id}`}
-                          className="text-[10px] leading-tight truncate rounded-sm px-1 py-0.5 text-text-secondary"
+                          className="text-[8px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 text-text-secondary hidden sm:block"
                           style={{ backgroundColor: `${e.subject?.color || "#6366f1"}15`, borderLeft: `2px solid ${e.subject?.color || "#6366f1"}` }}
                         >
                           {e.title}
@@ -256,7 +260,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                         <div
                           key={`asgn-${a.id}`}
                           className={cn(
-                            "text-[10px] leading-tight truncate rounded-sm px-1 py-0.5",
+                            "text-[8px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 hidden sm:block",
                             a.status === "done"
                               ? "text-text-tertiary/40 line-through"
                               : "text-text-secondary"
@@ -272,7 +276,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                           <div
                             key={t.id}
                             className={cn(
-                              "text-[10px] leading-tight truncate rounded-sm px-1 py-0.5",
+                              "text-[8px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5",
                               t.status === "done"
                                 ? "text-text-tertiary/40 line-through"
                                 : "text-text-secondary"
@@ -284,7 +288,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                         )
                       })}
                       {(dayTasks.length + dayExams.length + dayAssignments.length) > 4 && (
-                        <span className="text-[9px] text-text-tertiary/60 px-1">
+                        <span className="text-[8px] sm:text-[9px] text-text-tertiary/60 px-0.5 sm:px-1 hidden sm:inline">
                           +{(dayTasks.length + dayExams.length + dayAssignments.length) - 4} more
                         </span>
                       )}
@@ -310,17 +314,49 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
         )}
       </div>
 
-      {/* Task sidebar */}
+      {/* Task sidebar - desktop: inline, mobile: bottom sheet */}
       {selectedDate && (
-        <TaskSidebar
-          date={selectedDate}
-          tasks={selectedTasks}
-          projects={projects}
-          classSchedule={classSchedule}
-          exams={selectedExams}
-          assignments={selectedAssignments}
-          onClose={() => setSelectedDate(null)}
-        />
+        <>
+          {/* Desktop: inline sidebar */}
+          <div className="hidden lg:block">
+            <TaskSidebar
+              date={selectedDate}
+              tasks={selectedTasks}
+              projects={projects}
+              classSchedule={classSchedule}
+              exams={selectedExams}
+              assignments={selectedAssignments}
+              onClose={() => setSelectedDate(null)}
+            />
+          </div>
+
+          {/* Mobile: bottom sheet */}
+          {sidebarOpen && (
+            <div className="lg:hidden fixed inset-0 z-50">
+              <div
+                className="absolute inset-0 bg-black/40"
+                onClick={() => setSidebarOpen(false)}
+              />
+              <div className="absolute bottom-0 left-0 right-0 max-h-[70vh] bg-card border-t border-border rounded-t-2xl overflow-hidden flex flex-col">
+                <div className="flex justify-center pt-2 pb-1">
+                  <div className="w-10 h-1 rounded-full bg-border" />
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  <TaskSidebar
+                    date={selectedDate}
+                    tasks={selectedTasks}
+                    projects={projects}
+                    classSchedule={classSchedule}
+                    exams={selectedExams}
+                    assignments={selectedAssignments}
+                    onClose={() => setSidebarOpen(false)}
+                    mobile
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

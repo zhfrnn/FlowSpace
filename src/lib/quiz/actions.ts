@@ -50,7 +50,7 @@ export async function getQuizWithQuestions(quizId: string): Promise<{ quiz: Quiz
   }
 }
 
-export async function createQuiz(input: GenerateQuizInput): Promise<{ quiz?: Quiz; error?: string }> {
+export async function createQuiz(input: GenerateQuizInput): Promise<{ quiz?: Quiz; questions?: QuizQuestion[]; error?: string }> {
   const { supabase, userId } = await getSupabaseAndUser()
   if (!userId) return { error: "Not authenticated" }
 
@@ -87,7 +87,7 @@ export async function createQuiz(input: GenerateQuizInput): Promise<{ quiz?: Qui
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error: questionsError } = await (supabase as any)
+  const { data: insertedQuestions, error: questionsError } = await (supabase as any)
     .from("quiz_questions")
     .insert(
       generatedQuestions.map((q, i) => ({
@@ -101,12 +101,13 @@ export async function createQuiz(input: GenerateQuizInput): Promise<{ quiz?: Qui
         difficulty: q.difficulty,
       }))
     )
+    .select("*")
 
   if (questionsError) {
     return { error: `Failed to save questions: ${questionsError.message}` }
   }
 
-  return { quiz: quiz as Quiz }
+  return { quiz: quiz as Quiz, questions: (insertedQuestions as QuizQuestion[]) ?? [] }
 }
 
 export async function submitQuizAttempt(

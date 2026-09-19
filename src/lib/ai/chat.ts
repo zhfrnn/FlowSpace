@@ -18,7 +18,6 @@ export interface ChatExam {
   title: string
   subject: string
   examDate: string
-  daysAway: number
 }
 
 export interface ChatAssignment {
@@ -51,7 +50,7 @@ function buildSystemPrompt(ctx: UserContext): string {
     : "- No active tasks right now"
 
   const examList = (ctx.exams ?? []).length > 0
-    ? ctx.exams!.map((e) => `- ${e.title} (${e.subject}) on ${e.examDate}${e.daysAway <= 7 ? ` [in ${e.daysAway} days]` : ""}`).join("\n")
+    ? ctx.exams!.map((e) => `- ${e.title} (${e.subject}) on ${e.examDate}`).join("\n")
     : "- No upcoming exams"
 
   const assignmentList = (ctx.assignments ?? []).length > 0

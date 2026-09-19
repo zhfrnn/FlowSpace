@@ -3,11 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Pencil, Trash2, ListTodo, Calendar, Target, Clock, ChevronRight, MoreHorizontal } from "lucide-react"
-import { useQueryClient } from "@tanstack/react-query"
 import { Card, CardBody } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { SubjectDialog } from "@/components/academic/academic-dialogs"
-import { queryKeys } from "@/lib/query/keys"
 import { cn, formatDateShort } from "@/lib/utils"
 import type { Subject } from "@/types/database"
 
@@ -36,7 +34,6 @@ export function SubjectCard({
   subject, assignmentCount, doneAssignments, examCount,
   goalCount, goalProgress, studyMinutes, overdueCount, nextItem,
 }: SubjectCardProps) {
-  const qc = useQueryClient()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -47,7 +44,9 @@ export function SubjectCard({
     if (!window.confirm(`Delete "${subject.name}"? This will also remove all associated assignments, exams, and goals.`)) return
     const { deleteSubject } = await import("@/lib/academic/actions")
     const res = await deleteSubject(subject.id)
-    if (res.success) qc.invalidateQueries({ queryKey: queryKeys.academic })
+    if (res.success) {
+      window.location.reload()
+    }
   }
 
   const handleEdit = (e: React.MouseEvent) => {

@@ -34,15 +34,11 @@ export function QuizSection({ subjectId, initialQuizzes, documents }: Props) {
   const [showBuilder, setShowBuilder] = useState(false)
   const [deleteId, setDeleteId] = useState<string | null>(null)
 
-  const handleCreated = useCallback(async (quizId: string) => {
-    const res = await fetch(`/api/quizzes/${quizId}`)
-    const data = await res.json()
-    if (data.quiz) {
-      setActiveQuiz(data)
-      setView("playing")
-      setShowBuilder(false)
-      setQuizzes((prev) => [data.quiz, ...prev.filter((q) => q.id !== quizId)])
-    }
+  const handleCreated = useCallback((quiz: Quiz, questions: QuizQuestion[]) => {
+    setActiveQuiz({ quiz, questions })
+    setView("playing")
+    setShowBuilder(false)
+    setQuizzes((prev) => [quiz, ...prev.filter((q) => q.id !== quiz.id)])
   }, [])
 
   const handleComplete = useCallback(async (answers: Array<{ question_id: string; user_answer: string }>) => {

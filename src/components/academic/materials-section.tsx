@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect, useRef } from "react"
+import { useState, useCallback } from "react"
 import { BookOpen, Video, Sparkles } from "lucide-react"
 import { DocumentUpload } from "@/components/documents/document-upload"
 import { DocumentList } from "@/components/documents/document-list"
@@ -9,40 +9,40 @@ import type { Document } from "@/lib/documents/types"
 interface Props {
   subjectId: string
   initialDocuments: Document[]
+  onDocumentsChange?: (docs: Document[]) => void
 }
 
-export function MaterialsSection({ subjectId, initialDocuments }: Props) {
+export function MaterialsSection({ subjectId, initialDocuments, onDocumentsChange }: Props) {
   const [documents, setDocuments] = useState(initialDocuments)
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/documents?subjectId=${subjectId}`)
     const json = await res.json()
-    setDocuments(json.documents ?? [])
+    const docs = json.documents ?? []
+    setDocuments(docs)
+    onDocumentsChange?.(docs)
+  }, [subjectId, onDocumentsChange])
+
+  // ponytail: optimistic insert — show docs as "processing" immediately
+  const handleUploadStart = useCallback((fileNames: string[]) => {
+    const placeholders: Document[] = fileNames.map((name, i) => ({
+      id: `temp-${Date.now()}-${i}`,
+      user_id: "",
+      subject_id: subjectId,
+      file_name: name,
+      file_type: "",
+      file_size: null,
+      status: "processing" as const,
+      page_count: null,
+      error_message: null,
+      source_url: null,
+      thumbnail_url: null,
+      channel_name: null,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }))
+    setDocuments((prev) => [...placeholders, ...prev])
   }, [subjectId])
-
-  // Poll for documents that are still processing
-  useEffect(() => {
-    const hasProcessing = documents.some(
-      (d) => d.status === "uploaded" || d.status === "processing"
-    )
-
-    if (hasProcessing && !pollingRef.current) {
-      pollingRef.current = setInterval(() => {
-        refresh()
-      }, 2000)
-    } else if (!hasProcessing && pollingRef.current) {
-      clearInterval(pollingRef.current)
-      pollingRef.current = null
-    }
-
-    return () => {
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current)
-        pollingRef.current = null
-      }
-    }
-  }, [documents, refresh])
 
   const hasDocuments = documents.length > 0
 
@@ -73,7 +73,7 @@ export function MaterialsSection({ subjectId, initialDocuments }: Props) {
         </div>
       )}
 
-      <DocumentUpload subjectId={subjectId} onUploaded={refresh} />
+      <DocumentUpload subjectId={subjectId} onUploaded={refresh} onUploadStart={handleUploadStart} />
       <DocumentList documents={documents} onRefresh={refresh} />
     </div>
   )

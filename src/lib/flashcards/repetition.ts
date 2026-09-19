@@ -1,3 +1,5 @@
+import { formatDateKey } from "@/lib/utils"
+
 export interface SM2Result {
   interval_days: number
   ease_factor: number
@@ -42,6 +44,6 @@ export function calculateSM2(
     interval_days: newInterval,
     ease_factor: Math.round(newEase * 100) / 100,
     review_count: newReviewCount,
-    next_review: nextReview.toISOString().split("T")[0],
+    next_review: formatDateKey(nextReview),
   }
 }

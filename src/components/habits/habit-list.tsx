@@ -60,7 +60,8 @@ function getLastNDays(n: number, from: Date): string[] {
 // ─── HabitList Component ─────────────────────────────────────────────
 
 export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
-  const { data: localHabits } = useHabits(habits)
+  const { data } = useHabits(habits)
+  const localHabits = data ?? habits
   const toggleMutation = useToggleHabit()
   const deleteMutation = useDeleteHabit()
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -99,7 +100,8 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
       const compPct = Math.round((comp30 / 30) * 100)
       const sevenDayDone = h.weeklyLogs.filter(Boolean).length
       let status: "on-track" | "at-risk" | "off-track" | "new" = "on-track"
-      if (compPct >= 80) status = "on-track"
+      if (h.completedToday) status = "on-track"
+      else if (compPct >= 80) status = "on-track"
       else if (compPct >= 50) status = "at-risk"
       else if (comp30 > 0) status = "off-track"
       else status = "new"
@@ -459,7 +461,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
 
         {/* ── KPI Cards ── */}
         <section>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <StatsCard
               icon={Target}
               title="Completion Rate"
@@ -530,7 +532,8 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
           </section>
         )}
 
-        {/* ── Two-column layout ── */}
+        {/* ── Two-column layout (only when habits exist) ── */}
+        {totalHabits > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* ══ MAIN COLUMN ══ */}
           <div className="lg:col-span-2 min-w-0 page-section-compact">
@@ -892,7 +895,9 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
                   <div className="h-px bg-border/10 my-4" />
 
                   <h3 className="text-xs font-semibold text-text uppercase tracking-wider mb-3">Activity Heatmap</h3>
-                  <HeatmapGrid />
+                  <div className="overflow-x-auto">
+                    <HeatmapGrid />
+                  </div>
                   <div className="flex items-center justify-end gap-1 mt-2.5">
                     <span className="text-[8px] text-text-tertiary">Less</span>
                     {[0, 1, 2, 3].map((i) => (
@@ -1063,6 +1068,7 @@ export function HabitList({ habits }: { habits: HabitWithStreak[] }) {
             </div>
           )}
         </div>
+        )}
 
         {/* ══ Empty State ══ */}
         {totalHabits === 0 && (

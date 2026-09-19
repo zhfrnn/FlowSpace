@@ -51,7 +51,8 @@ interface ProjectDetailContentProps {
 }
 
 export function ProjectDetailContent({ projectId, initialData, projects }: ProjectDetailContentProps) {
-  const { data: project } = useProject(projectId, initialData)
+  const { data } = useProject(projectId, initialData)
+  const project = data ?? initialData
   const toggleMutation = useToggleTask()
   const deleteMutation = useDeleteTask()
   const [dialogOpen, setDialogOpen] = useState(false)

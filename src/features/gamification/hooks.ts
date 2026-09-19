@@ -31,8 +31,5 @@ export function useGamification(userId: string) {
         achievements,
       }
     },
-    staleTime: 60_000,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
   })
 }

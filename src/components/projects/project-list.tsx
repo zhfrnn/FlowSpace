@@ -133,7 +133,8 @@ function ProjectCard({
 // ── ProjectList Component ────────────────────────────────────────────
 
 export function ProjectList({ projects }: { projects: ProjectWithProgress[] }) {
-  const { data: localProjects } = useProjects(projects)
+  const { data } = useProjects(projects)
+  const localProjects = data ?? projects
   const deleteMutation = useDeleteProject()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<ProjectWithProgress | null>(null)

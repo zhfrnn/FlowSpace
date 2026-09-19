@@ -1,6 +1,5 @@
 "use client"
 
-import dynamic from "next/dynamic"
 import { useDashboard } from "@/lib/query/hooks"
 import { Card } from "@/components/ui/card"
 import { HeroSection } from "@/components/dashboard/hero-section"
@@ -34,17 +33,9 @@ function buildChatTasks(allTasks: TaskData[]) {
     .map((t) => ({ title: t.title, priority: t.priority, status: t.status, dueInfo: dueInfoFor(t.due_date) }))
 }
 
-const CalendarWidget = dynamic(
-  () => import("@/components/dashboard/calendar-widget").then((m) => ({ default: m.CalendarWidget }))
-)
-
-const ActivityFeed = dynamic(
-  () => import("@/components/dashboard/activity-feed").then((m) => ({ default: m.ActivityFeed }))
-)
-
-const AIPanel = dynamic(
-  () => import("@/components/dashboard/ai-panel").then((m) => ({ default: m.AIPanel }))
-)
+import { CalendarWidget } from "@/components/dashboard/calendar-widget"
+import { ActivityFeed } from "@/components/dashboard/activity-feed"
+import { AIPanel } from "@/components/dashboard/ai-panel"
 
 function ActivityFeedSkeleton() {
   return (
@@ -87,7 +78,8 @@ function AIPanelSkeleton() {
 }
 
 export function DashboardShell({ initialData, displayName }: { initialData: DashboardData; displayName: string | null }) {
-  const { data: dashboard } = useDashboard(initialData)
+  const { data } = useDashboard(initialData)
+  const dashboard = data ?? initialData
 
   return (
     <div className="page-section max-md:gap-1">
@@ -172,7 +164,6 @@ export function DashboardShell({ initialData, displayName }: { initialData: Dash
                 title: e.title,
                 subject: e.subject?.name ?? "Unknown",
                 examDate: e.exam_date,
-                daysAway: Math.ceil((new Date(e.exam_date).getTime() - Date.now()) / 86400000),
               })),
               assignments: dashboard.assignments.map((a) => ({
                 title: a.title,

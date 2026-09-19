@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from "react"
 import { X, Circle, CheckCircle2, Plus, Loader2, Clock, GraduationCap, FileText, BookOpen } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatDateKey } from "@/lib/utils"
 import { useToggleTask, useCreateTask } from "@/lib/query/hooks"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { ExamWithSubject, AssignmentWithSubject } from "@/lib/academic/queries"
@@ -20,9 +20,10 @@ interface TaskSidebarProps {
   exams: ExamWithSubject[]
   assignments: AssignmentWithSubject[]
   onClose: () => void
+  mobile?: boolean
 }
 
-export function TaskSidebar({ date, tasks, projects, classSchedule, exams, assignments, onClose }: TaskSidebarProps) {
+export function TaskSidebar({ date, tasks, projects, classSchedule, exams, assignments, onClose, mobile }: TaskSidebarProps) {
   const [newTitle, setNewTitle] = useState("")
   const toggleTask = useToggleTask()
   const createTask = useCreateTask()
@@ -56,10 +57,13 @@ export function TaskSidebar({ date, tasks, projects, classSchedule, exams, assig
     })
   }
 
-  const overdue = date < new Date().toISOString().split("T")[0]
+  const overdue = date < formatDateKey()
 
   return (
-    <div className="w-full lg:w-80 bg-card border border-border rounded-xl p-4 flex flex-col gap-4">
+    <div className={cn(
+      "bg-card p-4 flex flex-col gap-4",
+      mobile ? "w-full" : "w-full lg:w-80 border border-border rounded-xl"
+    )}>
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>

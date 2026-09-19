@@ -3,6 +3,7 @@
 import { createActionClient } from "@/lib/supabase/server"
 import { generateFlashcards } from "./generate"
 import { calculateSM2 } from "./repetition"
+import { formatDateKey } from "@/lib/utils"
 import type { Flashcard, FlashcardReview, GenerateFlashcardInput } from "./types"
 
 async function getSupabaseAndUser() {
@@ -29,7 +30,7 @@ export async function getDueFlashcards(subjectId: string): Promise<Flashcard[]> 
   const { supabase, userId } = await getSupabaseAndUser()
   if (!userId) return []
 
-  const today = new Date().toISOString().split("T")[0]
+  const today = formatDateKey()
 
   const { data } = await (supabase as any)
     .from("flashcards")
@@ -42,7 +43,7 @@ export async function getDueFlashcards(subjectId: string): Promise<Flashcard[]> 
   return (data as Flashcard[]) ?? []
 }
 
-export async function createFlashcards(input: GenerateFlashcardInput): Promise<{ count?: number; error?: string }> {
+export async function createFlashcards(input: GenerateFlashcardInput): Promise<{ count?: number; flashcards?: Flashcard[]; error?: string }> {
   const { supabase, userId } = await getSupabaseAndUser()
   if (!userId) return { error: "Not authenticated" }
 
@@ -60,7 +61,7 @@ export async function createFlashcards(input: GenerateFlashcardInput): Promise<{
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any)
+  const { data: inserted, error } = await (supabase as any)
     .from("flashcards")
     .insert(
       generated.map((card) => ({
@@ -70,17 +71,18 @@ export async function createFlashcards(input: GenerateFlashcardInput): Promise<{
         back: card.back,
         topic: card.topic,
         difficulty: card.difficulty,
-        next_review: new Date().toISOString().split("T")[0],
+        next_review: formatDateKey(),
         interval_days: 1,
         ease_factor: 2.5,
         review_count: 0,
         source_doc_ids: input.document_ids ?? null,
       }))
     )
+    .select("*")
 
   if (error) return { error: `Failed to save flashcards: ${error.message}` }
 
-  return { count: generated.length }
+  return { count: generated.length, flashcards: (inserted as Flashcard[]) ?? [] }
 }
 
 export async function reviewFlashcard(
@@ -168,7 +170,7 @@ export async function resetFlashcardsBySubject(subjectId: string): Promise<{ suc
   const { error } = await (supabase as any)
     .from("flashcards")
     .update({
-      next_review: new Date().toISOString().split("T")[0],
+      next_review: formatDateKey(),
       ease_factor: 2.5,
       review_count: 0,
       source_doc_ids: null,

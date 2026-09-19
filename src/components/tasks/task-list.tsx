@@ -86,7 +86,8 @@ function formatDueDate(dateStr: string | null, today: Date): { label: string; is
 }
 
 export function TaskList({ initialTasks, projects }: TaskListProps) {
-  const { data: tasks } = useTasks(initialTasks)
+  const { data } = useTasks(initialTasks)
+  const tasks = data ?? initialTasks
   const toggleMutation = useToggleTask()
   const deleteMutation = useDeleteTask()
   const [statusFilter, setStatusFilter] = useState<FilterStatus>("all")

@@ -4,12 +4,12 @@ import { useState } from "react"
 import { Loader2, Sparkles, FileText, CheckSquare, Square, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
-import type { GenerateQuizInput } from "@/lib/quiz/types"
+import type { GenerateQuizInput, Quiz, QuizQuestion } from "@/lib/quiz/types"
 import type { Document } from "@/lib/documents/types"
 
 interface Props {
   subjectId: string
-  onCreated: (quizId: string) => void
+  onCreated: (quiz: Quiz, questions: QuizQuestion[]) => void
   documents: Document[]
 }
 
@@ -78,8 +78,8 @@ export function QuizBuilder({ subjectId, onCreated, documents }: Props) {
         toast.error(data.error || "Failed to generate quiz")
         return
       }
-      toast.success(`Quiz generated with ${data.question_count} questions`)
-      onCreated(data.quizId)
+      toast.success(`Quiz generated with ${data.questions?.length ?? 0} questions`)
+      onCreated(data.quiz, data.questions ?? [])
     } catch {
       toast.error("Failed to generate quiz")
     } finally {

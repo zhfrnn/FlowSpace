@@ -37,7 +37,7 @@ export function useTasks(initialData: TaskRow[]) {
     queryKey: queryKeys.tasks,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return initialData
+      if (!uid) throw new Error("Not authenticated")
       const { data, error } = await supabase
         .from("tasks")
         .select("*")
@@ -179,7 +179,7 @@ export function useProjects(initialData: ProjectWithProgress[]) {
     queryKey: queryKeys.projects,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return initialData
+      if (!uid) throw new Error("Not authenticated")
       const { data: projects, error: projectsErr } = await supabase
         .from("projects")
         .select("*")
@@ -314,7 +314,7 @@ export function useNotes(initialData: NoteRow[]) {
     queryKey: queryKeys.notes,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return initialData
+      if (!uid) throw new Error("Not authenticated")
       const { data, error } = await supabase
         .from("notes")
         .select("*")
@@ -406,7 +406,7 @@ export function useAcademicSummary(initialData: AcademicSummary) {
     queryKey: queryKeys.academic,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return initialData
+      if (!uid) throw new Error("Not authenticated")
 
       const [
         subjectsRes,
@@ -426,7 +426,12 @@ export function useAcademicSummary(initialData: AcademicSummary) {
         supabase.from("daily_reviews").select("*").eq("user_id", uid).order("review_date", { ascending: false }).limit(30),
       ])
 
-      if (subjectsRes.error) throw subjectsRes.error
+      if (subjectsRes.error) { console.error("[academic] subjects error:", subjectsRes.error); throw subjectsRes.error }
+      if (assignmentsRes.error) { console.error("[academic] assignments error:", assignmentsRes.error); throw assignmentsRes.error }
+      if (examsRes.error) { console.error("[academic] exams error:", examsRes.error); throw examsRes.error }
+      if (goalsRes.error) { console.error("[academic] goals error:", goalsRes.error); throw goalsRes.error }
+      if (sessionsRes.error) { console.error("[academic] sessions error:", sessionsRes.error); throw sessionsRes.error }
+      if (reviewsRes.error) { console.error("[academic] reviews error:", reviewsRes.error); throw reviewsRes.error }
 
       const subjects = (subjectsRes.data || []) as unknown as AcademicSummary["subjects"]
       const assignments = (assignmentsRes.data || []) as unknown as AcademicSummary["assignments"]
@@ -501,7 +506,7 @@ export function useHabits(initialData: HabitWithStreak[]) {
     queryKey: queryKeys.habits,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return initialData
+      if (!uid) throw new Error("Not authenticated")
       const { data: habits, error: habitsErr } = await supabase
         .from("habits")
         .select("*")
@@ -654,7 +659,7 @@ export function useToggleHabit() {
               monday.setDate(d.getDate() - ((dayOfWeek + 6) % 7))
               const day = new Date(monday)
               day.setDate(monday.getDate() + i)
-              return day.toISOString().split("T")[0]
+              return formatDateKey(day)
             })
             const idx = weekDates.indexOf(date)
             const newLogs = [...h.weeklyLogs]
@@ -682,7 +687,7 @@ export function useFocusHistory(initialData: FocusSession[]) {
     queryKey: queryKeys.focus,
     queryFn: async () => {
       const uid = await getUserId()
-      if (!uid) return initialData
+      if (!uid) throw new Error("Not authenticated")
       const { data, error } = await supabase
         .from("focus_sessions")
         .select("*")
@@ -746,6 +751,9 @@ async function fetchDashboardData(): Promise<DashboardData> {
     { count: deadlinesCount },
     { data: focusSessionsRaw },
     { data: focusWeekRaw },
+    { data: assignmentsRaw },
+    { data: examsRaw },
+    { count: flashcardDueCount },
   ] = await Promise.all([
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done"),
     supabase.from("projects").select("id, name, color, status, deadline, created_at").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
@@ -756,6 +764,9 @@ async function fetchDashboardData(): Promise<DashboardData> {
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done").gte("due_date", todayStr).lte("due_date", weekLater),
     supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", true).order("started_at", { ascending: false }).limit(5),
     supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", weekAgo),
+    supabase.from("assignments").select("id, title, due_date, status, subject:subject_id(name, color)").eq("user_id", uid).neq("status", "done").order("due_date", { ascending: true }).limit(20),
+    supabase.from("exams").select("id, title, exam_date, subject:subject_id(name, color)").eq("user_id", uid).order("exam_date", { ascending: true }).limit(20),
+    supabase.from("flashcards").select("id", { count: "exact", head: true }).eq("user_id", uid).lte("next_review", todayStr),
   ] as const)
 
   const focusSessionsToday = (focusRaw || []) as Array<{ duration_minutes: number }>
@@ -790,6 +801,19 @@ async function fetchDashboardData(): Promise<DashboardData> {
 
   const habits = (habitsRaw || []) as Array<{ id: string; name: string; color: string; frequency: string }>
   const focusSessions = (focusSessionsRaw || []) as Array<{ id: string; duration_minutes: number; started_at: string }>
+
+  const assignments = (assignmentsRaw || []) as Array<{ id: string; title: string; due_date: string | null; status: string; subject: { name: string; color: string } | null }>
+  const upcomingAssignmentDeadlines = assignments.filter((a) => {
+    if (!a.due_date) return false
+    const d = new Date(a.due_date)
+    return d >= today && d <= new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000)
+  }).length
+
+  const exams = (examsRaw || []) as Array<{ id: string; title: string; exam_date: string; subject: { name: string; color: string } | null }>
+  const upcomingExams = exams.filter((e) => {
+    const d = new Date(e.exam_date)
+    return d >= today
+  }).length
 
   const recentActivity: Array<{ type: string; label: string; description: string; timestamp: string }> = []
 
@@ -829,6 +853,7 @@ async function fetchDashboardData(): Promise<DashboardData> {
   recentActivity.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
 
   return {
+    userId: uid,
     activeTasks: activeTasks ?? 0,
     focusMinutesToday: focusMinutes ?? 0,
     focusMinutesWeek: focusMinutesWeek ?? 0,
@@ -843,6 +868,12 @@ async function fetchDashboardData(): Promise<DashboardData> {
     habitLogs,
     recentActivity: recentActivity.slice(0, 10),
     focusSessions,
+    activeAssignments: assignments.length,
+    upcomingAssignments: upcomingAssignmentDeadlines,
+    upcomingExams,
+    exams,
+    assignments,
+    flashcardDueCount: flashcardDueCount ?? 0,
   } as DashboardData
 }
 
@@ -852,6 +883,7 @@ export function useDashboard(initialData: DashboardData) {
     queryFn: fetchDashboardData,
     initialData,
     refetchOnWindowFocus: false,
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -179,9 +179,7 @@ export function FlashcardSection({ subjectId, subjectName, initialFlashcards, do
         return
       }
       toast.success(`Generated ${data.count} flashcards`)
-      const listRes = await fetch(`/api/flashcards?subjectId=${subjectId}`)
-      const listData = await listRes.json()
-      setFlashcards(listData.flashcards ?? [])
+      setFlashcards((prev) => [...(data.flashcards ?? []), ...prev])
     } catch {
       toast.error("Failed to generate flashcards")
     } finally {
