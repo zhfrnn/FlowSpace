@@ -1,7 +1,7 @@
 "use client"
 
 import { ACHIEVEMENTS } from "../constants"
-import { getLevelInfo } from "../constants"
+import { getLevelInfo, getLevelLabel } from "../constants"
 import { AchievementCard } from "./achievement-card"
 import { Card, CardHeader, CardContent } from "@/components/ui/card"
 
@@ -11,12 +11,10 @@ interface GamificationPanelProps {
   achievements: string[]
 }
 
-const LEVEL_LABELS = ["", "Novice", "Apprentice", "Scholar", "Expert", "Master", "Sage", "Legend", "Mythic", "Transcendent"]
-
 export function GamificationPanel({ totalXp, currentLevel, achievements }: GamificationPanelProps) {
   const info = getLevelInfo(totalXp)
   const unlocked = new Set(achievements)
-  const levelLabel = LEVEL_LABELS[Math.min(currentLevel, LEVEL_LABELS.length - 1)] || "Champion"
+  const levelLabel = getLevelLabel(currentLevel)
 
   return (
     <Card spacing="md" className="flex flex-col flex-1">

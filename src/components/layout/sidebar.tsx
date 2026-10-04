@@ -18,23 +18,36 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   LogOut,
   X,
+  Plus,
+  CircleHelp,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { signOut } from "@/lib/auth/actions"
 import { Logo } from "@/components/ui/logo"
+import { Avatar } from "@/components/ui/avatar"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { useGamification } from "@/features/gamification/hooks"
+import { getLevelLabel } from "@/features/gamification/constants"
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
   { icon: ListTodo, label: "Tasks", href: "/tasks" },
-  { icon: CalendarDays, label: "Calendar", href: "/calendar" },
-  { icon: Sparkles, label: "Day Planner", href: "/ai-planner" },
   { icon: FolderKanban, label: "Projects", href: "/projects" },
   { icon: FileText, label: "Notes", href: "/notes" },
-  { icon: GraduationCap, label: "Academic", href: "/academic" },
   { icon: Target, label: "Habits", href: "/habits" },
   { icon: Timer, label: "Focus", href: "/focus" },
+  { icon: CalendarDays, label: "Calendar", href: "/calendar" },
+  { icon: GraduationCap, label: "Academic", href: "/academic" },
+  { icon: Sparkles, label: "AI Planner", href: "/ai-planner" },
 ]
 
 interface SidebarProps {
@@ -44,6 +57,12 @@ interface SidebarProps {
   isTablet?: boolean
   mobileOpen: boolean
   onMobileClose: () => void
+  user: {
+    id?: string
+    display_name?: string | null
+    avatar_url?: string | null
+    email?: string | null
+  }
 }
 
 function NavItem({
@@ -131,9 +150,17 @@ function NavItem({
   return content
 }
 
-export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClose }: SidebarProps) {
+export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClose, user }: SidebarProps) {
   const pathname = usePathname()
   const [mounted, setMounted] = useState(false)
+  const { data: gamification } = useGamification(user.id ?? "")
+
+  const initials = (user.display_name || user.email || "U")
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2)
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { setMounted(true) }, [])
@@ -168,6 +195,21 @@ export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClo
         )}
       </div>
 
+      {/* New Focus Session */}
+      <div className={cn("pt-4 pb-1 shrink-0", collapsed && !isMobile ? "px-3" : "px-6")}>
+        <Link
+          href="/focus"
+          onClick={isMobile ? onMobileClose : undefined}
+          className={cn(
+            "flex items-center justify-center gap-2 rounded-xl bg-primary-light/10 border border-primary-light/25 text-primary-light text-sm font-semibold hover:bg-primary-light/15 transition-all duration-150",
+            collapsed && !isMobile ? "h-11 w-11 mx-auto" : "h-11 w-full"
+          )}
+        >
+          <Plus className="w-4 h-4 shrink-0" />
+          {(!collapsed || isMobile) && <span>New Focus Session</span>}
+        </Link>
+      </div>
+
       {/* Navigation */}
       <nav className="flex-1 py-4 px-6 space-y-0.5 overflow-y-auto overflow-x-hidden">
         {(!collapsed || isMobile) && <div className="text-tiny font-semibold text-text-tertiary/50 uppercase tracking-widest px-6 mb-2">Menu</div>}
@@ -186,65 +228,90 @@ export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClo
         })}
       </nav>
 
-      {/* Bottom */}
-      <div className="border-t border-border/50 py-2 px-6 space-y-0.5">
-        {(!collapsed || isMobile) && <div className="text-tiny font-semibold text-text-tertiary/50 uppercase tracking-widest px-6 mb-2">Workspace</div>}
-        <Link
-          href="/settings"
-          onClick={isMobile ? onMobileClose : undefined}
-          className={cn(
-            "relative flex items-center w-full rounded-xl text-sm font-medium transition-all duration-150 group",
-        collapsed && !isMobile ? "justify-center h-11 w-11 mx-auto" : "gap-3.5 px-5 h-11"
-          )}
-        >
-          <Settings className="w-5 h-5 shrink-0 text-text-tertiary group-hover:text-text transition-colors" />
-          <AnimatePresence>
-            {(!collapsed || isMobile) && (
-              <motion.span
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.12 }}
-                className="truncate text-sm text-text-secondary group-hover:text-text"
+      {/* Bottom — single profile bar: dropdown holds Settings / Help / Sign out */}
+      <div className="border-t border-border/50 py-2 px-4">
+        <div className={cn("flex items-center gap-1", collapsed && !isMobile && "flex-col")}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "flex items-center rounded-xl hover:bg-border/20 transition-all duration-150 cursor-pointer min-w-0",
+                  collapsed && !isMobile ? "justify-center w-11 h-11 mx-auto" : "gap-3 flex-1 px-2 py-2"
+                )}
               >
-                Settings
-              </motion.span>
-            )}
-          </AnimatePresence>
-        </Link>
-
-        {!isMobile && (
-          <button
-            onClick={onToggle}
-            className="flex items-center justify-center w-full h-11 rounded-xl text-text-tertiary hover:text-text hover:bg-border/20 transition-all duration-150 cursor-pointer"
-          >
-            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-          </button>
-        )}
-
-        <form action={signOut}>
-          <button
-            type="submit"
-            className={cn(
-              "flex items-center w-full h-11 rounded-xl text-text-tertiary hover:text-danger hover:bg-danger/5 transition-all duration-150 cursor-pointer",
-              collapsed && !isMobile ? "justify-center" : "gap-3.5 px-5"
-            )}
-          >
-            <LogOut className="w-5 h-5 shrink-0" />
-            <AnimatePresence>
-              {(!collapsed || isMobile) && (
-                <motion.span
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="text-sm"
+                <Avatar
+                  src={user.avatar_url || undefined}
+                  fallback={initials}
+                  className="w-8 h-8 shrink-0"
+                />
+                {(!collapsed || isMobile) && (
+                  <>
+                    <div className="min-w-0 flex-1 text-left">
+                      <p className="text-sm font-medium text-text truncate leading-tight">
+                        {user.display_name || "User"}
+                      </p>
+                      <p className="text-tiny text-text-tertiary truncate leading-tight mt-0.5">
+                        Level {gamification?.currentLevel ?? 1} {getLevelLabel(gamification?.currentLevel ?? 1)}
+                      </p>
+                    </div>
+                    <ChevronDown className="w-3.5 h-3.5 text-text-tertiary shrink-0" />
+                  </>
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side={collapsed && !isMobile ? "right" : "top"}
+              align="start"
+              className="w-56"
+            >
+              <div className="px-3 py-2 font-normal">
+                <p className="text-sm font-medium text-text">{user.display_name || "User"}</p>
+                <p className="text-xs text-text-secondary mt-0.5">{user.email || ""}</p>
+              </div>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link
+                  href="/settings"
+                  onClick={isMobile ? onMobileClose : undefined}
+                  className="w-full text-sm cursor-pointer"
                 >
-                  Sign out
-                </motion.span>
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Link>
+              </DropdownMenuItem>
+              {/* ponytail: no help page yet */}
+              <DropdownMenuItem asChild>
+                <a href="#" className="w-full text-sm cursor-pointer">
+                  <CircleHelp className="w-4 h-4 mr-2" />
+                  Help &amp; Support
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <form action={signOut} className="w-full">
+                  <button type="submit" className="w-full text-sm text-danger cursor-pointer flex items-center">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sign out
+                  </button>
+                </form>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {!isMobile && (
+            <button
+              onClick={onToggle}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className={cn(
+                "flex items-center justify-center rounded-xl text-text-tertiary hover:text-text hover:bg-border/20 transition-all duration-150 cursor-pointer shrink-0",
+                collapsed ? "w-11 h-11" : "w-9 h-9"
               )}
-            </AnimatePresence>
-          </button>
-        </form>
+            >
+              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   )
@@ -279,7 +346,10 @@ export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClo
 
   if (!mounted) {
     return (
-      <aside className="h-screen border-r border-border bg-sidebar flex flex-col w-[260px] shrink-0" />
+      // ponytail: CSS-gate dgn breakpoint md (768px) = threshold isMobile —
+      // tanpa ini, SSR/mobile selalu render aside 260px dulu → konten
+      // utama terdorong ke kanan setengah layar sampai hydration selesai
+      <aside className="hidden md:flex h-screen border-r border-border bg-sidebar flex-col w-[260px] shrink-0" />
     )
   }
 
@@ -290,7 +360,7 @@ export function Sidebar({ collapsed, onToggle, isMobile, mobileOpen, onMobileClo
       initial={false}
       animate={{ width: sidebarWidth }}
       transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] as const }}
-      className="h-screen border-r border-border bg-sidebar flex flex-col shrink-0 z-30"
+      className="hidden md:flex h-screen border-r border-border bg-sidebar flex-col shrink-0 z-30"
     >
       {sidebarContent}
     </motion.aside>

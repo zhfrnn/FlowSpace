@@ -31,7 +31,7 @@ export function AchievementToast({ achievementId, onDismiss }: AchievementToastP
           initial={{ opacity: 0, y: 50, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl bg-card border border-border px-5 py-4 shadow-lg"
+          className="fixed bottom-24 right-6 z-50 flex items-center gap-3 rounded-xl bg-card border border-border px-5 py-4 shadow-lg max-md:bottom-24 max-md:right-4"
         >
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-light/10">
             <AchievementIcon achievementId={achievement.id} iconId={achievement.icon} />

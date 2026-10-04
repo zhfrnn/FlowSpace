@@ -24,6 +24,12 @@ self.addEventListener("fetch", (e) => {
     return
   }
 
+  // RSC flight (client-side navigation) — always network, never cached,
+  // otherwise stale payloads make pages render empty until a hard refresh
+  if (url.searchParams.has("_rsc") || e.request.headers.get("RSC")) {
+    return
+  }
+
   // Network-first for navigation
   if (e.request.mode === "navigate") {
     e.respondWith(

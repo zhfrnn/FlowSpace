@@ -39,7 +39,7 @@ export function SubjectSection({ subjects, loading }: SubjectSectionProps) {
       <div className="flex items-center justify-between">
         <p className="text-sm text-text-secondary">{subjects.length} subject{subjects.length !== 1 ? "s" : ""}</p>
         <Button variant="primary" size="sm" onClick={() => { setEditingSubject(null); setDialogOpen(true) }}>
-          <Plus className="w-4 h-4 mr-1" /> Add Subject
+          <Plus className="w-4 h-4 mr-1" /> Subject
         </Button>
       </div>
 
@@ -98,7 +98,7 @@ function EmptySubjects({ onAdd }: { onAdd: () => void }) {
       </div>
       <h3 className="text-base font-semibold text-text mb-1">No subjects yet</h3>
       <p className="text-sm text-text-tertiary max-w-[280px] mb-6">Add your courses or subjects to organize assignments, exams, and study sessions.</p>
-      <Button variant="primary" onClick={onAdd}><Plus className="w-4 h-4 mr-1" /> Add Subject</Button>
+      <Button variant="primary" onClick={onAdd}><Plus className="w-4 h-4 mr-1" /> Subject</Button>
     </div>
   )
 }

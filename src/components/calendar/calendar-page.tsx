@@ -1,13 +1,17 @@
 "use client"
 
 import { useMemo, useState, useEffect } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, BookOpen, GraduationCap, FileText, ListTodo, Clock, Zap } from "lucide-react"
 import { cn, formatDateKey } from "@/lib/utils"
 import { useTasks } from "@/lib/query/hooks"
 import { TaskSidebar } from "./task-sidebar"
+import { AskAiButton } from "@/components/ai/ask-ai-button"
 import { DayView } from "./day-view"
+import { StatsCard } from "@/components/ui/stats-card"
+import { XP_REWARDS } from "@/features/gamification/constants"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { ExamWithSubject, AssignmentWithSubject } from "@/lib/academic/queries"
+import type { FocusSession } from "@/lib/focus/queries"
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 const dayLabelsMobile = ["M", "T", "W", "T", "F", "S", "S"]
@@ -32,11 +36,30 @@ interface CalendarPageProps {
   classSchedule: ClassScheduleItem[]
   exams: ExamWithSubject[]
   assignments: AssignmentWithSubject[]
+  focusSessions: FocusSession[]
 }
 
 type ViewMode = "month" | "day"
 
-export function CalendarPage({ initialTasks, projects, classSchedule, exams, assignments }: CalendarPageProps) {
+const FILTER_CHIPS = [
+  { key: "classes", label: "Classes", icon: BookOpen },
+  { key: "exams", label: "Exams", icon: GraduationCap },
+  { key: "assignments", label: "Assignments", icon: FileText },
+  { key: "tasks", label: "Tasks", icon: ListTodo },
+] as const
+
+type FilterKey = (typeof FILTER_CHIPS)[number]["key"]
+
+function timeToMinutes(time: string): number {
+  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+}
+
+function formatHM(minutes: number): string {
+  if (minutes < 60) return `${minutes}m`
+  return `${Math.floor(minutes / 60)}h ${minutes % 60 ? `${minutes % 60}m` : ""}`.trim()
+}
+
+export function CalendarPage({ initialTasks, projects, classSchedule, exams, assignments, focusSessions }: CalendarPageProps) {
   const { data } = useTasks(initialTasks)
   const tasks = data ?? initialTasks
   const [today, setToday] = useState<Date | null>(null)
@@ -44,6 +67,10 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>("month")
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [filters, setFilters] = useState<Record<FilterKey, boolean>>({
+    classes: true, exams: true, assignments: true, tasks: true,
+  })
+  const toggleFilter = (key: FilterKey) => setFilters((prev) => ({ ...prev, [key]: !prev[key] }))
 
   useEffect(() => {
     const now = new Date()
@@ -89,6 +116,51 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
     }
     return map
   }, [assignments])
+
+  // weekday index (Mon=0..Sun=6) -> recurring classes
+  const classesByWeekday = useMemo(() => {
+    const map = new Map<number, ClassScheduleItem[]>()
+    for (const c of classSchedule) {
+      if (!map.has(c.day_of_week)) map.set(c.day_of_week, [])
+      map.get(c.day_of_week)!.push(c)
+    }
+    return map
+  }, [classSchedule])
+
+  // Stats untuk 4 StatsCard di day view
+  const dayStats = useMemo(() => {
+    if (!selectedDate) return null
+    const dow = new Date(selectedDate + "T00:00:00").getDay()
+    const adj = dow === 0 ? 6 : dow - 1
+    const dayClasses = classesByWeekday.get(adj) ?? []
+    const classMin = dayClasses.reduce(
+      (s, c) => s + timeToMinutes(c.end_time) - timeToMinutes(c.start_time), 0
+    )
+
+    const dayTasks = tasksByDate.get(selectedDate) ?? []
+    const timed = dayTasks.filter((t) => t.due_date && t.due_date.length > 10 && t.end_time)
+    const taskMin = timed.reduce((s, t) => {
+      const diff = timeToMinutes(t.end_time!.slice(11, 16)) - timeToMinutes(t.due_date!.slice(11, 16))
+      return s + Math.max(diff, 0)
+    }, 0)
+
+    const dayExams = examsByDate.get(selectedDate) ?? []
+    const dayAssignments = assignmentsByDate.get(selectedDate) ?? []
+    const sessions = focusSessions.filter(
+      (s) => s.started_at.slice(0, 10) === selectedDate && s.is_completed
+    )
+
+    return {
+      totalMin: classMin + taskMin,
+      classMin,
+      classCount: dayClasses.length,
+      blockCount: timed.length,
+      deliverables: dayTasks.length + dayAssignments.length + dayExams.length,
+      deliverablesMeta: `${dayTasks.length} tasks, ${dayAssignments.length} assignments, ${dayExams.length} exams`,
+      xp: sessions.length * XP_REWARDS.FOCUS_SESSION,
+      sessionCount: sessions.length,
+    }
+  }, [selectedDate, classesByWeekday, tasksByDate, examsByDate, assignmentsByDate, focusSessions])
 
   if (!viewDate || !today) return null
 
@@ -156,52 +228,76 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
     <div className="flex flex-col lg:flex-row gap-4 h-full">
       {/* Calendar grid or Day View */}
       <div className="flex-1 flex flex-col">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-3 sm:mb-4">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={prev}
-              className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <h1 className="text-base sm:text-lg font-semibold text-text">{displayTitle}</h1>
-            <button
-              onClick={next}
-              className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <div className="flex bg-border/30 rounded-lg p-0.5">
+        {/* Header card */}
+        <div className="bg-card border border-border rounded-xl p-3 sm:p-4 mb-3 sm:mb-4">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 sm:gap-3">
               <button
-                onClick={() => setViewMode("month")}
-                className={cn(
-                  "px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
-                  viewMode === "month" ? "bg-card text-text shadow-sm" : "text-text-tertiary hover:text-text"
-                )}
+                onClick={prev}
+                className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
               >
-                Month
+                <ChevronLeft className="w-4 h-4" />
               </button>
+              <h1 className="text-base sm:text-lg font-semibold text-text">{displayTitle}</h1>
               <button
-                onClick={() => setViewMode("day")}
-                className={cn(
-                  "px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
-                  viewMode === "day" ? "bg-card text-text shadow-sm" : "text-text-tertiary hover:text-text"
-                )}
+                onClick={next}
+                className="w-7 h-7 flex items-center justify-center rounded-md hover:bg-border/20 text-text-secondary hover:text-text transition-colors cursor-pointer"
               >
-                Day
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
-            <button
-              onClick={goToToday}
-              className="text-xs font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-1.5 sm:px-2 py-1 rounded-md hover:bg-primary-light/10"
-            >
-              Today
-            </button>
+
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-end">
+              <AskAiButton prompt="Help me plan my week around upcoming deadlines and events." />
+              <div className="flex bg-border/30 rounded-lg p-0.5">
+                <button
+                  onClick={() => setViewMode("month")}
+                  className={cn(
+                    "px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
+                    viewMode === "month" ? "bg-card text-text shadow-sm" : "text-text-tertiary hover:text-text"
+                  )}
+                >
+                  Month
+                </button>
+                <button
+                  onClick={() => setViewMode("day")}
+                  className={cn(
+                    "px-2 sm:px-3 py-1 text-xs font-medium rounded-md transition-colors cursor-pointer",
+                    viewMode === "day" ? "bg-card text-text shadow-sm" : "text-text-tertiary hover:text-text"
+                  )}
+                >
+                  Day
+                </button>
+              </div>
+              <button
+                onClick={goToToday}
+                className="text-xs font-medium text-primary-light hover:text-primary-light/80 transition-colors cursor-pointer px-1.5 sm:px-2 py-1 rounded-md hover:bg-primary-light/10"
+              >
+                Today
+              </button>
+            </div>
           </div>
+
+          {/* Category filter chips (month view only) */}
+          {viewMode === "month" && (
+            <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-border/30">
+              {FILTER_CHIPS.map((chip) => (
+                <button
+                  key={chip.key}
+                  onClick={() => toggleFilter(chip.key)}
+                  className={cn(
+                    "flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer",
+                    filters[chip.key]
+                      ? "bg-primary-light/10 border-primary-light/30 text-primary-light"
+                      : "bg-border/20 border-transparent text-text-tertiary hover:text-text"
+                  )}
+                >
+                  <chip.icon className="w-3 h-3" />
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Month grid */}
@@ -222,15 +318,24 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                 const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
                 const isToday = isCurrentMonth && day === todayDate
                 const isSelected = selectedDate === dateStr
-                const dayTasks = tasksByDate.get(dateStr) ?? []
-                const dayExams = examsByDate.get(dateStr) ?? []
-                const dayAssignments = assignmentsByDate.get(dateStr) ?? []
+                const dow = new Date(year, month, day).getDay()
+                const adjDow = dow === 0 ? 6 : dow - 1
+                const dayClasses = filters.classes ? classesByWeekday.get(adjDow) ?? [] : []
+                const dayTasks = filters.tasks ? tasksByDate.get(dateStr) ?? [] : []
+                const dayExams = filters.exams ? examsByDate.get(dateStr) ?? [] : []
+                const dayAssignments = filters.assignments ? assignmentsByDate.get(dateStr) ?? [] : []
+                const totalItems = dayClasses.length + dayExams.length + dayAssignments.length + dayTasks.length
+                const shownItems =
+                  Math.min(dayClasses.length, 1) +
+                  Math.min(dayExams.length, 1) +
+                  Math.min(dayAssignments.length, 1) +
+                  Math.min(dayTasks.length, 2)
                 return (
                   <button
                     key={day}
                     onClick={() => { setSelectedDate(dateStr); setViewMode("day"); setSidebarOpen(true) }}
                     className={cn(
-                      "flex flex-col items-start gap-0.5 p-1 sm:p-1.5 rounded-sm transition-colors cursor-pointer text-left min-h-[48px] sm:min-h-[70px]",
+                      "flex flex-col items-start gap-1 p-1.5 rounded-sm transition-colors cursor-pointer text-left min-h-[64px] sm:min-h-[70px]",
                       isSelected
                         ? "bg-primary-light/10 ring-1 ring-primary-light/30"
                         : "bg-card hover:bg-border/10"
@@ -238,19 +343,28 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                   >
                     <span
                       className={cn(
-                        "text-[10px] sm:text-xs font-medium leading-none",
+                        "text-xs font-medium leading-none",
                         isToday
-                          ? "bg-primary-light text-white w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center rounded-full"
+                          ? "bg-primary-light text-white w-5 h-5 flex items-center justify-center rounded-full"
                           : "text-text-tertiary"
                       )}
                     >
                       {day}
                     </span>
-                    <div className="flex flex-col gap-0.5 w-full mt-0.5">
+                    <div className="flex flex-col gap-1 w-full mt-0.5">
+                      {dayClasses.slice(0, 1).map((c) => (
+                        <div
+                          key={`cls-${c.id}`}
+                          className="text-[9px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 text-text-secondary"
+                          style={{ backgroundColor: `${c.subject?.color || "#6366f1"}15`, borderLeft: `2px dashed ${c.subject?.color || "#6366f1"}` }}
+                        >
+                          {c.subject?.name || "Class"}
+                        </div>
+                      ))}
                       {dayExams.slice(0, 1).map((e) => (
                         <div
                           key={`exam-${e.id}`}
-                          className="text-[8px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 text-text-secondary hidden sm:block"
+                          className="text-[9px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 text-text-secondary hidden sm:block"
                           style={{ backgroundColor: `${e.subject?.color || "#6366f1"}15`, borderLeft: `2px solid ${e.subject?.color || "#6366f1"}` }}
                         >
                           {e.title}
@@ -260,7 +374,7 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                         <div
                           key={`asgn-${a.id}`}
                           className={cn(
-                            "text-[8px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 hidden sm:block",
+                            "text-[9px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5 hidden sm:block",
                             a.status === "done"
                               ? "text-text-tertiary/40 line-through"
                               : "text-text-secondary"
@@ -270,13 +384,14 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                           {a.title}
                         </div>
                       ))}
-                      {dayTasks.slice(0, 2).map((t) => {
+                      {dayTasks.slice(0, 2).map((t, i) => {
                         const color = t.project_id ? projectColorMap.get(t.project_id) : null
                         return (
                           <div
                             key={t.id}
                             className={cn(
-                              "text-[8px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5",
+                              "text-[9px] sm:text-[10px] leading-tight truncate rounded-sm px-0.5 sm:px-1 py-0.5",
+                              i === 1 && "hidden sm:block",
                               t.status === "done"
                                 ? "text-text-tertiary/40 line-through"
                                 : "text-text-secondary"
@@ -287,9 +402,9 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                           </div>
                         )
                       })}
-                      {(dayTasks.length + dayExams.length + dayAssignments.length) > 4 && (
-                        <span className="text-[8px] sm:text-[9px] text-text-tertiary/60 px-0.5 sm:px-1 hidden sm:inline">
-                          +{(dayTasks.length + dayExams.length + dayAssignments.length) - 4} more
+                      {totalItems > shownItems && (
+                        <span className="text-[9px] text-text-tertiary/60 px-0.5 sm:px-1">
+                          +{totalItems - shownItems} more
                         </span>
                       )}
                     </div>
@@ -297,20 +412,70 @@ export function CalendarPage({ initialTasks, projects, classSchedule, exams, ass
                 )
               })}
             </div>
+
+            {/* Legend */}
+            <div className="hidden sm:flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[10px] text-text-tertiary">
+              <span className="flex items-center gap-1"><BookOpen className="w-3 h-3" />Class</span>
+              <span className="flex items-center gap-1"><GraduationCap className="w-3 h-3" />Exam</span>
+              <span className="flex items-center gap-1"><FileText className="w-3 h-3" />Assignment</span>
+              <span className="flex items-center gap-1"><ListTodo className="w-3 h-3" />Task</span>
+              <span className="text-text-tertiary/60">Colors follow subject / project</span>
+            </div>
           </>
         )}
 
-        {/* Day view */}
-        {viewMode === "day" && selectedDate && (
-          <DayView
-            date={selectedDate}
-            tasks={selectedTasks}
-            projects={projects}
-            projectColorMap={projectColorMap}
-            classSchedule={classSchedule}
-            exams={selectedExams}
-            assignments={selectedAssignments}
-          />
+        {/* Day view + stats */}
+        {viewMode === "day" && selectedDate && dayStats && (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3 sm:mb-4">
+              <StatsCard
+                icon={Clock}
+                title="Total Commitment"
+                value={formatHM(dayStats.totalMin)}
+                accentColor="#3b82f6"
+                iconBgStyle={{ backgroundColor: "#3b82f620" }}
+                iconColor="text-[#3b82f6]"
+                meta={`${dayStats.classCount} classes + ${dayStats.blockCount} blocks`}
+              />
+              <StatsCard
+                icon={BookOpen}
+                title="Academic Focus"
+                value={formatHM(dayStats.classMin)}
+                accentColor="#14b8a6"
+                iconBgStyle={{ backgroundColor: "#14b8a620" }}
+                iconColor="text-[#14b8a6]"
+                meta={`${dayStats.classCount} classes today`}
+              />
+              <StatsCard
+                icon={FileText}
+                title="Deliverables Due"
+                value={dayStats.deliverables}
+                accentColor="#f97316"
+                iconBgStyle={{ backgroundColor: "#f9731620" }}
+                iconColor="text-[#f97316]"
+                meta={dayStats.deliverablesMeta}
+              />
+              <StatsCard
+                icon={Zap}
+                title="Focus XP"
+                value={`+${dayStats.xp} XP`}
+                accentColor="#22c55e"
+                iconBgStyle={{ backgroundColor: "#22c55e20" }}
+                iconColor="text-[#22c55e]"
+                meta={`${dayStats.sessionCount} session${dayStats.sessionCount !== 1 ? "s" : ""}`}
+              />
+            </div>
+
+            <DayView
+              date={selectedDate}
+              tasks={selectedTasks}
+              projects={projects}
+              projectColorMap={projectColorMap}
+              classSchedule={classSchedule}
+              exams={selectedExams}
+              assignments={selectedAssignments}
+            />
+          </>
         )}
       </div>
 

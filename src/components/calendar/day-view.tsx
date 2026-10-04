@@ -25,12 +25,19 @@ interface DayViewProps {
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 const HOUR_HEIGHT_DESKTOP = 56
-const HOUR_HEIGHT_MOBILE = 44
+const HOUR_HEIGHT_MOBILE = 52
 
 const COLORS = [
   "#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6",
   "#3b82f6", "#6366f1", "#a855f7", "#ec4899", "#a16207",
 ]
+
+// ponytail: grid 5 menit (00:00-23:55), pengganti input type="time" native browser
+const TIME_OPTIONS = Array.from({ length: 288 }, (_, i) => {
+  const h = String(Math.floor(i / 12)).padStart(2, "0")
+  const m = String((i % 12) * 5).padStart(2, "0")
+  return { value: `${h}:${m}`, label: `${h}:${m}` }
+})
 
 interface BlockInfo {
   task: TaskRow
@@ -156,7 +163,8 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
       else if (t.due_date) m.push(t)
     }
     return { blocks: b, markers: m }
-  }, [tasks])
+    // ponytail: HOUR_HEIGHT wajib di deps — tanpa ini posisi block stale saat tinggi jam berubah (flip mobile / reload)
+  }, [tasks, HOUR_HEIGHT])
 
   const classBlocks = useMemo(() => {
     const dayOfWeek = new Date(date + "T00:00:00").getDay()
@@ -172,7 +180,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
           height: Math.max(((end - start) / 60) * HOUR_HEIGHT, 18),
         }
       })
-  }, [classSchedule, date])
+  }, [classSchedule, date, HOUR_HEIGHT])
 
   const { examBlocks, examMarkers, assignmentMarkers } = useMemo(() => {
     const eBlocks: { exam: ExamWithSubject; top: number; height: number }[] = []
@@ -198,7 +206,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
     }
 
     return { examBlocks: eBlocks, examMarkers: eMarkers, assignmentMarkers: aMarkers }
-  }, [exams, assignments])
+  }, [exams, assignments, HOUR_HEIGHT])
 
   const positionedBlocks = useMemo(() => resolveOverlaps(blocks), [blocks])
 
@@ -394,12 +402,11 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
                 </div>
                 <div className="mb-4">
                   <label className="text-[11px] font-medium text-text-tertiary mb-1 block">Time</label>
-                  <input
-                    type="time"
+                  <Select
                     value={modalTime}
-                    onChange={(e) => setModalTime(e.target.value)}
-                    step={300}
-                    className="w-full bg-border/20 rounded-lg px-3 py-2 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary-light/30 [color-scheme:dark]"
+                    onChange={setModalTime}
+                    options={TIME_OPTIONS}
+                    className="w-full bg-border/20 rounded-lg px-3 py-2 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary-light/30"
                   />
                 </div>
                 <div className="mb-4">
@@ -479,12 +486,11 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
                 </div>
                 <div className="mb-4">
                   <label className="text-[11px] font-medium text-text-tertiary mb-1 block">Time</label>
-                  <input
-                    type="time"
+                  <Select
                     value={modalTime}
-                    onChange={(e) => setModalTime(e.target.value)}
-                    step={300}
-                    className="w-full bg-border/20 rounded-lg px-3 py-2 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary-light/30 [color-scheme:dark]"
+                    onChange={setModalTime}
+                    options={TIME_OPTIONS}
+                    className="w-full bg-border/20 rounded-lg px-3 py-2 text-sm text-text focus:outline-none focus:ring-1 focus:ring-primary-light/30"
                   />
                 </div>
                 <div className="mb-5">
@@ -593,7 +599,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
           </div>
         )}
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto relative" style={{ minHeight: isMobile ? 400 : 600 }}>
+          <div ref={scrollRef} className="flex-1 overflow-y-auto relative" style={{ minHeight: isMobile ? 460 : 600 }}>
           {/* Current time indicator */}
           {nowPosition !== null && (
             <div
@@ -723,7 +729,7 @@ export function DayView({ date, tasks, projects, projectColorMap, classSchedule:
             return (
               <div key={hour} className="flex border-b border-border/30" style={{ height: HOUR_HEIGHT }}>
                 <div className="w-10 sm:w-14 shrink-0 text-right pr-2 pt-0.5">
-                  <span className="text-[9px] sm:text-[10px] text-text-tertiary">
+                  <span className="text-[10px] text-text-tertiary">
                     {isMobile
                       ? `${hour === 0 ? "12" : hour > 12 ? hour - 12 : hour}${hour < 12 ? "a" : "p"}`
                       : `${hour.toString().padStart(2, "0")}:00`

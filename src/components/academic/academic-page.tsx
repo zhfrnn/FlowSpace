@@ -1,9 +1,12 @@
 "use client"
 
 import { useState, useMemo, useEffect } from "react"
-import { Plus, BookOpen, Clock, BarChart3, Eye, EyeOff } from "lucide-react"
+import { Plus, BookOpen, Clock, BarChart3, Eye, EyeOff, ShieldAlert, CalendarClock, Target } from "lucide-react"
 import { PageHeader } from "@/components/ui/page-header"
+import { StatsCard } from "@/components/ui/stats-card"
+import { AskAiButton } from "@/components/ai/ask-ai-button"
 import { Button } from "@/components/ui/button"
+import { computeRiskScore, riskLevel } from "@/lib/academic/risk"
 import { AcademicTabs } from "@/components/academic/academic-tabs"
 import { SubjectCard } from "@/components/academic/subject-card"
 import { SubjectDialog } from "@/components/academic/academic-dialogs"
@@ -104,6 +107,27 @@ export function AcademicPage({ initialData }: AcademicPageProps) {
     return stats
   }, [summary])
 
+  const headerStats = useMemo(() => {
+    const now = new Date()
+    const risk = computeRiskScore(summary.assignments, summary.exams, summary.sessions, now)
+    const pending = summary.assignments.filter((a) => a.status !== "done").length
+    const nextExam = summary.exams
+      .filter((e) => new Date(e.exam_date) >= now)
+      .sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime())[0]
+    const daysToExam = nextExam
+      ? Math.ceil((new Date(nextExam.exam_date).getTime() - now.getTime()) / 86_400_000)
+      : null
+    const avgProgress = summary.goals.length > 0
+      ? Math.round(summary.goals.reduce((sum, g) => sum + g.progress, 0) / summary.goals.length)
+      : 0
+    return { risk, pending, daysToExam, nextExamTitle: nextExam?.title ?? null, avgProgress }
+  }, [summary])
+
+  const riskTone = riskLevel(headerStats.risk)
+  const riskAccent = riskTone === "high" ? "var(--color-danger)" : riskTone === "medium" ? "var(--color-warning)" : "var(--color-success)"
+  const riskValueColor = riskTone === "high" ? "text-danger" : riskTone === "medium" ? "text-warning" : "text-success"
+  const riskMeta = riskTone === "high" ? "High risk" : riskTone === "medium" ? "Medium risk" : "Low risk"
+
   const activeTabConfig = tabs.find((t) => t.id === activeTab)
   const tabsWithCounts = tabs.map((t) => ({
     ...t,
@@ -117,6 +141,7 @@ export function AcademicPage({ initialData }: AcademicPageProps) {
         subtitle={effectiveShowDescription ? "Manage subjects, assignments, exams, study goals and sessions" : undefined}
         action={
           <div className="flex items-center gap-2">
+            <AskAiButton prompt="Review my subjects, assignments, and exams. What should I tackle first?" />
             <button
               onClick={toggleDescription}
               className="p-2 rounded-lg hover:bg-border/30 text-text-tertiary hover:text-text transition-colors cursor-pointer"
@@ -131,6 +156,58 @@ export function AcademicPage({ initialData }: AcademicPageProps) {
           </div>
         }
       />
+
+      {/* Header stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        {[
+          {
+            icon: ShieldAlert,
+            title: "Study Risk Score",
+            value: headerStats.risk,
+            meta: riskMeta,
+            valueColor: riskValueColor,
+            accentColor: riskAccent,
+            iconBg: "bg-border/20",
+            iconColor: "text-text-secondary",
+            gradient: `linear-gradient(135deg, ${riskAccent}, transparent)`,
+          },
+          {
+            icon: BookOpen,
+            title: "Active Subjects",
+            value: summary.subjectCount,
+            meta: headerStats.pending > 0 ? `${headerStats.pending} pending` : undefined,
+            valueColor: "text-text",
+            accentColor: "var(--color-primary)",
+            iconBg: "bg-primary-light/10",
+            iconColor: "text-primary-light",
+            gradient: "linear-gradient(135deg, var(--color-primary), transparent)",
+          },
+          {
+            icon: CalendarClock,
+            title: "Exam Pressure",
+            value: headerStats.daysToExam !== null ? `${headerStats.daysToExam}d` : "-",
+            meta: headerStats.nextExamTitle ?? "No upcoming exams",
+            valueColor: headerStats.daysToExam !== null && headerStats.daysToExam <= 7 ? "text-warning" : "text-text",
+            accentColor: "var(--color-warning)",
+            iconBg: "bg-warning/10",
+            iconColor: "text-warning",
+            gradient: "linear-gradient(135deg, var(--color-warning), transparent)",
+          },
+          {
+            icon: Target,
+            title: "Goal Progress",
+            value: `${headerStats.avgProgress}%`,
+            meta: summary.goals.length > 0 ? `${summary.goals.length} active` : "No goals yet",
+            valueColor: "text-text",
+            accentColor: "var(--color-primary-light)",
+            iconBg: "bg-primary-light/10",
+            iconColor: "text-primary-light",
+            gradient: "linear-gradient(135deg, var(--color-primary-light), transparent)",
+          },
+        ].map((stat) => (
+          <StatsCard key={stat.title} {...stat} />
+        ))}
+      </div>
 
       {/* Tabs */}
       <div className="space-y-2">

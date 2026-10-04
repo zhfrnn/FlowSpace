@@ -57,6 +57,40 @@ export type AssignmentData = {
   subject: { name: string; color: string } | null
 }
 
+export type ActiveSessionData = {
+  id: string
+  duration_minutes: number
+  started_at: string
+}
+
+export type ClassScheduleData = {
+  id: string
+  day_of_week: number
+  start_time: string
+  end_time: string
+  room: string | null
+  subject: { name: string; color: string } | null
+}
+
+function longestStreakRun(dates: Set<string>): number {
+  const arr = [...dates].sort()
+  let best = 0
+  let run = 0
+  let prev = ""
+  for (const d of arr) {
+    if (prev) {
+      const p = new Date(prev + "T00:00:00")
+      p.setDate(p.getDate() + 1)
+      run = formatDateKey(p) === d ? run + 1 : 1
+    } else {
+      run = 1
+    }
+    if (run > best) best = run
+    prev = d
+  }
+  return best
+}
+
 export async function getDashboardData(userId: string) {
   const supabase = await createClient()
   const today = new Date()
@@ -67,7 +101,12 @@ export async function getDashboardData(userId: string) {
   const weekStart = new Date(today)
   weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7))
   weekStart.setHours(0, 0, 0, 0)
-  const weekAgo = weekStart.toISOString()
+  const weekStartIso = weekStart.toISOString()
+  const prevWeekStart = new Date(weekStart)
+  prevWeekStart.setDate(weekStart.getDate() - 7)
+  const prevWeekStartIso = prevWeekStart.toISOString()
+  // class_schedule: 0=Monday … 6=Sunday (same conversion as calendar/generate-plan)
+  const todayDow = today.getDay() === 0 ? 6 : today.getDay() - 1
 
   const [
     activeTasksResult,
@@ -82,6 +121,12 @@ export async function getDashboardData(userId: string) {
     assignmentsResult,
     examsResult,
     flashcardDueCountResult,
+    activeSessionResult,
+    classScheduleResult,
+    urgentTasksResult,
+    completedTodayResult,
+    focusWeekDetailResult,
+    focusPrevWeekResult,
   ] = await Promise.all([
     supabase
       .from("tasks")
@@ -99,7 +144,7 @@ export async function getDashboardData(userId: string) {
 
     supabase
       .from("tasks")
-      .select("id, title, priority, status, due_date, tags, project_id, created_at")
+      .select("id, title, priority, status, due_date, end_time, tags, project_id, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(20),
@@ -113,9 +158,9 @@ export async function getDashboardData(userId: string) {
       .from("habit_logs")
       .select("habit_id, completed_date, created_at")
       .eq("user_id", userId)
-      .gte("completed_date", formatDateKey(new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000)))
+      .gte("completed_date", formatDateKey(new Date(today.getTime() - 365 * 24 * 60 * 60 * 1000)))
       .order("completed_date", { ascending: false })
-      .limit(2000),
+      .limit(5000),
 
     supabase
       .from("focus_sessions")
@@ -145,7 +190,7 @@ export async function getDashboardData(userId: string) {
       .select("duration_minutes")
       .eq("user_id", userId)
       .eq("is_completed", true)
-      .gte("started_at", weekAgo),
+      .gte("started_at", weekStartIso),
 
     supabase
       .from("assignments")
@@ -167,6 +212,51 @@ export async function getDashboardData(userId: string) {
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId)
       .lte("next_review", todayStr),
+
+    supabase
+      .from("focus_sessions")
+      .select("id, duration_minutes, started_at")
+      .eq("user_id", userId)
+      .eq("is_completed", false)
+      .order("started_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+
+    supabase
+      .from("class_schedule")
+      .select("id, day_of_week, start_time, end_time, room, subject:subject_id(name, color)")
+      .eq("user_id", userId),
+
+    supabase
+      .from("tasks")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .neq("status", "done")
+      .in("priority", ["urgent", "high"]),
+
+    supabase
+      .from("tasks")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .eq("status", "done")
+      .gte("updated_at", today.toISOString()),
+
+    supabase
+      .from("focus_sessions")
+      .select("id, duration_minutes, started_at")
+      .eq("user_id", userId)
+      .eq("is_completed", true)
+      .gte("started_at", weekStartIso)
+      .order("started_at", { ascending: false })
+      .limit(500),
+
+    supabase
+      .from("focus_sessions")
+      .select("duration_minutes")
+      .eq("user_id", userId)
+      .eq("is_completed", true)
+      .gte("started_at", prevWeekStartIso)
+      .lt("started_at", weekStartIso),
   ])
 
   const focusRows = (focusResult.data || []) as { duration_minutes: number }[]
@@ -190,6 +280,24 @@ export async function getDashboardData(userId: string) {
     }
     checkDate.setDate(checkDate.getDate() - 1)
   }
+  const personalBestStreak = longestStreakRun(uniqueDates)
+
+  const activeSession = (activeSessionResult.data ?? null) as ActiveSessionData | null
+
+  const classScheduleAll = (classScheduleResult.data ?? []) as ClassScheduleData[]
+  const classSchedule = classScheduleAll
+    .filter((c) => c.day_of_week === todayDow)
+    .sort((a, b) => a.start_time.localeCompare(b.start_time))
+
+  const urgentTasks = urgentTasksResult.count ?? 0
+  const tasksCompletedToday = completedTodayResult.count ?? 0
+
+  const focusWeekDetail = (focusWeekDetailResult.data ?? []) as Array<{
+    id: string; duration_minutes: number; started_at: string
+  }>
+
+  const focusPrevRows = (focusPrevWeekResult.data || []) as { duration_minutes: number }[]
+  const focusPrevWeekMinutes = focusPrevRows.reduce((sum, r) => sum + r.duration_minutes, 0)
 
   const projectsRaw = (projectsResult.data || []) as Array<{
     id: string; name: string; color: string; status: string; deadline: string | null; created_at: string
@@ -338,6 +446,13 @@ export async function getDashboardData(userId: string) {
     exams,
     assignments,
     flashcardDueCount: flashcardDueCountResult.count ?? 0,
+    activeSession,
+    classSchedule,
+    urgentTasks,
+    tasksCompletedToday,
+    focusWeekDetail,
+    focusPrevWeekMinutes,
+    personalBestStreak,
   }
 }
 

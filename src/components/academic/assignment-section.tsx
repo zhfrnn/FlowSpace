@@ -144,7 +144,7 @@ export function AssignmentSection({ assignments, subjects, loading, onRefresh }:
             <ChevronDown className={cn("w-3 h-3 transition-transform", filterOpen && "rotate-180")} />
           </button>
           <Button variant="primary" size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
-            <Plus className="w-4 h-4 mr-1" /> Add
+            <Plus className="w-4 h-4 mr-1" /> Assignment
           </Button>
         </div>
       </div>

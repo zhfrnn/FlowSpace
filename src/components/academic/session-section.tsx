@@ -17,6 +17,7 @@ interface SessionSectionProps {
   goals: { id: string; title: string; target_minutes: number | null }[]
   loading?: boolean
   onRefresh?: () => void
+  defaultSubjectId?: string
 }
 
 const STALE_MS = 24 * 60 * 60 * 1000
@@ -26,11 +27,11 @@ const PRESETS = [
   { label: "90m", minutes: 90 },
 ]
 
-export function SessionSection({ sessions, subjects, goals, loading, onRefresh }: SessionSectionProps) {
+export function SessionSection({ sessions, subjects, goals, loading, onRefresh, defaultSubjectId }: SessionSectionProps) {
   const { data: activeRow } = useActiveStudySession()
   const [activeSession, setActiveSession] = useState<{ id: string; start: number } | null>(null)
   const [elapsed, setElapsed] = useState(0)
-  const [selectedSubject, setSelectedSubject] = useState("")
+  const [selectedSubject, setSelectedSubject] = useState(defaultSubjectId || "")
   const [selectedGoal, setSelectedGoal] = useState("")
   const [sessionNotes, setSessionNotes] = useState("")
   const [presetMinutes, setPresetMinutes] = useState(25)
@@ -108,6 +109,7 @@ export function SessionSection({ sessions, subjects, goals, loading, onRefresh }
       setActiveSession(null)
       setElapsed(0)
       setSessionNotes("")
+      if (defaultSubjectId) setSelectedSubject(defaultSubjectId)
       onRefresh?.()
     }
   }

@@ -9,11 +9,12 @@ import { parseDateOnly, todayDateStr, formatDateKey } from "@/lib/utils"
 import { computeGoalProgress } from "@/lib/academic/types"
 import type { TaskRow } from "@/lib/tasks/queries"
 import type { ProjectRow, ProjectWithProgress } from "@/lib/projects/queries"
+import type { ProjectMilestone } from "@/types/database"
 import type { NoteRow } from "@/lib/notes/queries"
 import type { HabitRow, HabitWithStreak } from "@/lib/habits/queries"
 import type { FocusSession } from "@/lib/focus/queries"
 import type { Notification as NotificationRow } from "@/types/database"
-import type { DashboardData, ActivityItem, TaskData } from "@/lib/dashboard/queries"
+import type { DashboardData, ActivityItem, TaskData, ActiveSessionData, ClassScheduleData } from "@/lib/dashboard/queries"
 import type { AcademicSummary } from "@/lib/academic/types"
 
 interface NotificationsResult {
@@ -28,6 +29,25 @@ const supabase = createClient()
 async function getUserId() {
   const { data: { user } } = await supabase.auth.getUser()
   return user?.id || null
+}
+
+function longestStreakRun(dates: Set<string>): number {
+  const arr = [...dates].sort()
+  let best = 0
+  let run = 0
+  let prev = ""
+  for (const d of arr) {
+    if (prev) {
+      const p = new Date(prev + "T00:00:00")
+      p.setDate(p.getDate() + 1)
+      run = formatDateKey(p) === d ? run + 1 : 1
+    } else {
+      run = 1
+    }
+    if (run > best) best = run
+    prev = d
+  }
+  return best
 }
 
 // ─── TASKS ─────────────────────────────────────────────────────────────────
@@ -190,15 +210,25 @@ export function useProjects(initialData: ProjectWithProgress[]) {
       if (!projects || projects.length === 0) return []
       const { data: tasks, error: tasksErr } = await supabase
         .from("tasks")
-        .select("project_id, status")
+        .select("project_id, status, title, due_date")
         .eq("user_id", uid)
       if (tasksErr) throw tasksErr
-      const taskList = (tasks || []) as Array<{ project_id: string; status: string }>
+      const taskList = (tasks || []) as Array<{ project_id: string; status: string; title: string; due_date: string | null }>
       return (projects as ProjectRow[]).map((p) => {
         const projectTasks = taskList.filter((t) => t.project_id === p.id)
         const done = projectTasks.filter((t) => t.status === "done").length
         const progress = projectTasks.length > 0 ? Math.round((done / projectTasks.length) * 100) : 0
-        return { ...p, taskCount: projectTasks.length, progress } as ProjectWithProgress
+        const openWithDue = projectTasks
+          .filter((t) => t.status !== "done" && t.due_date)
+          .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())
+        return {
+          ...p,
+          taskCount: projectTasks.length,
+          progress,
+          nextTask: openWithDue[0]
+            ? { title: openWithDue[0].title, due_date: openWithDue[0].due_date }
+            : null,
+        } as ProjectWithProgress
       })
     },
     initialData,
@@ -307,25 +337,138 @@ export function useProject(id: string, initialData: ProjectWithProgress & { task
   })
 }
 
+// ─── PROJECT MILESTONES ─────────────────────────────────────────────────────
+
+export function useProjectMilestones(projectId: string, initialData?: ProjectMilestone[]) {
+  return useQuery({
+    queryKey: queryKeys.projectMilestones(projectId),
+    queryFn: async () => {
+      try {
+        const { data, error } = await supabase
+          .from("project_milestones")
+          .select("*")
+          .eq("project_id", projectId)
+          .order("position", { ascending: true })
+          .limit(50)
+        if (error) {
+          // ponytail: table may not exist yet if migration 00026 not run
+          console.warn("[milestones]", error.message)
+          return [] as ProjectMilestone[]
+        }
+        return (data || []) as unknown as ProjectMilestone[]
+      } catch (e) {
+        console.warn("[milestones]", e)
+        return [] as ProjectMilestone[]
+      }
+    },
+    initialData,
+  })
+}
+
+export function useCreateMilestone() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ formData, projectId }: { formData: FormData; projectId: string }) => {
+      const { createMilestone } = await import("@/components/projects/milestone-actions")
+      const result = await createMilestone(formData)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.projectMilestones(vars.projectId) })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+    },
+  })
+}
+
+export function useUpdateMilestone() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      milestoneId,
+      projectId,
+      patch,
+    }: {
+      milestoneId: string
+      projectId: string
+      patch: { title?: string; status?: string; due_date?: string | null }
+    }) => {
+      const { updateMilestone } = await import("@/components/projects/milestone-actions")
+      const result = await updateMilestone(milestoneId, patch)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.projectMilestones(vars.projectId) })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+    },
+  })
+}
+
+export function useDeleteMilestone() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ milestoneId, projectId }: { milestoneId: string; projectId: string }) => {
+      const { deleteMilestone } = await import("@/components/projects/milestone-actions")
+      const result = await deleteMilestone(milestoneId)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: (_d, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.projectMilestones(vars.projectId) })
+      qc.invalidateQueries({ queryKey: queryKeys.projects })
+    },
+  })
+}
+
+export function useProjectFocusSessions(projectId: string) {
+  return useQuery({
+    queryKey: queryKeys.projectFocus(projectId),
+    queryFn: async () => {
+      try {
+        const { data, error } = await supabase
+          .from("focus_sessions")
+          .select("id, duration_minutes, started_at, is_completed, actual_minutes")
+          .eq("project_id", projectId)
+          .order("started_at", { ascending: false })
+          .limit(50)
+        if (error) {
+          console.warn("[project-focus]", error.message)
+          return [] as Array<{ id: string; duration_minutes: number; started_at: string; is_completed: boolean; actual_minutes: number | null }>
+        }
+        return (data || []) as Array<{ id: string; duration_minutes: number; started_at: string; is_completed: boolean; actual_minutes: number | null }>
+      } catch (e) {
+        console.warn("[project-focus]", e)
+        return [] as Array<{ id: string; duration_minutes: number; started_at: string; is_completed: boolean; actual_minutes: number | null }>
+      }
+    },
+  })
+}
+
 // ─── NOTES ─────────────────────────────────────────────────────────────────
 
-export function useNotes(initialData: NoteRow[]) {
+export function useNotes(initialData?: NoteRow[]) {
   return useQuery({
-    queryKey: queryKeys.notes,
+    queryKey: [...queryKeys.notes, "list"],
     queryFn: async () => {
       const uid = await getUserId()
       if (!uid) throw new Error("Not authenticated")
+      // ponytail: fetch semua note (termasuk archived) — toggle Archived di client yang filter
       const { data, error } = await supabase
         .from("notes")
         .select("*")
         .eq("user_id", uid)
+        .order("is_pinned", { ascending: false })
         .order("updated_at", { ascending: false })
-        .limit(50)
       if (error) throw error
       return (data || []) as unknown as NoteRow[]
     },
-    initialData,
+    // initialData dianggap basi sejak awal → selalu refetch saat mount,
+    // supaya data segar dari server tidak dikalahkan cache 5 menit
+    ...(initialData ? { initialData, initialDataUpdatedAt: 0 } : {}),
     placeholderData: keepPreviousData,
+    // selalu refetch saat mount — self-heal kalau cache basi (jangan tunggu 5 menit)
+    staleTime: 0,
   })
 }
 
@@ -384,17 +527,114 @@ export function useDeleteNote() {
       return result
     },
     onMutate: async (noteId) => {
-      await qc.cancelQueries({ queryKey: queryKeys.notes })
-      const prev = qc.getQueryData<NoteRow[]>(queryKeys.notes)
-      qc.setQueryData<NoteRow[]>(queryKeys.notes, (old) => old?.filter((n) => n.id !== noteId))
+      const listKey = [...queryKeys.notes, "list"]
+      await qc.cancelQueries({ queryKey: listKey })
+      const prev = qc.getQueryData<NoteRow[]>(listKey)
+      qc.setQueryData<NoteRow[]>(listKey, (old) => old?.filter((n) => n.id !== noteId))
       return { prev }
     },
     onError: (_err, _vars, ctx) => {
-      if (ctx?.prev) qc.setQueryData(queryKeys.notes, ctx.prev)
+      if (ctx?.prev) qc.setQueryData([...queryKeys.notes, "list"], ctx.prev)
     },
     onSuccess: () => {
       toast.success("Note deleted")
       qc.invalidateQueries({ queryKey: queryKeys.notes })
+    },
+  })
+}
+
+export function useUpdateNoteTags() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ noteId, raw }: { noteId: string; raw: string }) => {
+      const { updateNoteTags } = await import("@/components/notes/note-actions")
+      const result = await updateNoteTags(noteId, raw)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+    },
+  })
+}
+
+export function useToggleNotePin() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ noteId, pinned }: { noteId: string; pinned: boolean }) => {
+      const { toggleNotePin } = await import("@/components/notes/note-actions")
+      const result = await toggleNotePin(noteId, pinned)
+      if (result?.error) throw new Error(result.error)
+      return result
+    },
+    onSuccess: (_data, vars) => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+      toast.success(vars.pinned ? "Note pinned" : "Note unpinned")
+    },
+  })
+}
+
+export function useSummarizeNote() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (noteId: string) => {
+      const { summarizeNote } = await import("@/components/notes/note-actions")
+      const result = await summarizeNote(noteId)
+      if (result?.error) throw new Error(result.error)
+      return { noteId, summary: result.summary as string }
+    },
+    onSuccess: ({ noteId, summary }) => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+      qc.setQueryData<NoteRow[]>([...queryKeys.notes, "list"], (old) =>
+        old?.map((n) => (n.id === noteId ? { ...n, ai_summary: summary } : n))
+      )
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Summarize failed")
+    },
+  })
+}
+
+export function useGenerateStudyGuide() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { generateStudyGuide } = await import("@/components/notes/note-actions")
+      const result = await generateStudyGuide()
+      if (result?.error) throw new Error(result.error)
+      return result as { success: boolean; id: string }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notes })
+      toast.success("Study guide created")
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Failed to generate study guide")
+    },
+  })
+}
+
+export function useAnalyzeHabits() {
+  return useMutation({
+    mutationFn: async () => {
+      const { analyzeHabitPatterns } = await import("@/components/habits/habit-actions")
+      const result = await analyzeHabitPatterns()
+      if (result?.error) throw new Error(result.error)
+      return result.analysis as string
+    },
+    onError: (err) => {
+      toast.error(err instanceof Error ? err.message : "Analysis failed")
+    },
+  })
+}
+
+export function useGenerateFlashcardsFromText() {
+  return useMutation({
+    mutationFn: async (input: { subject_id: string; text: string; count: number }) => {
+      const { generateFlashcardsFromText } = await import("@/lib/flashcards/actions")
+      const result = await generateFlashcardsFromText(input)
+      if (result?.error) throw new Error(result.error)
+      return result as { count: number; subject_id: string }
     },
   })
 }
@@ -705,12 +945,21 @@ export function useFocusHistory(initialData: FocusSession[]) {
 export function useStartFocus() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (durationMinutes: number) => {
+    mutationFn: async ({
+      durationMinutes,
+      mode = "classic",
+      projectId,
+    }: {
+      durationMinutes: number
+      mode?: "classic" | "pomodoro"
+      projectId?: string | null
+    }) => {
       const { startFocusSession } = await import("@/components/focus/focus-actions")
-      return startFocusSession(durationMinutes)
+      return startFocusSession(durationMinutes, mode, projectId)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.focus })
+      qc.invalidateQueries({ queryKey: queryKeys.dashboard })
     },
   })
 }
@@ -732,14 +981,22 @@ export function useEndFocus() {
 
 // ─── DASHBOARD ─────────────────────────────────────────────────────────────
 
-async function fetchDashboardData(): Promise<DashboardData> {
+export async function fetchDashboardData(): Promise<DashboardData> {
   const uid = await getUserId()
   if (!uid) throw new Error("Not authenticated")
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const todayStr = formatDateKey(today)
   const weekLater = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
-  const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()
+  // Calendar week: Monday = start of week (mirrors server getDashboardData)
+  const weekStart = new Date(today)
+  weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7))
+  weekStart.setHours(0, 0, 0, 0)
+  const weekStartIso = weekStart.toISOString()
+  const prevWeekStart = new Date(weekStart)
+  prevWeekStart.setDate(weekStart.getDate() - 7)
+  const prevWeekStartIso = prevWeekStart.toISOString()
+  const todayDow = today.getDay() === 0 ? 6 : today.getDay() - 1
 
   const [
     { count: activeTasks },
@@ -754,19 +1011,31 @@ async function fetchDashboardData(): Promise<DashboardData> {
     { data: assignmentsRaw },
     { data: examsRaw },
     { count: flashcardDueCount },
+    { data: activeSessionRaw },
+    { data: classScheduleRaw },
+    { count: urgentTasks },
+    { count: completedTodayCount },
+    { data: focusWeekDetailRaw },
+    { data: focusPrevWeekRaw },
   ] = await Promise.all([
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done"),
     supabase.from("projects").select("id, name, color, status, deadline, created_at").eq("user_id", uid).eq("status", "active").order("updated_at", { ascending: false }).limit(6),
     supabase.from("tasks").select("id, title, priority, status, due_date, end_time, color, tags, project_id, created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(20),
     supabase.from("habits").select("id, name, color, frequency").eq("user_id", uid),
-    supabase.from("habit_logs").select("habit_id, completed_date, created_at").eq("user_id", uid).gte("completed_date", formatDateKey(new Date(today.getTime() - 30 * 24 * 60 * 60 * 1000))).order("completed_date", { ascending: false }).limit(2000),
+    supabase.from("habit_logs").select("habit_id, completed_date, created_at").eq("user_id", uid).gte("completed_date", formatDateKey(new Date(today.getTime() - 365 * 24 * 60 * 60 * 1000))).order("completed_date", { ascending: false }).limit(5000),
     supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", todayStr),
     supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done").gte("due_date", todayStr).lte("due_date", weekLater),
     supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", true).order("started_at", { ascending: false }).limit(5),
-    supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", weekAgo),
+    supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", weekStartIso),
     supabase.from("assignments").select("id, title, due_date, status, subject:subject_id(name, color)").eq("user_id", uid).neq("status", "done").order("due_date", { ascending: true }).limit(20),
     supabase.from("exams").select("id, title, exam_date, subject:subject_id(name, color)").eq("user_id", uid).order("exam_date", { ascending: true }).limit(20),
     supabase.from("flashcards").select("id", { count: "exact", head: true }).eq("user_id", uid).lte("next_review", todayStr),
+    supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", false).order("started_at", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("class_schedule").select("id, day_of_week, start_time, end_time, room, subject:subject_id(name, color)").eq("user_id", uid),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).neq("status", "done").in("priority", ["urgent", "high"]),
+    supabase.from("tasks").select("id", { count: "exact", head: true }).eq("user_id", uid).eq("status", "done").gte("updated_at", today.toISOString()),
+    supabase.from("focus_sessions").select("id, duration_minutes, started_at").eq("user_id", uid).eq("is_completed", true).gte("started_at", weekStartIso).order("started_at", { ascending: false }).limit(500),
+    supabase.from("focus_sessions").select("duration_minutes").eq("user_id", uid).eq("is_completed", true).gte("started_at", prevWeekStartIso).lt("started_at", weekStartIso),
   ] as const)
 
   const focusSessionsToday = (focusRaw || []) as Array<{ duration_minutes: number }>
@@ -785,6 +1054,17 @@ async function fetchDashboardData(): Promise<DashboardData> {
     else if (i > 0) break
     checkDate.setDate(checkDate.getDate() - 1)
   }
+  const personalBestStreak = longestStreakRun(uniqueDates)
+
+  const activeSession = (activeSessionRaw ?? null) as ActiveSessionData | null
+  const classScheduleAll = (classScheduleRaw ?? []) as ClassScheduleData[]
+  const classSchedule = classScheduleAll
+    .filter((c) => c.day_of_week === todayDow)
+    .sort((a, b) => a.start_time.localeCompare(b.start_time))
+
+  const focusWeekDetail = (focusWeekDetailRaw ?? []) as Array<{ id: string; duration_minutes: number; started_at: string }>
+  const focusPrevRows = (focusPrevWeekRaw || []) as Array<{ duration_minutes: number }>
+  const focusPrevWeekMinutes = focusPrevRows.reduce((sum, r) => sum + r.duration_minutes, 0)
 
   const tasks = (tasksRaw || []) as Array<{ id: string; title: string; priority: string; status: string; due_date: string | null; end_time: string | null; color: string | null; tags: string[]; project_id: string | null; created_at: string }>
 
@@ -874,6 +1154,13 @@ async function fetchDashboardData(): Promise<DashboardData> {
     exams,
     assignments,
     flashcardDueCount: flashcardDueCount ?? 0,
+    activeSession,
+    classSchedule,
+    urgentTasks: urgentTasks ?? 0,
+    tasksCompletedToday: completedTodayCount ?? 0,
+    focusWeekDetail,
+    focusPrevWeekMinutes,
+    personalBestStreak,
   } as DashboardData
 }
 

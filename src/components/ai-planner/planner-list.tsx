@@ -78,9 +78,9 @@ const priorityColors: Record<string, string> = {
 }
 
 const timeBlocks = [
-  { label: "Morning", range: "09:00 – 12:00" },
-  { label: "Afternoon", range: "13:00 – 17:00" },
-  { label: "Evening", range: "19:00 – 22:00" },
+  { label: "Morning", range: "09:00 - 12:00" },
+  { label: "Afternoon", range: "13:00 - 17:00" },
+  { label: "Evening", range: "19:00 - 22:00" },
 ]
 
 const blockIcons: Record<string, React.ElementType> = {
@@ -961,7 +961,6 @@ function BlockEditor({ blockLabel, range, items, available, onAssign, onRemove, 
                       step={5}
                       value={item.estimatedMinutes || ""}
                       onChange={(e) => onDurationChange(item.id, parseInt(e.target.value) || 0)}
-                      placeholder="--"
                       className="w-14 text-xs text-center bg-transparent border border-border/30 rounded-md px-1 py-1 text-text tabular-nums focus:outline-none focus:border-primary-light/50"
                       onClick={(e) => e.stopPropagation()}
                     />

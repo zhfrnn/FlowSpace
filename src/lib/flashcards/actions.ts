@@ -4,7 +4,8 @@ import { createActionClient } from "@/lib/supabase/server"
 import { generateFlashcards } from "./generate"
 import { calculateSM2 } from "./repetition"
 import { formatDateKey } from "@/lib/utils"
-import type { Flashcard, FlashcardReview, GenerateFlashcardInput } from "./types"
+import { groqChatJSON } from "@/lib/ai/client"
+import type { Flashcard, FlashcardReview, GenerateFlashcardInput, GeneratedFlashcard } from "./types"
 
 async function getSupabaseAndUser() {
   const supabase = await createActionClient()
@@ -43,6 +44,31 @@ export async function getDueFlashcards(subjectId: string): Promise<Flashcard[]> 
   return (data as Flashcard[]) ?? []
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function insertGeneratedCards(supabase: any, userId: string, cards: GeneratedFlashcard[], subjectId: string, documentIds?: string[]) {
+  const { data: inserted, error } = await supabase
+    .from("flashcards")
+    .insert(
+      cards.map((card) => ({
+        user_id: userId,
+        subject_id: subjectId,
+        front: card.front,
+        back: card.back,
+        topic: card.topic,
+        difficulty: card.difficulty,
+        next_review: formatDateKey(),
+        interval_days: 1,
+        ease_factor: 2.5,
+        review_count: 0,
+        source_doc_ids: documentIds ?? null,
+      }))
+    )
+    .select("*")
+
+  if (error) return { error: `Failed to save flashcards: ${error.message}` }
+  return { flashcards: (inserted as Flashcard[]) ?? [] }
+}
+
 export async function createFlashcards(input: GenerateFlashcardInput): Promise<{ count?: number; flashcards?: Flashcard[]; error?: string }> {
   const { supabase, userId } = await getSupabaseAndUser()
   if (!userId) return { error: "Not authenticated" }
@@ -60,29 +86,73 @@ export async function createFlashcards(input: GenerateFlashcardInput): Promise<{
     return { error: "No flashcards could be generated" }
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: inserted, error } = await (supabase as any)
-    .from("flashcards")
-    .insert(
-      generated.map((card) => ({
-        user_id: userId,
-        subject_id: input.subject_id,
-        front: card.front,
-        back: card.back,
-        topic: card.topic,
-        difficulty: card.difficulty,
-        next_review: formatDateKey(),
-        interval_days: 1,
-        ease_factor: 2.5,
-        review_count: 0,
-        source_doc_ids: input.document_ids ?? null,
-      }))
-    )
-    .select("*")
+  const saved = await insertGeneratedCards(supabase, userId, generated, input.subject_id, input.document_ids)
+  if (saved.error) return { error: saved.error }
 
-  if (error) return { error: `Failed to save flashcards: ${error.message}` }
+  return { count: generated.length, flashcards: saved.flashcards }
+}
 
-  return { count: generated.length, flashcards: (inserted as Flashcard[]) ?? [] }
+/**
+ * generateFlashcardsFromText — Flashcard langsung dari teks bebas (mis. isi note),
+ * bypass RAG dokumen subject.
+ */
+export async function generateFlashcardsFromText(input: {
+  subject_id: string
+  text: string
+  count: number
+}): Promise<{ count?: number; subject_id?: string; error?: string }> {
+  const { supabase, userId } = await getSupabaseAndUser()
+  if (!userId) return { error: "Not authenticated" }
+  if (!input.text.trim()) return { error: "No text to generate from." }
+
+  const count = Math.min(Math.max(input.count, 1), 30)
+  const context = input.text.slice(0, 8000)
+
+  const result = await groqChatJSON<{ flashcards: GeneratedFlashcard[] }>(
+    [
+      {
+        role: "system",
+        content: `You are an expert flashcard generator. Generate exactly ${count} flashcards.
+
+LANGUAGE RULE (strict): Detect the dominant language of the context below. ALL output fields — front, back, topic — must be in that single language only. ZERO mixing.
+
+You MUST return valid JSON with this EXACT structure:
+{
+  "flashcards": [
+    {
+      "front": "Apa itu fotosintesis?",
+      "back": "Fotosintesis adalah proses tanaman mengubah cahaya matahari menjadi energi.",
+      "topic": "Biologi",
+      "difficulty": "medium"
+    }
+  ]
+}
+
+FIELD RULES:
+- "front": The question or term. Concise, 1-2 sentences.
+- "back": The answer or definition. Must contain the actual answer with real content. NEVER empty.
+- "topic": A relevant topic name.
+- "difficulty": "medium"
+
+DO NOT use any other field names. Every flashcard MUST have all 4 fields with non-empty string values.`,
+      },
+      { role: "user", content: `Generate ${count} flashcards from this material:\n\n${context}` },
+    ],
+    { temperature: 0.7, maxTokens: 4096 }
+  )
+
+  if ("error" in result) return { error: result.error }
+
+  const cards = (result.flashcards ?? [])
+    .filter((c) => c.front?.trim() && c.back?.trim())
+    .slice(0, count)
+
+  if (cards.length === 0) return { error: "AI returned no usable flashcards. Try again." }
+
+  const saved = await insertGeneratedCards(supabase, userId, cards, input.subject_id)
+  if (saved.error) return { error: saved.error }
+
+  return { count: cards.length, subject_id: input.subject_id }
 }
 
 export async function reviewFlashcard(

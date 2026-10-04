@@ -107,3 +107,26 @@ export async function signOut() {
   await supabase.auth.signOut()
   redirect("/login")
 }
+
+/**
+ * forgotPassword — Kirim email reset password ke alamat yang diberikan.
+ */
+export async function forgotPassword(
+  email: string
+): Promise<{ error?: string; success?: string }> {
+  if (!email) {
+    return { error: "Enter your email first, then click Forgot password." }
+  }
+
+  const supabase = await createActionClient()
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`,
+  })
+
+  if (error) {
+    return { error: error.message }
+  }
+
+  return { success: "Check your email for a password reset link." }
+}

@@ -6,8 +6,15 @@ import { getQuizzesBySubject } from "@/lib/quiz/actions"
 import { getFlashcardsBySubject } from "@/lib/flashcards/actions"
 import { SubjectDetail } from "@/components/academic/subject-detail"
 
-export default async function SubjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SubjectDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ tab?: string }>
+}) {
   const { id } = await params
+  const { tab } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect("/login")
@@ -28,6 +35,7 @@ export default async function SubjectDetailPage({ params }: { params: Promise<{ 
       initialDocuments={documents}
       initialQuizzes={quizzes}
       initialFlashcards={flashcards}
+      initialTab={tab}
     />
   )
 }

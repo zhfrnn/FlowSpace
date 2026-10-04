@@ -67,6 +67,11 @@ export function NoteDialog({ open, onOpenChange, projects }: NoteDialogProps) {
             />
           </div>
 
+          <div className="space-y-1.5">
+            <Label htmlFor="tags">Tags (comma separated, optional)</Label>
+            <Input id="tags" name="tags" placeholder="research, network, exam..." />
+          </div>
+
           {projects && projects.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="project_id">Project (optional)</Label>

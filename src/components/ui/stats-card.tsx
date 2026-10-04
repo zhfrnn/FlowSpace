@@ -13,6 +13,7 @@ interface StatsCardProps {
   iconColor?: string
   valueColor?: string
   gradient?: string
+  meta?: string
 }
 
 export function StatsCard({
@@ -25,6 +26,7 @@ export function StatsCard({
   iconColor = "text-text-secondary",
   valueColor = "text-text",
   gradient,
+  meta,
 }: StatsCardProps) {
   const grad = gradient ?? `linear-gradient(135deg, ${accentColor}22, transparent)`
 
@@ -39,7 +41,7 @@ export function StatsCard({
         style={{ background: grad }}
       />
 
-      {/* Mobile/tablet layout: compact, value centered */}
+      {/* Mobile/tablet layout: compact, value centered (meta hanya desktop) */}
       <div className="flex flex-col p-3 min-h-[90px] lg:hidden relative z-[1]">
         <div className="flex items-center gap-1.5">
           <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shrink-0", iconBg)} style={iconBgStyle}>
@@ -47,7 +49,7 @@ export function StatsCard({
           </div>
           <span className="text-tiny font-medium text-text-secondary truncate">{title}</span>
         </div>
-        <div className="flex-1 flex items-center justify-center">
+        <div className="flex-1 flex flex-col items-center justify-center gap-0.5">
           <span className={cn("text-2xl font-bold text-text tabular-nums leading-none tracking-tight", valueColor)}>
             {value}
           </span>
@@ -68,6 +70,9 @@ export function StatsCard({
             {value}
           </span>
           <p className="text-tiny text-text-tertiary mt-0.5 truncate">{title}</p>
+          {meta && (
+            <p className="text-tiny text-text-tertiary/80 truncate">{meta}</p>
+          )}
         </div>
       </div>
     </motion.div>

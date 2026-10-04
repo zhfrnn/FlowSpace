@@ -2,9 +2,9 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { getTodayFocusMinutes, getRecentFocusSessions } from "@/lib/focus/queries"
 import { getActiveSession } from "@/components/focus/focus-actions"
-import { FocusTimer } from "@/components/focus/focus-timer"
-import { FocusHistory } from "@/components/focus/focus-history"
-import { PageHeader } from "@/components/ui/page-header"
+import { getTasks } from "@/lib/tasks/queries"
+import { getProjectsForNotes } from "@/lib/notes/queries"
+import { FocusWorkspace } from "@/components/focus/focus-workspace"
 
 export default async function FocusPage() {
   const supabase = await createClient()
@@ -12,30 +12,30 @@ export default async function FocusPage() {
 
   if (!user) redirect("/login")
 
-  const [todayMinutes, sessions, activeSession] = await Promise.all([
+  const [todayMinutes, sessions, activeSession, tasks, projects] = await Promise.all([
     getTodayFocusMinutes(user.id),
     getRecentFocusSessions(user.id),
     getActiveSession(),
+    getTasks(user.id),
+    getProjectsForNotes(user.id),
   ])
 
   return (
-    <section className="page-section">
-      <PageHeader
-        title="Focus"
-        subtitle={todayMinutes > 0
-          ? `${todayMinutes} minutes focused today`
-          : "Start a focus session to stay productive"
-        }
-      />
-
-      <div className="panel-grid lg:grid-cols-2">
-        <div className="flex flex-col items-center justify-center">
-          <FocusTimer activeSession={activeSession} />
-        </div>
-        <div>
-          <FocusHistory sessions={sessions} todayMinutes={todayMinutes} />
-        </div>
-      </div>
-    </section>
+    <FocusWorkspace
+      todayMinutes={todayMinutes}
+      sessions={sessions}
+      tasks={tasks}
+      projects={projects}
+      activeSession={
+        activeSession
+          ? {
+              id: activeSession.id,
+              started_at: activeSession.started_at,
+              duration_minutes: activeSession.duration_minutes,
+              mode: activeSession.mode,
+            }
+          : null
+      }
+    />
   )
 }

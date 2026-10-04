@@ -58,6 +58,31 @@ export function TaskSidebar({ date, tasks, projects, classSchedule, exams, assig
   }
 
   const overdue = date < formatDateKey()
+  const isToday = date === formatDateKey()
+  const nowHHMM = new Date().toTimeString().slice(0, 5)
+
+  const scheduleLine = (() => {
+    if (exams.length > 0) {
+      const e = exams[0]
+      return e.start_time ? `Exam today · ${e.start_time.slice(0, 5)}` : "Exam today"
+    }
+    if (todayClasses.length === 0) return null
+    if (isToday) {
+      const next = todayClasses.find((c) => c.start_time.slice(0, 5) > nowHHMM)
+      return next
+        ? `Next: ${next.start_time.slice(0, 5)} ${next.subject?.name || "Class"}`
+        : "No more classes"
+    }
+    const first = todayClasses[0]
+    return `First: ${first.start_time.slice(0, 5)} ${first.subject?.name || "Class"}`
+  })()
+
+  const metrics = [
+    { count: todayClasses.length, label: "classes" },
+    { count: tasks.length, label: "tasks" },
+    { count: exams.length, label: "exams" },
+    { count: assignments.length, label: "assignments" },
+  ]
 
   return (
     <div className={cn(
@@ -65,13 +90,10 @@ export function TaskSidebar({ date, tasks, projects, classSchedule, exams, assig
       mobile ? "w-full" : "w-full lg:w-80 border border-border rounded-xl"
     )}>
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-text">{displayedDate}</h2>
-          <p className="text-tiny text-text-tertiary mt-0.5">
-            {totalItems} item{totalItems !== 1 ? "s" : ""}
-            {overdue && totalItems > 0 ? " (overdue)" : ""}
-          </p>
+          <p className="text-[10px] font-medium text-text-tertiary uppercase tracking-wider">Selected Day</p>
+          <h2 className="text-sm font-semibold text-text mt-0.5">{displayedDate}</h2>
         </div>
         <button
           onClick={onClose}
@@ -80,6 +102,31 @@ export function TaskSidebar({ date, tasks, projects, classSchedule, exams, assig
           <X className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Metrics */}
+      <div className="flex flex-wrap gap-1.5">
+        {metrics.map((m) => (
+          <span
+            key={m.label}
+            className="px-1.5 py-0.5 rounded-full bg-border/20 text-tiny text-text-secondary"
+          >
+            <span className="font-semibold text-text">{m.count}</span> {m.label}
+          </span>
+        ))}
+        {overdue && totalItems > 0 && (
+          <span className="px-1.5 py-0.5 rounded-full bg-danger/10 text-tiny text-danger font-medium">
+            overdue
+          </span>
+        )}
+      </div>
+
+      {/* Schedule line */}
+      {scheduleLine && (
+        <p className="flex items-center gap-1.5 text-tiny text-text-secondary -mt-2">
+          <Clock className="w-3 h-3 text-text-tertiary shrink-0" />
+          {scheduleLine}
+        </p>
+      )}
 
       {/* Quick add */}
       <div className="flex items-center gap-2">

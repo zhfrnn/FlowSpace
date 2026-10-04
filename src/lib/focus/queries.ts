@@ -6,6 +6,7 @@ import { formatDateKey } from "@/lib/utils"
 export type FocusSession = {
   id: string
   user_id: string
+  project_id: string | null
   started_at: string
   ended_at: string | null
   completed_at: string | null
@@ -13,6 +14,7 @@ export type FocusSession = {
   duration_minutes: number
   actual_minutes: number | null
   notes: string | null
+  mode: "classic" | "pomodoro"
   created_at: string
 }
 

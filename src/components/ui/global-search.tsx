@@ -2,11 +2,11 @@
 
 import { useState, useRef, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { Search, ListTodo, FolderKanban, FileText, Loader2, X } from "lucide-react"
+import { Search, ListTodo, FolderKanban, FileText, Loader2, X, Layers } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { cn } from "@/lib/utils"
 
-type ResultType = "task" | "project" | "note"
+type ResultType = "task" | "project" | "note" | "flashcard"
 
 interface SearchResult {
   id: string
@@ -74,7 +74,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
     try {
       const pattern = `%${trimmed}%`
 
-      const [tasksRes, projectsRes, notesRes] = await Promise.all([
+      const [tasksRes, projectsRes, notesRes, flashcardsRes] = await Promise.all([
         supabase
           .from("tasks")
           .select("id, title, status")
@@ -96,6 +96,12 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
           .ilike("title", pattern)
           .order("updated_at", { ascending: false })
           .limit(5) as unknown as Promise<{ data: Array<{ id: string; title: string }> | null }>,
+        supabase
+          .from("flashcards")
+          .select("id, front, topic")
+          .eq("user_id", user.id)
+          .or(`front.ilike.${pattern},topic.ilike.${pattern}`)
+          .limit(5) as unknown as Promise<{ data: Array<{ id: string; front: string; topic: string | null }> | null }>,
       ])
 
       const items: SearchResult[] = [
@@ -119,6 +125,13 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
           subtitle: "Note",
           type: "note" as ResultType,
           href: `/notes/${n.id}`,
+        })),
+        ...(flashcardsRes.data ?? []).map((f) => ({
+          id: f.id,
+          title: f.front,
+          subtitle: f.topic || "Flashcard",
+          type: "flashcard" as ResultType,
+          href: "/academic",
         })),
       ]
 
@@ -165,6 +178,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
     task: ListTodo,
     project: FolderKanban,
     note: FileText,
+    flashcard: Layers,
   }
 
   const searchResults = (
@@ -197,12 +211,14 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
                   <div className={cn(
                     "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
                     item.type === "task" ? "bg-info/10" :
-                    item.type === "project" ? "bg-primary-light/10" : "bg-warning/10"
+                    item.type === "project" ? "bg-primary-light/10" :
+                    item.type === "flashcard" ? "bg-primary/10" : "bg-warning/10"
                   )}>
                     <Icon className={cn(
                       "w-4 h-4",
                       item.type === "task" ? "text-info" :
-                      item.type === "project" ? "text-primary-light" : "text-warning"
+                      item.type === "project" ? "text-primary-light" :
+                      item.type === "flashcard" ? "text-primary" : "text-warning"
                     )} />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -241,7 +257,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
                 <input
                   ref={mobileInputRef}
                   type="text"
-                  placeholder="Search tasks, projects, notes..."
+                  placeholder="Search notes, tasks, flashcards..."
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   className="flex-1 h-full bg-transparent border-none outline-none text-sm text-text placeholder:text-white/35"
@@ -295,7 +311,7 @@ export function GlobalSearch({ isMobile }: GlobalSearchProps) {
         <input
           ref={inputRef}
           type="text"
-          placeholder="Search tasks, projects, notes..."
+          placeholder="Search notes, tasks, flashcards..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onFocus={() => { if (results.length > 0) setOpen(true) }}

@@ -68,7 +68,7 @@ export function ExamSection({ exams, subjects, loading, onRefresh }: ExamSection
       <div className="flex items-center justify-between">
         <p className="text-sm text-text-secondary">{exams.length} exam{exams.length !== 1 ? "s" : ""}</p>
         <Button variant="primary" size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
-          <Plus className="w-4 h-4 mr-1" /> Add Exam
+          <Plus className="w-4 h-4 mr-1" /> Exam
         </Button>
       </div>
 
@@ -108,6 +108,23 @@ export function ExamSection({ exams, subjects, loading, onRefresh }: ExamSection
                       <Timer className="w-3.5 h-3.5" /> {passed ? "Passed" : `${daysLeft} days left`}
                     </span>
                   </div>
+
+                  {exam.notes && (
+                    <div className="space-y-1">
+                      <p className="text-[10px] font-medium text-text-tertiary uppercase tracking-wide">Topics to cover</p>
+                      <div className="flex flex-wrap gap-1">
+                        {exam.notes.split(/[\n,]+/).map((t) => t.trim()).filter(Boolean).slice(0, 8).map((t, i) => (
+                          <span
+                            key={i}
+                            title={t}
+                            className="text-[10px] px-1.5 py-0.5 rounded-md bg-border/30 text-text-secondary max-w-[140px] truncate"
+                          >
+                            {t}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {exam.target_score && exam.target_score > 0 && (
                     <div className="space-y-1">

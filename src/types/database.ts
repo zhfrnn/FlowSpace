@@ -148,6 +148,11 @@ export interface Database {
         Insert: Omit<FlashcardReviewRow, "id" | "reviewed_at">
         Update: Partial<Omit<FlashcardReviewRow, "id">>
       }
+      project_milestones: {
+        Row: ProjectMilestone
+        Insert: Omit<ProjectMilestone, "id" | "created_at" | "updated_at">
+        Update: Partial<Omit<ProjectMilestone, "id">>
+      }
     }
     Views: Record<string, never>
     Functions: Record<string, never>
@@ -270,11 +275,30 @@ export interface HabitLog {
 export interface FocusSession {
   id: string
   user_id: string
+  project_id: string | null
   duration_minutes: number
   started_at: string
   completed_at: string | null
   is_completed: boolean
+  mode: "classic" | "pomodoro"
+  actual_minutes: number | null
   created_at: string
+}
+
+/**
+ * Tabel: project_milestones
+ * Relasi: Milestone / phase dalam satu project.
+ */
+export interface ProjectMilestone {
+  id: string
+  user_id: string
+  project_id: string
+  title: string
+  status: "completed" | "active" | "upcoming"
+  due_date: string | null
+  position: number
+  created_at: string
+  updated_at: string
 }
 
 /**

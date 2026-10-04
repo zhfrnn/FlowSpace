@@ -65,7 +65,7 @@ export function GoalSection({ goals, subjects, assignments, loading, onRefresh }
       <div className="flex items-center justify-between">
         <p className="text-sm text-text-secondary">{goals.length} goal{goals.length !== 1 ? "s" : ""}</p>
         <Button variant="primary" size="sm" onClick={() => { setEditing(null); setDialogOpen(true) }}>
-          <Plus className="w-4 h-4 mr-1" /> Add Goal
+          <Plus className="w-4 h-4 mr-1" /> Goal
         </Button>
       </div>
 

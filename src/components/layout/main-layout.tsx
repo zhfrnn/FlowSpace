@@ -7,6 +7,7 @@ import { ReminderChecker } from "@/components/notifications/reminder-checker"
 import { DesktopNotifier } from "@/components/notifications/desktop-notifier"
 import { MobileNotificationBanner } from "@/components/notifications/mobile-notification-banner"
 import { PageContainer } from "@/components/ui/page-container"
+import { GlobalChatPopup } from "@/components/ai/global-chat"
 
 import type { NotificationRow } from "@/lib/notifications/queries"
 
@@ -58,13 +59,13 @@ export function MainLayout({ children, user, initialNotifications, initialUnread
         isTablet={isTablet}
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
+        user={user}
       />
 
       <div className="flex flex-1 flex-col min-w-0">
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
           <TopBar
             user={user}
-            isMobile={isMobile}
             onMenuClick={() => setMobileOpen(true)}
             initialNotifications={initialNotifications}
             initialUnreadCount={initialUnreadCount}
@@ -74,6 +75,7 @@ export function MainLayout({ children, user, initialNotifications, initialUnread
           </PageContainer>
         </main>
       </div>
+      <GlobalChatPopup />
     </div>
   )
 }

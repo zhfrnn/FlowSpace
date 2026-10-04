@@ -1,38 +1,44 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { ListTodo, FolderKanban, FileText, Target, Timer, Sparkles } from "lucide-react"
+import { ClipboardList, BookOpen, Flame, Timer, CalendarDays, Sparkles, Check } from "lucide-react"
 
 const features = [
   {
-    icon: ListTodo,
-    title: "Task Management",
-    description: "Organize tasks with priorities, due dates, and project links.",
+    icon: ClipboardList,
+    title: "Unified Assignment Boards",
+    description: "Track every assignment across all courses with due dates, weights, and priority levels.",
+    value: "Never miss a deadline",
   },
   {
-    icon: FolderKanban,
-    title: "Project Tracking",
-    description: "Track progress across multiple projects with status updates.",
+    icon: BookOpen,
+    title: "Notes & RAG Knowledge Base",
+    description: "Upload syllabi, lecture notes, and readings. Ask questions grounded in your own materials.",
+    value: "AI that knows your course",
   },
   {
-    icon: FileText,
-    title: "Rich Notes",
-    description: "Capture ideas with a powerful note editor and organize by project.",
-  },
-  {
-    icon: Target,
-    title: "Habit Building",
-    description: "Build daily & weekly habits with streak tracking and analytics.",
+    icon: Flame,
+    title: "Habit & XP Streak Tracker",
+    description: "Build daily study habits with streak tracking, XP rewards, and visual progress heatmaps.",
+    value: "Consistency becomes visible",
   },
   {
     icon: Timer,
-    title: "Focus Sessions",
-    description: "Deep work sessions with timer, goals, and productivity analytics.",
+    title: "Pomodoro Deep Focus Cycles",
+    description: "Structured focus sessions with timers, task linking, and automatic session logging.",
+    value: "Deep work, measured",
+  },
+  {
+    icon: CalendarDays,
+    title: "Smart Academic Calendar",
+    description: "All deadlines, exams, and study sessions unified in one adaptive calendar view.",
+    value: "See your semester at a glance",
   },
   {
     icon: Sparkles,
-    title: "AI Planning",
-    description: "Let AI create your optimal daily schedule based on your tasks.",
+    title: "Context-Aware AI Tutor",
+    description: "Generate quizzes, flashcards, and study plans from your actual course materials.",
+    value: "Study smarter, not harder",
   },
 ]
 
@@ -51,7 +57,7 @@ const itemAnim = {
 
 export function FeaturesSection() {
   return (
-    <section className="py-24 sm:py-32">
+    <section id="features" className="py-24 sm:py-32">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -60,11 +66,11 @@ export function FeaturesSection() {
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
-          <h2 className="text-3xl sm:text-4xl font-bold text-text tracking-tight">
-            Everything you need
+          <h2 className="text-2xl sm:text-3xl font-bold text-text tracking-tight">
+            Architectural Foundation
           </h2>
-          <p className="mt-4 text-lg text-text-secondary max-w-2xl mx-auto">
-            A complete productivity workspace designed to help you stay focused and organized.
+          <p className="mt-4 text-base text-text-secondary max-w-2xl mx-auto">
+            Six interconnected systems that form a complete academic productivity workspace.
           </p>
         </motion.div>
 
@@ -83,11 +89,17 @@ export function FeaturesSection() {
                 variants={itemAnim}
                 className="group p-6 rounded-xl bg-card border border-border hover:border-primary-light/30 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300"
               >
-                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-light/20 to-primary-light/5 flex items-center justify-center mb-4 group-hover:scale-110 group-hover:from-primary-light/30 group-hover:to-primary-light/10 transition-all duration-300">
+                <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-primary-light/20 to-primary-light/5 flex items-center justify-center mb-4 group-hover:scale-110 transition-all duration-300">
                   <Icon className="w-5 h-5 text-primary-light" />
                 </div>
                 <h3 className="text-sm font-semibold text-text mb-2">{feature.title}</h3>
                 <p className="text-sm text-text-secondary leading-relaxed">{feature.description}</p>
+                <div className="mt-4 pt-3 border-t border-border/50 flex items-center gap-2">
+                  <div className="w-4 h-4 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+                    <Check className="w-2.5 h-2.5 text-primary-light" />
+                  </div>
+                  <span className="text-xs text-primary-light font-medium">{feature.value}</span>
+                </div>
               </motion.div>
             )
           })}

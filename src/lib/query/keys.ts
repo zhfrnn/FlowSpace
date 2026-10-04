@@ -11,5 +11,7 @@ export const queryKeys = {
   academic: ["academic"] as const,
   note: (id: string) => ["notes", id] as const,
   project: (id: string) => ["projects", id] as const,
+  projectMilestones: (projectId: string) => ["projects", projectId, "milestones"] as const,
+  projectFocus: (projectId: string) => ["projects", projectId, "focus"] as const,
   task: (id: string) => ["tasks", id] as const,
 }

@@ -17,7 +17,17 @@ export default async function NoteDetailPage({
   const note = await getNoteById(id)
   if (!note) notFound()
 
+  let project: { id: string; name: string; color: string } | null = null
+  if (note.project_id) {
+    const { data } = await supabase
+      .from("projects")
+      .select("id, name, color")
+      .eq("id", note.project_id)
+      .single()
+    project = (data as { id: string; name: string; color: string } | null) ?? null
+  }
+
   return (
-    <NoteEditor note={note} />
+    <NoteEditor note={note} project={project} />
   )
 }

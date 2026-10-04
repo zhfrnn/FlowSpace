@@ -7,6 +7,12 @@ export const XP_REWARDS = {
 
 export const LEVEL_THRESHOLDS = [0, 100, 300, 600, 1000, 1500, 2100, 2800, 3600, 4500]
 
+export const LEVEL_LABELS = ["", "Novice", "Apprentice", "Scholar", "Expert", "Master", "Sage", "Legend", "Mythic", "Transcendent"]
+
+export function getLevelLabel(level: number): string {
+  return LEVEL_LABELS[Math.min(level, LEVEL_LABELS.length - 1)] || "Champion"
+}
+
 export function getLevelInfo(totalXp: number): { level: number; current: number; next: number } {
   let level = 0
   for (let i = LEVEL_THRESHOLDS.length - 1; i >= 0; i--) {

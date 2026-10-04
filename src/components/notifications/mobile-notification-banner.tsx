@@ -6,6 +6,8 @@ import { Bell, X } from "lucide-react"
 export function MobileNotificationBanner() {
   const [show, setShow] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  // ponytail: DND lokal, flag di-set FocusTimer saat sesi fokus berjalan
+  const [dndBlocked, setDndBlocked] = useState(false)
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -27,6 +29,19 @@ export function MobileNotificationBanner() {
     setShow(true)
   }, [])
 
+  // DND: sembunyikan banner saat DND aktif + sesi fokus berjalan
+  useEffect(() => {
+    const check = () => {
+      setDndBlocked(
+        localStorage.getItem("fs_focus_dnd") === "1" &&
+          localStorage.getItem("fs_focus_active") === "1"
+      )
+    }
+    check()
+    window.addEventListener("fs-focus", check)
+    return () => window.removeEventListener("fs-focus", check)
+  }, [])
+
   const handleEnable = async () => {
     if ("Notification" in window) {
       const perm = await Notification.requestPermission()
@@ -42,7 +57,7 @@ export function MobileNotificationBanner() {
     setShow(false)
   }
 
-  if (!show || dismissed) return null
+  if (!show || dismissed || dndBlocked) return null
 
   return (
     <div className="fixed bottom-4 left-4 right-4 z-50 p-4 rounded-xl bg-card border border-border shadow-lg">

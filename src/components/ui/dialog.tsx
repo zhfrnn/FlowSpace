@@ -35,11 +35,18 @@ const DialogContent = forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 translate-x-[-50%] translate-y-[-50%] w-full max-w-lg rounded-xl bg-card border border-border shadow-elevated p-6 data-[state=open]:animate-scale-in",
+        // Mobile: bottom sheet — scrollable, never edge-trapped
+        "fixed inset-x-0 bottom-0 top-auto z-50 w-full max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-card shadow-elevated p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] data-[state=open]:animate-slide-up",
+        // Desktop: centered modal (restores original behavior)
+        "md:inset-x-auto md:left-[50%] md:right-auto md:top-[50%] md:bottom-auto md:translate-x-[-50%] md:translate-y-[-50%] md:max-w-lg md:max-h-[85vh] md:rounded-xl md:border md:data-[state=open]:animate-scale-in",
         className
       )}
       {...props}
     >
+      {/* Mobile drag handle */}
+      <div className="md:hidden -mx-6 -mt-4 mb-3 flex justify-center" aria-hidden>
+        <div className="w-10 h-1 rounded-full bg-border" />
+      </div>
       {children}
       <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 text-text-secondary hover:text-text hover:bg-border transition-colors cursor-pointer">
         <X className="w-4 h-4" />

@@ -10,6 +10,7 @@ export type HabitRow = {
   description: string | null
   color: string
   frequency: "daily" | "weekly"
+  category: string
   created_at: string
 }
 

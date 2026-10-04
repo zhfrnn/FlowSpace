@@ -4,10 +4,11 @@ import { useMemo, useState, useEffect } from "react"
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Progress } from "@/components/ui/progress"
-import { cn, parseDateOnly, formatDateWeekday } from "@/lib/utils"
+import { cn, parseDateOnly, formatDateWeekday, formatDateShort } from "@/lib/utils"
 import { computeRiskScore, riskLevel, assignmentPressure, examPressure, momentumGap } from "@/lib/academic/risk"
 import { Heatmap } from "@/components/academic/heatmap"
-import { Target, BookOpen, BarChart3, Clock } from "lucide-react"
+import { AskAiButton } from "@/components/ai/ask-ai-button"
+import { Target, BookOpen, BarChart3, Clock, AlertCircle, CalendarClock } from "lucide-react"
 import type { Subject, Assignment, Exam, StudyGoal, StudySession, DailyReview } from "@/types/database"
 
 interface AnalyticsSectionProps {
@@ -86,6 +87,22 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
     return result
   }, [minutesByDay, now])
 
+  const urgentDeadlines = useMemo(() => {
+    if (!now) return []
+    const DAY = 86_400_000
+    const items: { key: string; type: "assignment" | "exam"; title: string; date: string; days: number }[] = []
+    for (const a of assignments) {
+      if (a.status === "done" || !a.due_date) continue
+      const days = Math.ceil((parseDateOnly(a.due_date).getTime() - now.getTime()) / DAY)
+      if (days <= 7) items.push({ key: a.id, type: "assignment", title: a.title, date: a.due_date, days })
+    }
+    for (const e of exams) {
+      const days = Math.ceil((parseDateOnly(e.exam_date).getTime() - now.getTime()) / DAY)
+      if (days >= 0 && days <= 14) items.push({ key: e.id, type: "exam", title: e.title, date: e.exam_date, days })
+    }
+    return items.sort((a, b) => a.days - b.days).slice(0, 6)
+  }, [now, assignments, exams])
+
   if (loading || !now) return <LoadingState />
 
   const thisWeekStart = new Date(now)
@@ -109,6 +126,15 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
   const mg = Math.round(momentumGap(sessions, nowMs) * 100)
 
   const factorLevel = (v: number) => v > 60 ? "high" : v > 30 ? "medium" : "low"
+
+  const aiPrompt = [
+    `My study risk score is ${riskScore}/100 (${riskLabel.toLowerCase()}).`,
+    `Assignment pressure ${ap}%, exam pressure ${ep}%, study consistency gap ${mg}%.`,
+    urgentDeadlines.length > 0
+      ? `Urgent deadlines: ${urgentDeadlines.map((d) => `${d.type} "${d.title}" in ${d.days} day${d.days === 1 ? "" : "s"}`).join("; ")}.`
+      : "",
+    "Give me a prioritized study plan for this week.",
+  ].filter(Boolean).join(" ")
 
   const maxWeekMinutes = Math.max(...weekActivity.map((d) => d.minutes), 1)
 
@@ -234,8 +260,9 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
         {/* Study Risk */}
         <Card>
-          <CardHeader>
+          <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Study Risk</CardTitle>
+            <AskAiButton prompt={aiPrompt} className="h-7 px-2.5 text-xs shrink-0" />
           </CardHeader>
           <CardBody className="space-y-4">
             <div className="flex items-center gap-3">
@@ -295,6 +322,37 @@ export function AnalyticsSection({ subjects, assignments, exams, goals, sessions
           </CardBody>
         </Card>
       </div>
+
+      {/* Urgent Deadlines */}
+      {urgentDeadlines.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Urgent Deadlines</CardTitle>
+          </CardHeader>
+          <CardBody className="space-y-1">
+            {urgentDeadlines.map((d) => (
+              <div key={d.key} className="flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-border/10 transition-colors">
+                <div className={cn(
+                  "w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
+                  d.days < 0 ? "bg-danger/10 text-danger" : d.days <= 3 ? "bg-warning/10 text-warning" : "bg-border/30 text-text-tertiary"
+                )}>
+                  {d.type === "exam" ? <CalendarClock className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-text truncate">{d.title}</p>
+                  <p className="text-xs text-text-tertiary">{formatDateShort(d.date)}</p>
+                </div>
+                <span className={cn(
+                  "text-xs font-medium shrink-0",
+                  d.days < 0 ? "text-danger" : d.days <= 3 ? "text-warning" : "text-text-tertiary"
+                )}>
+                  {d.days < 0 ? `${Math.abs(d.days)}d overdue` : d.days === 0 ? "Today" : `${d.days}d left`}
+                </span>
+              </div>
+            ))}
+          </CardBody>
+        </Card>
+      )}
 
       {/* Exam Performance */}
       {exams.some((e) => e.score !== null && e.score !== undefined) && (

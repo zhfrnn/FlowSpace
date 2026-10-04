@@ -145,7 +145,7 @@ export function SubjectCard({
           {assignmentCount > 0 && (
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-text-tertiary">Progress</span>
+                <span className="text-text-tertiary">Ready</span>
                 <span className="text-text-secondary font-medium">{progress}%</span>
               </div>
               <Progress value={progress} />

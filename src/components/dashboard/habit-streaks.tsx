@@ -13,14 +13,17 @@ interface HabitStreaksProps {
   habitStreak: number
 }
 
-function getLastNDays(n: number, from: Date) {
-  const days: string[] = []
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(from)
-    d.setDate(d.getDate() - i)
-    days.push(formatDateKey(d))
-  }
-  return days
+const dayLabels = ["M", "T", "W", "T", "F", "S", "S"]
+
+function getWeekDates(from: Date): string[] {
+  const dayOfWeek = from.getDay()
+  const monday = new Date(from)
+  monday.setDate(from.getDate() - ((dayOfWeek + 6) % 7))
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(monday)
+    d.setDate(monday.getDate() + i)
+    return formatDateKey(d)
+  })
 }
 
 export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksProps) {
@@ -28,17 +31,27 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
 
   useEffect(() => { setToday(new Date()) }, [])
 
-  const last30Days = today ? getLastNDays(30, today) : []
+  const weekDates = today ? getWeekDates(today) : []
+  const todayStr = today ? formatDateKey(today) : ""
 
-  const completedDates = new Set(habitLogs.map((l) => l.completed_date))
-  const completedCount = last30Days.filter((d) => completedDates.has(d)).length
-  const completionRate = last30Days.length > 0 ? Math.round((completedCount / last30Days.length) * 100) : 0
+  const logsByHabit = new Map<string, Set<string>>()
+  habitLogs.forEach((l) => {
+    if (!logsByHabit.has(l.habit_id)) logsByHabit.set(l.habit_id, new Set())
+    logsByHabit.get(l.habit_id)!.add(l.completed_date)
+  })
+
   const hasData = habits.length > 0
 
   return (
     <section className="flex flex-col">
       <div className="flex items-center justify-between mb-1">
-        <h2 className="text-section-title text-text">Habits</h2>
+        <div className="flex items-center gap-2">
+          <h2 className="text-section-title text-text">Daily Habits</h2>
+          <span className="inline-flex items-center gap-1 text-tiny font-semibold text-warning bg-warning/10 px-1.5 py-0.5 rounded-full tabular-nums">
+            <Flame className="w-3 h-3" />
+            {habitStreak}
+          </span>
+        </div>
         <Link
           href="/habits"
           className="flex items-center gap-1.5 text-xs text-text-tertiary hover:text-text transition-colors font-medium"
@@ -64,65 +77,41 @@ export function HabitStreaks({ habits, habitLogs, habitStreak }: HabitStreaksPro
           </p>
         </Link>
       ) : (
-        <Card className="shadow-sm flex-1 flex flex-col">
-          {/* Streak + Stats row */}
-          <div className="flex items-center gap-2 mb-2">
-            <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
-                <Flame className="w-5 h-5 text-warning" />
-              </div>
-              <div>
-                <p className="text-lg font-bold text-text tabular-nums">{habitStreak}</p>
-                <p className="text-tiny text-text-tertiary">day streak</p>
-              </div>
-            </div>
-            <div className="w-px h-8 bg-border/50" />
-            <div>
-              <p className="text-lg font-bold text-text tabular-nums">{completionRate}%</p>
-              <p className="text-tiny text-text-tertiary">completion</p>
-            </div>
-            <div className="w-px h-8 bg-border/50" />
-            <div>
-              <p className="text-lg font-bold text-text tabular-nums">{completedCount}/30</p>
-              <p className="text-tiny text-text-tertiary">last 30d</p>
-            </div>
-          </div>
-
-          {/* Mini heatmap */}
-          <div className="flex-1 mb-2">
-            <p className="text-tiny text-text-tertiary font-medium mb-2">Last 30 days</p>
-            <div className="flex flex-wrap gap-[3px]">
-              {last30Days.map((date) => {
-                const isCompleted = completedDates.has(date)
-                const isToday = today !== null && date === formatDateKey(today)
-                return (
-                  <div
-                    key={date}
-                    className={cn(
-                      "w-[10px] h-[10px] rounded-sm transition-colors",
-                      isCompleted
-                        ? "bg-primary-light/60"
-                        : isToday
-                        ? "bg-border/60"
-                        : "bg-border/25"
-                    )}
-                    title={date}
-                  />
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Active habits */}
-          {habits.length > 0 && (
-            <div className="pt-1 mt-auto border-t border-border/50 flex flex-col gap-1">
-              {habits.slice(0, 4).map((habit) => (
-                <div key={habit.id} className="flex items-center gap-1">
-                  <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: habit.color }} />
-                  <p className="flex-1 text-xs text-text-secondary truncate">{habit.name}</p>
-                  <span className="text-tiny text-text-tertiary">{habit.frequency || "daily"}</span>
+        <Card className="shadow-sm flex-1 flex flex-col divide-y divide-border/40">
+          {habits.slice(0, 4).map((habit) => {
+            const done = logsByHabit.get(habit.id) ?? new Set<string>()
+            const count = weekDates.filter((d) => done.has(d)).length
+            return (
+              <div key={habit.id} className="flex items-center gap-2 px-4 py-2.5">
+                <div
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: habit.color }}
+                />
+                <p className="flex-1 text-sm text-text truncate min-w-0">{habit.name}</p>
+                <div className="flex items-center gap-1 shrink-0">
+                  {weekDates.map((d, i) => (
+                    <div
+                      key={d}
+                      title={`${dayLabels[i]}${d === todayStr ? " (today)" : ""}`}
+                      className={cn(
+                        "w-2 h-2 rounded-full",
+                        !done.has(d) && "bg-border/40"
+                      )}
+                      style={done.has(d) ? { backgroundColor: habit.color } : undefined}
+                    />
+                  ))}
                 </div>
-              ))}
+                <span className="text-tiny text-text-tertiary tabular-nums w-7 text-right shrink-0">
+                  {count}/7
+                </span>
+              </div>
+            )
+          })}
+          {habits.length > 4 && (
+            <div className="px-4 py-2">
+              <Link href="/habits" className="text-tiny text-text-tertiary hover:text-text transition-colors">
+                +{habits.length - 4} more
+              </Link>
             </div>
           )}
         </Card>

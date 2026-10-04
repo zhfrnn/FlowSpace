@@ -54,7 +54,7 @@ export function ActivityFeed({ activities }: ActivityFeedProps) {
 
   useEffect(() => { setNow(Date.now()) }, [])
 
-  const displayActivities = activities.slice(0, 5)
+  const displayActivities = activities.slice(0, 4)
 
   return (
     <section className="flex flex-col">

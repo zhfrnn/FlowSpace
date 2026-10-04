@@ -33,11 +33,13 @@ export async function getProjects(userId: string) {
   const projectIds = projectList.map((p) => p.id)
   const { data: taskData } = await supabase
     .from("tasks")
-    .select("project_id, status")
+    .select("project_id, status, title, due_date")
     .in("project_id", projectIds.length > 0 ? projectIds : ["none"])
 
-  const tasks = (taskData || []) as unknown as Array<{ project_id: string; status: string }>
+  type TaskLite = { project_id: string; status: string; title: string; due_date: string | null }
+  const tasks = (taskData || []) as unknown as TaskLite[]
   const progressMap: Record<string, number> = {}
+  const nextTaskMap: Record<string, { title: string; due_date: string | null } | null> = {}
 
   projectIds.forEach((id) => {
     const projectTasks = tasks.filter((t) => t.project_id === id)
@@ -45,16 +47,25 @@ export async function getProjects(userId: string) {
     progressMap[id] = projectTasks.length > 0
       ? Math.round((done / projectTasks.length) * 100)
       : 0
+    const openWithDue = projectTasks
+      .filter((t) => t.status !== "done" && t.due_date)
+      .sort((a, b) => new Date(a.due_date!).getTime() - new Date(b.due_date!).getTime())
+    nextTaskMap[id] = openWithDue[0]
+      ? { title: openWithDue[0].title, due_date: openWithDue[0].due_date }
+      : null
   })
 
   return projectList.map((p) => ({
     ...p,
     progress: progressMap[p.id] || 0,
     taskCount: tasks.filter((t) => t.project_id === p.id).length,
+    nextTask: nextTaskMap[p.id] ?? null,
   }))
 }
 
-export type ProjectWithProgress = Awaited<ReturnType<typeof getProjects>>[number]
+export type ProjectWithProgress = Omit<Awaited<ReturnType<typeof getProjects>>[number], "nextTask"> & {
+  nextTask?: { title: string; due_date: string | null } | null
+}
 
 /**
  * getProjectById — Ambil satu project + task di dalamnya.

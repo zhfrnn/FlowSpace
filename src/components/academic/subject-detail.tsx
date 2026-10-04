@@ -2,12 +2,14 @@
 
 import { useState, useMemo, useCallback } from "react"
 import Link from "next/link"
-import { ArrowLeft, ListTodo, Calendar, Target, NotebookPen, FileUp, Trophy, Layers } from "lucide-react"
+import { ArrowLeft, ListTodo, Calendar, Target, NotebookPen, FileUp, Trophy, Layers, Gauge, CalendarClock, Clock, Timer } from "lucide-react"
 import { AcademicTabs } from "@/components/academic/academic-tabs"
+import { StatsCard } from "@/components/ui/stats-card"
 import { AssignmentSection } from "@/components/academic/assignment-section"
 import { ExamSection } from "@/components/academic/exam-section"
 import { GoalSection } from "@/components/academic/goal-section"
 import { ReviewSection } from "@/components/academic/review-section"
+import { SessionSection } from "@/components/academic/session-section"
 import { MaterialsSection } from "@/components/academic/materials-section"
 import { QuizSection } from "@/components/academic/quiz-section"
 import { FlashcardSection } from "@/components/academic/flashcard-section"
@@ -26,6 +28,7 @@ const baseTabs = [
   { id: "goals", label: "Goals", icon: Target, description: "Study goals and targets for this subject." },
   { id: "exams", label: "Exams", icon: Calendar, description: "Upcoming exams and test results." },
   { id: "review", label: "Daily Review", icon: NotebookPen, description: "Your daily reflection and progress." },
+  { id: "sessions", label: "Sessions", icon: Timer, description: "Log study sessions and quick-start the timer for this subject." },
   { id: "materials", label: "Materials", icon: FileUp, description: "Upload and manage study materials for this subject." },
 ]
 
@@ -40,6 +43,19 @@ interface SubjectDetailProps {
   initialDocuments?: Document[]
   initialQuizzes?: Quiz[]
   initialFlashcards?: Flashcard[]
+  /** Deep-link tab dari ?tab=quiz|flashcards */
+  initialTab?: string
+}
+
+const VALID_AI_TABS = ["quiz", "flashcards"]
+
+function formatStudyTime(minutes: number): string {
+  if (minutes <= 0) return "0m"
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h > 0 && m > 0) return `${h}h ${m}m`
+  if (h > 0) return `${h}h`
+  return `${m}m`
 }
 
 export function SubjectDetail({
@@ -48,8 +64,11 @@ export function SubjectDetail({
   initialDocuments = [],
   initialQuizzes = [],
   initialFlashcards = [],
+  initialTab,
 }: SubjectDetailProps) {
-  const [activeTab, setActiveTab] = useState("assignments")
+  const [activeTab, setActiveTab] = useState(
+    initialTab && VALID_AI_TABS.includes(initialTab) ? initialTab : "assignments"
+  )
   const [liveDocuments, setLiveDocuments] = useState(initialDocuments)
 
   // ponytail: local state like MaterialsSection — no server refresh needed
@@ -98,12 +117,15 @@ export function SubjectDetail({
   }, [subject.id])
 
   const hasDocuments = liveDocuments.some((d) => d.status === "ready")
+  // ponytail: quiz/flashcards juga bisa berisi hasil generate dari Notes (tanpa dokumen)
+  const hasAIContent = initialFlashcards.length > 0 || initialQuizzes.length > 0
+  const aiTabsAvailable = hasDocuments || hasAIContent
 
-  const effectiveTab = (!hasDocuments && (activeTab === "quiz" || activeTab === "flashcards"))
+  const effectiveTab = (!aiTabsAvailable && (activeTab === "quiz" || activeTab === "flashcards"))
     ? "materials"
     : activeTab
 
-  const tabs = hasDocuments ? [...baseTabs, ...extraTabs] : baseTabs
+  const tabs = aiTabsAvailable ? [...baseTabs, ...extraTabs] : baseTabs
 
   const tabCounts = useMemo(() => ({
     assignments: liveAssignments.filter((a) => a.status !== "done").length,
@@ -119,9 +141,21 @@ export function SubjectDetail({
   }))
 
   const completedAssignments = liveAssignments.filter((a) => a.status === "done").length
+  const pendingAssignments = liveAssignments.length - completedAssignments
   const progress = liveAssignments.length > 0
     ? Math.round((completedAssignments / liveAssignments.length) * 100)
     : 0
+  const upcomingExam = liveExams
+    .filter((e) => new Date(e.exam_date) >= new Date())
+    .sort((a, b) => new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime())[0]
+  const daysToExam = upcomingExam
+    ? Math.ceil((new Date(upcomingExam.exam_date).getTime() - Date.now()) / 86_400_000)
+    : null
+  const studyMinutes = liveSessions.filter((s) => s.is_completed).reduce((sum, s) => sum + s.duration_minutes, 0)
+  const targetMinutes = liveGoals.reduce((sum, g) => sum + (g.target_minutes || 0), 0)
+  const readiness = liveGoals.length > 0
+    ? Math.round(liveGoals.reduce((sum, g) => sum + g.progress, 0) / liveGoals.length)
+    : progress
 
   return (
     <div className="page-section space-y-6">
@@ -151,24 +185,51 @@ export function SubjectDetail({
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-lg bg-card border border-border px-4 py-3">
-          <p className="text-xs text-text-tertiary">Assignments</p>
-          <p className="text-lg font-semibold text-text">{liveAssignments.length}</p>
-          <p className="text-xs text-text-tertiary">{completedAssignments} done</p>
-        </div>
-        <div className="rounded-lg bg-card border border-border px-4 py-3">
-          <p className="text-xs text-text-tertiary">Goals</p>
-          <p className="text-lg font-semibold text-text">{liveGoals.length}</p>
-        </div>
-        <div className="rounded-lg bg-card border border-border px-4 py-3">
-          <p className="text-xs text-text-tertiary">Exams</p>
-          <p className="text-lg font-semibold text-text">{liveExams.length}</p>
-        </div>
-        <div className="rounded-lg bg-card border border-border px-4 py-3">
-          <p className="text-xs text-text-tertiary">Progress</p>
-          <p className="text-lg font-semibold text-text">{progress}%</p>
-        </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
+        <StatsCard
+          icon={Gauge}
+          title="Overall Readiness"
+          value={`${readiness}%`}
+          meta={liveGoals.length > 0
+            ? `${liveGoals.length} goal${liveGoals.length !== 1 ? "s" : ""} tracked`
+            : `${completedAssignments}/${liveAssignments.length} assignments done`}
+          accentColor="var(--color-primary)"
+          iconBg="bg-primary-light/10"
+          iconColor="text-primary-light"
+          gradient="linear-gradient(135deg, var(--color-primary), transparent)"
+        />
+        <StatsCard
+          icon={ListTodo}
+          title="Assignments"
+          value={pendingAssignments}
+          meta={`${completedAssignments} done`}
+          valueColor={pendingAssignments > 0 ? "text-warning" : "text-success"}
+          accentColor="var(--color-warning)"
+          iconBg="bg-warning/10"
+          iconColor="text-warning"
+          gradient="linear-gradient(135deg, var(--color-warning), transparent)"
+        />
+        <StatsCard
+          icon={CalendarClock}
+          title="Next Assessment"
+          value={daysToExam !== null ? `${daysToExam}d` : "-"}
+          meta={upcomingExam ? `${upcomingExam.title} · ${upcomingExam.readiness_level}` : "No upcoming exams"}
+          valueColor={daysToExam !== null && daysToExam <= 7 ? "text-danger" : "text-text"}
+          accentColor="var(--color-danger)"
+          iconBg="bg-danger/10"
+          iconColor="text-danger"
+          gradient="linear-gradient(135deg, var(--color-danger), transparent)"
+        />
+        <StatsCard
+          icon={Clock}
+          title="Logged Focus Study"
+          value={formatStudyTime(studyMinutes)}
+          meta={targetMinutes > 0 ? `of ${formatStudyTime(targetMinutes)} target` : `${liveSessions.length} session${liveSessions.length !== 1 ? "s" : ""}`}
+          accentColor="var(--color-primary-light)"
+          iconBg="bg-primary-light/10"
+          iconColor="text-primary-light"
+          gradient="linear-gradient(135deg, var(--color-primary-light), transparent)"
+        />
       </div>
 
       {/* Tabs */}
@@ -196,13 +257,22 @@ export function SubjectDetail({
       {effectiveTab === "review" && (
         <ReviewSection review={summary.todayReview} assignments={liveAssignments} sessions={liveSessions} onRefresh={refreshItems} />
       )}
+      {effectiveTab === "sessions" && (
+        <SessionSection
+          sessions={liveSessions}
+          subjects={[subject]}
+          goals={liveGoals}
+          onRefresh={refreshItems}
+          defaultSubjectId={subject.id}
+        />
+      )}
       {effectiveTab === "materials" && (
         <MaterialsSection subjectId={subject.id} initialDocuments={liveDocuments} onDocumentsChange={setLiveDocuments} />
       )}
-      {effectiveTab === "quiz" && hasDocuments && (
+      {effectiveTab === "quiz" && aiTabsAvailable && (
         <QuizSection subjectId={subject.id} initialQuizzes={initialQuizzes} documents={liveDocuments} />
       )}
-      {effectiveTab === "flashcards" && hasDocuments && (
+      {effectiveTab === "flashcards" && aiTabsAvailable && (
         <FlashcardSection subjectId={subject.id} subjectName={subject.name} initialFlashcards={initialFlashcards} documents={liveDocuments} />
       )}
     </div>

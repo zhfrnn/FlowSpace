@@ -13,9 +13,10 @@ interface AcademicTabsProps {
   tabs: Tab[]
   activeTab: string
   onTabChange: (id: string) => void
+  layoutId?: string
 }
 
-export function AcademicTabs({ tabs, activeTab, onTabChange }: AcademicTabsProps) {
+export function AcademicTabs({ tabs, activeTab, onTabChange, layoutId = "academic-tab-indicator" }: AcademicTabsProps) {
   return (
     <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-none border-b border-border">
       {tabs.map((tab) => {
@@ -33,7 +34,7 @@ export function AcademicTabs({ tabs, activeTab, onTabChange }: AcademicTabsProps
           >
             {isActive && (
               <motion.div
-                layoutId="academic-tab-indicator"
+                layoutId={layoutId}
                 className="absolute bottom-0 left-0 right-0 h-[3px] bg-primary-light rounded-full"
                 transition={{ type: "spring", stiffness: 500, damping: 35 }}
               />

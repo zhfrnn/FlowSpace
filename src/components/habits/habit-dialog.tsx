@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useCreateHabit, useUpdateHabit } from "@/lib/query/hooks"
+import { HABIT_CATEGORIES } from "@/lib/habits/categories"
 import { cn } from "@/lib/utils"
 import { Check } from "lucide-react"
 
@@ -31,6 +32,7 @@ interface HabitFormData {
   name: string
   description: string
   color: string
+  category?: string
 }
 
 interface HabitDialogProps {
@@ -44,12 +46,14 @@ export function HabitDialog({ open, onOpenChange, habit }: HabitDialogProps) {
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [selectedColor, setSelectedColor] = useState("#22C55E")
+  const [category, setCategory] = useState<string>("routine")
 
   useEffect(() => {
     if (open) {
       setName(habit?.name || "")
       setDescription(habit?.description || "")
       setSelectedColor(habit?.color || "#22C55E")
+      setCategory(habit?.category || "routine")
       setError(null)
     }
   }, [open, habit])
@@ -91,6 +95,7 @@ export function HabitDialog({ open, onOpenChange, habit }: HabitDialogProps) {
             <input type="hidden" name="name" value={name} />
             <input type="hidden" name="description" value={description} />
             <input type="hidden" name="color" value={selectedColor} />
+            <input type="hidden" name="category" value={category} />
 
             <div className="space-y-1.5">
               <Label htmlFor="name">Habit Name</Label>
@@ -111,6 +116,27 @@ export function HabitDialog({ open, onOpenChange, habit }: HabitDialogProps) {
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="What's this habit about?"
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Category</Label>
+              <div className="grid grid-cols-3 gap-2">
+                {HABIT_CATEGORIES.map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setCategory(value)}
+                    className={cn(
+                      "px-2 py-2 rounded-lg border text-tiny font-medium transition-all duration-150 cursor-pointer leading-tight",
+                      category === value
+                        ? "border-primary-light/60 bg-primary-light/10 text-text"
+                        : "border-border/50 bg-transparent text-text-secondary hover:border-border-light hover:text-text"
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-1.5">

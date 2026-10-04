@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { FolderKanban, ArrowRight, Calendar, CheckCircle2, ListTodo } from "lucide-react"
+import { FolderKanban, ArrowRight, Calendar, ListTodo } from "lucide-react"
 import type { ProjectData } from "@/lib/dashboard/queries"
 
 function getProgressColor(progress: number): string {
@@ -23,7 +23,7 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
   return (
     <section className="flex flex-col">
       <div className="flex items-center justify-between mb-1">
-        <h2 className="text-section-title text-text">Projects</h2>
+        <h2 className="text-section-title text-text">Active Projects</h2>
         <Link
           href="/projects"
           className="flex items-center gap-1.5 text-xs text-text-tertiary hover:text-text transition-colors font-medium"
@@ -93,14 +93,10 @@ export function ProjectShowcase({ projects }: ProjectShowcaseProps) {
                 </div>
 
                 {/* Metadata row */}
-                <div className="flex items-center gap-2 text-tiny text-text-tertiary">
-                  <span className="flex items-center gap-1">
+                <div className="flex items-center gap-3 text-tiny text-text-tertiary">
+                  <span className="flex items-center gap-1 tabular-nums">
                     <ListTodo className="w-3 h-3" />
-                    <span>{project.taskCount} tasks</span>
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" />
-                    <span>{project.completedCount} done</span>
+                    <span>{project.completedCount}/{project.taskCount} tasks</span>
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
