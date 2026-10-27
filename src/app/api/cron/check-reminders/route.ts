@@ -4,15 +4,20 @@ import { createServiceClient } from "@/lib/supabase/service"
 /**
  * Cron endpoint untuk mengecek deadline & habit reminders.
  * 
- * Cara pakai: Panggil GET /api/cron/check-reminders?cron_secret=xxx
- * 
- * Set dengan cron-job.org atau Vercel Cron Jobs setiap jam.
+ * Vercel Cron mengirim header `Authorization: Bearer <CRON_SECRET>`.
+ * cron-job.org bisa memakai `?cron_secret=xxx`.
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url)
   const secret = searchParams.get("cron_secret")
+  const cronSecret = process.env.CRON_SECRET
 
-  if (secret !== process.env.CRON_SECRET) {
+  const authorized =
+    cronSecret &&
+    (secret === cronSecret ||
+      request.headers.get("authorization") === `Bearer ${cronSecret}`)
+
+  if (!authorized) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
